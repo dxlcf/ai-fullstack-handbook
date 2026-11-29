@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 700" width="920" height="700" role="img" aria-labelledby="title desc">
+  <title id="title">普通 Python 实例的属性查找优先级</title>
+  <desc id="desc">先沿 MRO 定位第一个同名类属性，然后按数据描述符、实例字典、类属性或非数据描述符、后备属性处理的顺序读取。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="920" height="700" rx="16" fill="#f8fafc"/>
+  <g font-family="system-ui, sans-serif" fill="#172554">
+    <text x="460" y="34" font-size="21" font-weight="700" text-anchor="middle">普通实例的属性读取：obj.name</text>
+    <rect x="55" y="53" width="810" height="65" rx="10" fill="#e0e7ff" stroke="#818cf8"/>
+    <text x="460" y="79" font-size="17" font-weight="600" text-anchor="middle">沿 type(obj).__mro__ 定位第一个同名类属性</text>
+    <text x="460" y="101" font-size="13" text-anchor="middle">如果未找到类属性，继续检查实例字典</text>
+    <g stroke="#64748b" stroke-width="1.7" marker-end="url(#arrow)" fill="none">
+      <path d="M310 118 V144"/>
+      <path d="M310 202 V247"/>
+      <path d="M310 305 V350"/>
+      <path d="M310 408 V453"/>
+      <path d="M565 173 H620"/>
+      <path d="M565 276 H620"/>
+      <path d="M565 379 H620"/>
+      <path d="M565 482 H620"/>
+      <path d="M310 511 V556"/>
+    </g>
+    <g font-size="15" font-weight="600" text-anchor="middle">
+      <rect x="55" y="144" width="510" height="58" rx="9" fill="#dbeafe" stroke="#60a5fa"/>
+      <text x="310" y="168">1. 有读取方法的数据描述符？</text>
+      <text x="310" y="189" font-size="12" font-weight="400">例如 property</text>
+      <rect x="55" y="247" width="510" height="58" rx="9" fill="#dcfce7" stroke="#4ade80"/>
+      <text x="310" y="271">2. 实例字典中存在该名称？</text>
+      <text x="310" y="292" font-size="12" font-weight="400">实例可能没有 __dict__</text>
+      <rect x="55" y="350" width="510" height="58" rx="9" fill="#dbeafe" stroke="#60a5fa"/>
+      <text x="310" y="374">3. 找到的类属性可读取？</text>
+      <text x="310" y="395" font-size="12" font-weight="400">非数据描述符或普通类属性等</text>
+      <rect x="55" y="453" width="510" height="58" rx="9" fill="#fef3c7" stroke="#f59e0b"/>
+      <text x="310" y="477">4. 读取失败且定义了 __getattr__？</text>
+      <text x="310" y="498" font-size="12" font-weight="400">点号访问的 AttributeError 后备路径</text>
+      <rect x="175" y="556" width="270" height="43" rx="9" fill="#fee2e2" stroke="#f87171"/>
+      <text x="310" y="582" fill="#991b1b">引发 AttributeError</text>
+    </g>
+    <g font-size="12" fill="#475569">
+      <text x="324" y="225">否</text><text x="324" y="328">否</text><text x="324" y="431">未找到</text><text x="324" y="535">否</text>
+      <text x="582" y="162">是</text><text x="582" y="265">是</text><text x="582" y="368">是</text><text x="582" y="471">是</text>
+    </g>
+    <g font-size="14" text-anchor="middle">
+      <rect x="620" y="144" width="245" height="58" rx="9" fill="#ffffff" stroke="#93c5fd"/>
+      <text x="742" y="168" font-weight="600">调用描述符 __get__</text><text x="742" y="188" font-size="12">执行受控属性读取</text>
+      <rect x="620" y="247" width="245" height="58" rx="9" fill="#ffffff" stroke="#86efac"/>
+      <text x="742" y="280" font-weight="600">取得实例属性</text>
+      <rect x="620" y="350" width="245" height="58" rx="9" fill="#ffffff" stroke="#93c5fd"/>
+      <text x="742" y="374" font-weight="600">调用 __get__ 或取类值</text><text x="742" y="394" font-size="12">普通函数可形成绑定方法</text>
+      <rect x="620" y="453" width="245" height="58" rx="9" fill="#ffffff" stroke="#fcd34d"/>
+      <text x="742" y="486" font-weight="600">调用 __getattr__(name)</text>
+    </g>
+    <rect x="55" y="624" width="810" height="51" rx="8" fill="#eef2f7"/>
+    <text x="460" y="645" font-size="12" text-anchor="middle" fill="#334155">普通实例的默认读取路径；命中的读取操作本身仍可能抛出异常。</text>
+    <text x="460" y="662" font-size="12" text-anchor="middle" fill="#334155">如果读取过程抛出 AttributeError，点号访问可进入 __getattr__ 后备路径。</text>
+  </g>
+</svg>
