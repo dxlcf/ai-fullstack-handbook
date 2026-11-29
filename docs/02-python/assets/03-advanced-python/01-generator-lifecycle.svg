@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="430" viewBox="0 0 880 430" role="img" aria-labelledby="title desc">
+  <title id="title">Python generator lifecycle</title>
+  <desc id="desc">A generator is created, driven into running, suspended on yield, resumed by the caller, and closed on return, exhaustion, or an uncaught exception. Close also handles unstarted or suspended generators.</desc>
+  <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#475569"/></marker></defs>
+  <rect width="880" height="430" rx="14" fill="#f8fafc"/>
+  <g font-family="sans-serif" fill="#172554">
+    <text x="440" y="33" font-size="22" font-weight="700" text-anchor="middle">Generator lifecycle</text>
+    <g stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+      <path d="M240 121 H330"/>
+      <path d="M550 121 H640"/>
+      <path d="M750 79 V55 H440 V79"/>
+      <path d="M440 163 V306"/>
+      <path d="M130 163 V350 H330"/>
+      <path d="M750 163 V350 H550"/>
+    </g>
+    <g text-anchor="middle" font-size="15" font-weight="600">
+      <rect x="20" y="79" width="220" height="84" rx="10" fill="#e0e7ff" stroke="#818cf8"/>
+      <text x="130" y="110">GEN_CREATED</text><text x="130" y="135" font-weight="400" font-size="13">Function body not started</text>
+      <rect x="330" y="79" width="220" height="84" rx="10" fill="#dbeafe" stroke="#60a5fa"/>
+      <text x="440" y="110">GEN_RUNNING</text><text x="440" y="135" font-weight="400" font-size="13">Executing generator body</text>
+      <rect x="640" y="79" width="220" height="84" rx="10" fill="#dcfce7" stroke="#4ade80"/>
+      <text x="750" y="110">GEN_SUSPENDED</text><text x="750" y="135" font-weight="400" font-size="13">State retained at yield</text>
+      <rect x="330" y="306" width="220" height="84" rx="10" fill="#fee2e2" stroke="#f87171"/>
+      <text x="440" y="337">GEN_CLOSED</text><text x="440" y="362" font-weight="400" font-size="13">Cannot resume execution</text>
+    </g>
+    <g font-size="12" fill="#334155" text-anchor="middle">
+      <rect x="241" y="89" width="88" height="20" rx="4" fill="#f8fafc"/><text x="285" y="103" font-size="10">next / send(None)</text>
+      <rect x="558" y="94" width="74" height="20" rx="4" fill="#f8fafc"/><text x="595" y="108">yield value</text>
+      <rect x="510" y="44" width="170" height="20" rx="4" fill="#f8fafc"/><text x="595" y="58">next / send / throw</text>
+      <rect x="334" y="243" width="212" height="45" rx="4" fill="#f8fafc"/>
+      <text x="440" y="258">return, exhaustion,</text><text x="440" y="274">or uncaught exception</text>
+      <rect x="142" y="317" width="160" height="27" rx="4" fill="#f8fafc"/><text x="222" y="334">close before start</text>
+      <rect x="570" y="314" width="162" height="30" rx="4" fill="#f8fafc"/><text x="651" y="328">close: cleanup</text><text x="651" y="340">and exit*</text>
+      <text x="440" y="413">* Normal close path; cleanup exceptions and invalid yields may raise errors.</text>
+    </g>
+  </g>
+</svg>
