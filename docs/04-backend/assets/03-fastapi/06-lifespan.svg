@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="431" viewBox="0 0 340 193" role="img" font-family="sans-serif">
+<title>FastAPI 应用生命周期</title>
+<rect width="340" height="193" fill="#ffffff"/>
+<rect x="61" y="5" width="218" height="41" rx="6" fill="#2563eb" fill-opacity="0.09" stroke="#2563eb"/>
+<text x="170" y="21" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">服务启动</text>
+<text x="170" y="36" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">加载配置、初始化共享资源</text>
+<path d="M170 46 v29 m-4 -5 l4 6 l4 -6" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="61" y="76" width="218" height="41" rx="6" fill="#0d9488" fill-opacity="0.09" stroke="#0d9488"/>
+<text x="170" y="92" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">服务运行</text>
+<text x="170" y="107" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">处理请求、复用模型与客户端</text>
+<path d="M170 117 v29 m-4 -5 l4 6 l4 -6" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="61" y="147" width="218" height="41" rx="6" fill="#64748b" fill-opacity="0.09" stroke="#64748b"/>
+<text x="170" y="163" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">服务关闭</text>
+<text x="170" y="178" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">关闭连接、释放资源</text>
+<text x="181" y="64" font-size="10" font-weight="400" text-anchor="start" fill="#172334" opacity="1">yield</text>
+<text x="181" y="135" font-size="10" font-weight="400" text-anchor="start" fill="#172334" opacity="1">退出上下文</text>
+</svg>

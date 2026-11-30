@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="496" viewBox="0 0 340 222" role="img" font-family="sans-serif">
+<title>典型后端分层结构及依赖方向</title>
+<rect width="340" height="222" fill="#ffffff"/>
+<rect x="45" y="5" width="250" height="39" rx="5" fill="#2563eb" fill-opacity="0.08" stroke="#2563eb"/>
+<text x="170" y="20" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">API / Router</text>
+<text x="170" y="35" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">请求接收、参数验证、响应返回</text>
+<path d="M170 44 v16 m-4 -5 l4 6 l4 -6" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="45" y="61" width="250" height="39" rx="5" fill="#0d9488" fill-opacity="0.08" stroke="#0d9488"/>
+<text x="170" y="76" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">Service</text>
+<text x="170" y="91" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">业务逻辑、LLM / RAG / Agent 调用</text>
+<path d="M170 100 v16 m-4 -5 l4 6 l4 -6" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="45" y="117" width="250" height="39" rx="5" fill="#8b5cf6" fill-opacity="0.08" stroke="#8b5cf6"/>
+<text x="170" y="132" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">Repository</text>
+<text x="170" y="147" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">封装数据库访问逻辑</text>
+<path d="M170 156 v16 m-4 -5 l4 6 l4 -6" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="45" y="173" width="250" height="39" rx="5" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="170" y="188" font-size="12" font-weight="600" text-anchor="middle" fill="#172334" opacity="1">Database</text>
+<text x="170" y="203" font-size="10" font-weight="400" text-anchor="middle" fill="#172334" opacity="1">数据持久化</text>
+</svg>

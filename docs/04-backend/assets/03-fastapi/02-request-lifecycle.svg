@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="617" viewBox="0 0 340 276" role="img" font-family="sans-serif">
+<title>FastAPI 普通请求的成功处理路径（简化）</title>
+<rect width="340" height="276" fill="#ffffff"/>
+<rect x="48" y="3" width="244" height="29" rx="4" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="170" y="21" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">客户端发送 HTTP 请求</text>
+<path d="M170 32 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="37.5" width="244" height="29" rx="4" fill="#2563eb" fill-opacity="0.08" stroke="#2563eb"/>
+<text x="170" y="49.5" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">Uvicorn</text>
+<text x="170" y="60.5" font-size="9" font-weight="400" text-anchor="middle" fill="#172334" opacity="0.75">转换为 ASGI 事件</text>
+<path d="M170 66.5 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="72" width="244" height="29" rx="4" fill="#8b5cf6" fill-opacity="0.08" stroke="#8b5cf6"/>
+<text x="170" y="84" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">中间件</text>
+<text x="170" y="95" font-size="9" font-weight="400" text-anchor="middle" fill="#172334" opacity="0.75">请求预处理</text>
+<path d="M170 101 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="106.5" width="244" height="29" rx="4" fill="#0d9488" fill-opacity="0.08" stroke="#0d9488"/>
+<text x="170" y="118.5" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">路由匹配</text>
+<text x="170" y="129.5" font-size="9" font-weight="400" text-anchor="middle" fill="#172334" opacity="0.75">确定路径操作函数</text>
+<path d="M170 135.5 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="141" width="244" height="29" rx="4" fill="#0d9488" fill-opacity="0.08" stroke="#0d9488"/>
+<text x="170" y="153" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">依赖解析与参数验证</text>
+<text x="170" y="164" font-size="9" font-weight="400" text-anchor="middle" fill="#172334" opacity="0.75">Depends / Pydantic</text>
+<path d="M170 170 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="175.5" width="244" height="29" rx="4" fill="#0d9488" fill-opacity="0.08" stroke="#0d9488"/>
+<text x="170" y="187.5" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">执行接口函数</text>
+<text x="170" y="198.5" font-size="9" font-weight="400" text-anchor="middle" fill="#172334" opacity="0.75">调用业务服务</text>
+<path d="M170 204.5 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="210" width="244" height="29" rx="4" fill="#2563eb" fill-opacity="0.08" stroke="#2563eb"/>
+<text x="170" y="222" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">构建响应</text>
+<text x="170" y="233" font-size="9" font-weight="400" text-anchor="middle" fill="#172334" opacity="0.75">响应验证、序列化、中间件后处理</text>
+<path d="M170 239 v4.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+<rect x="48" y="244.5" width="244" height="29" rx="4" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="170" y="262.5" font-size="11" font-weight="500" text-anchor="middle" fill="#172334" opacity="1">返回客户端</text>
+</svg>
