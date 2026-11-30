@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="485" viewBox="0 0 340 217" role="img" font-family="sans-serif">
+<title>嵌套数据模型的结构</title>
+<rect width="340" height="217" fill="#ffffff"/>
+<rect x="76" y="5" width="188" height="34" rx="5" fill="#2563eb" fill-opacity="0.1" stroke="#2563eb"/>
+<text x="170" y="26" font-size="12" font-weight="600" text-anchor="middle" fill="#172334">ChatRequest</text>
+<path d="M170 39 V55 H54 V71 M170 55 V71 M170 55 H286 V71" stroke="#94a3b8" fill="none"/>
+<rect x="4" y="71" width="100" height="39" rx="5" fill="#64748b" fill-opacity="0.09" stroke="#94a3b8"/>
+<text x="54" y="87" font-size="11" font-weight="400" text-anchor="middle" fill="#172334">model</text>
+<text x="54" y="101" font-size="10" font-weight="400" text-anchor="middle" fill="#172334">str</text>
+<rect x="120" y="71" width="100" height="39" rx="5" fill="#0d9488" fill-opacity="0.09" stroke="#0d9488"/>
+<text x="170" y="87" font-size="11" font-weight="400" text-anchor="middle" fill="#172334">messages</text>
+<text x="170" y="101" font-size="10" font-weight="400" text-anchor="middle" fill="#172334">list[Message]</text>
+<rect x="236" y="71" width="100" height="39" rx="5" fill="#64748b" fill-opacity="0.09" stroke="#94a3b8"/>
+<text x="286" y="87" font-size="11" font-weight="400" text-anchor="middle" fill="#172334">stream</text>
+<text x="286" y="101" font-size="10" font-weight="400" text-anchor="middle" fill="#172334">bool</text>
+<path d="M170 110 V129" stroke="#94a3b8" fill="none"/>
+<rect x="112" y="129" width="116" height="29" rx="5" fill="#0d9488" fill-opacity="0.1" stroke="#0d9488"/>
+<text x="170" y="148" font-size="11" font-weight="400" text-anchor="middle" fill="#172334">Message</text>
+<path d="M170 158 V169 H104 V180 M170 169 H236 V180" stroke="#94a3b8" fill="none"/>
+<rect x="44" y="180" width="120" height="29" rx="5" fill="#64748b" fill-opacity="0.08" stroke="#94a3b8"/>
+<rect x="176" y="180" width="120" height="29" rx="5" fill="#64748b" fill-opacity="0.08" stroke="#94a3b8"/>
+<text x="104" y="198" font-size="10" font-weight="400" text-anchor="middle" fill="#172334">role: Literal[...]</text>
+<text x="236" y="198" font-size="10" font-weight="400" text-anchor="middle" fill="#172334">content: str</text>
+</svg>
