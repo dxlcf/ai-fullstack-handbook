@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" role="img" aria-labelledby="title desc">
+<title id="title">基于可辨识联合类型的流式事件建模</title><desc id="desc">StreamEvent 通过 type 字段区分 delta、done 和 error 三类事件，分别关联对应字段。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8292A6"/></marker></defs>
+<rect width="760" height="330" rx="12" fill="#FFFFFF"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<rect x="220" y="18" width="320" height="86" rx="12" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.6"/><text x="380" y="53.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">StreamEvent</text><text x="380" y="82.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">根据 type 字段辨识</text>
+<path d="M380 104 V132 H133 V158" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M380 104 V158" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M380 132 H627 V158" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="20" y="158" width="226" height="110" rx="12" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.6"/><text x="133" y="191" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">&quot;delta&quot;</text><text x="133" y="220" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">content: string</text><text x="133" y="249" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">文本增量</text>
+<rect x="267" y="158" width="226" height="110" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="380" y="191" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">&quot;done&quot;</text><text x="380" y="220" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">tokenCount: number</text><text x="380" y="249" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">完成事件</text>
+<rect x="514" y="158" width="226" height="110" rx="12" fill="#FFF1F2" stroke="#F18A93" stroke-width="1.6"/><text x="627" y="191" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">&quot;error&quot;</text><text x="627" y="220" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">message: string</text><text x="627" y="249" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">错误事件</text>
+<text x="380" y="305" font-size="20" font-weight="400" fill="#172B4D" text-anchor="middle">不同事件类型对应不同的数据字段</text>
+</g>
+</svg>

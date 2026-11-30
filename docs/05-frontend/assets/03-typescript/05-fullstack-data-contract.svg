@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="474" viewBox="0 0 760 474" role="img" aria-labelledby="title desc">
+<title id="title">AI 全栈应用中的数据契约与类型系统</title><desc id="desc">React 和 TypeScript 前端通过 HTTP/JSON 数据交换与 FastAPI 和 Pydantic 后端交互，再调用 AI 业务服务。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8292A6"/></marker></defs>
+<rect width="760" height="474" rx="12" fill="#FFFFFF"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<rect x="50" y="18" width="660" height="82" rx="12" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.6"/><text x="380" y="51.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">React + TypeScript 前端</text><text x="380" y="80.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">消息类型 · 请求参数 · 响应数据 · 组件接口</text>
+<path d="M380 100 V132" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<rect x="50" y="132" width="660" height="82" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/><text x="380" y="165.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">HTTP / JSON 数据交换</text><text x="380" y="194.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">依据 OpenAPI / JSON Schema 等接口契约</text>
+<path d="M380 214 V246" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<rect x="50" y="246" width="660" height="82" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="380" y="279.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">FastAPI + Pydantic 后端</text><text x="380" y="308.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">数据模型 · 参数验证 · 响应序列化</text>
+<path d="M380 328 V360" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<rect x="50" y="360" width="660" height="90" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/><text x="380" y="397.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">AI 业务服务</text><text x="380" y="426.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">LLM · RAG · Agent · 数据库 · 工业算法</text>
+</g>
+</svg>
