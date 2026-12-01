@@ -218,7 +218,7 @@ ai-fullstack-handbook/
 | EN-03 / P0 | **[Web 与应用安全](docs/09-engineering/03-application-security.md)** | XSS、CSRF、SQL 注入、SSRF、输入验证、安全首部、密钥管理、依赖风险、最小权限与数据隔离 | 身份认证设计归 BE-05；AI 特有威胁归 EN-04 | BE-05、FE-04 | 已入库 |
 | EN-04 / P0 | **[AI 应用安全](docs/09-engineering/04-ai-security.md)** | 直接/间接 Prompt Injection、不可信文档与工具输出、敏感信息泄露、越权工具调用、输出安全、模型信任边界和纵深防御 | 通用 Web 安全归 EN-03；执行时审批与约束落地归 AG-07 | LM-06、LM-08、EN-03 | 已入库 |
 | EN-05 / P0 | **[Docker 与 Docker Compose](docs/09-engineering/05-docker-and-compose.md)** | 镜像、容器、Dockerfile、构建缓存、网络、卷、环境配置、多服务编排、健康检查 | 不讲 Kubernetes 调度或 Nginx 完整配置 | CS-08、PY-05 | 已入库 |
-| EN-06 / P1 | **云服务与反向代理**：`06-cloud-and-reverse-proxy.md` | 服务器、网络与防火墙、域名、Nginx 反向代理、TLS 终止、静态资源、对象存储概念与部署拓扑 | TLS 基础归 CS-04；对象存储数据模型归 DB-04；不绑定特定云厂商 | EN-05、CS-04 | 规划 |
+| EN-06 / P1 | **[云服务与反向代理](docs/09-engineering/06-cloud-and-reverse-proxy.md)** | 服务器、网络与防火墙、域名、Nginx 反向代理、TLS 终止、静态资源、对象存储概念与部署拓扑 | TLS 基础归 CS-04；对象存储数据模型归 DB-04；不绑定特定云厂商 | EN-05、CS-04 | 已入库 |
 | EN-07 / P1 | **CI/CD 与 GitHub Actions**：`07-ci-cd.md` | 流水线、自动化测试、构建、制品、环境、发布、回滚和机密管理 | 不重复 Git 操作或容器原理 | EN-01、EN-05、CS-07 | 规划 |
 | EN-08 / P1 | **开源模型推理与服务化**：`08-model-serving.md` | 本地/远程推理、Ollama 与 vLLM 的角色、模型权重和量化概念、批处理、并发、显存和吞吐/延迟权衡 | 不讲 CUDA 编程、分布式训练或深入 GPU 调度 | LM-03、EN-05 | 规划 |
 | EN-09 / P2 | **Kubernetes 与容器编排概览**：`09-kubernetes.md` | Pod、Deployment、Service、配置、存储、调度、健康探针、扩缩容和适用边界 | 不展开集群运维认证或大型生产集群建设 | EN-06、EN-07 | 规划 |
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和六十四篇正式教程，正式教程 **64 / 86**（P0：62 / 62；P1：2 / 20；P2：0 / 4），其余 22 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和六十五篇正式教程，正式教程 **65 / 86**（P0：62 / 62；P1：3 / 20；P2：0 / 4），其余 21 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
