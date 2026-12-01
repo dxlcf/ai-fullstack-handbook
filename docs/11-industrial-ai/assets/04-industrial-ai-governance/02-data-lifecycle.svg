@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 292" width="760" height="584" role="img" aria-labelledby="title"><title id="title">工业数据生命周期中的安全控制</title><defs><marker id="gray" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker><marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#278569"/></marker><marker id="red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#b85345"/></marker></defs><rect width="380" height="292" rx="8" fill="#ffffff"/><g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><circle cx="29" cy="23" r="15" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="29" y="27" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">01</text>
+<text x="56" y="20" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">数据采集</text>
+<text x="56" y="36" text-anchor="start" font-size="11" font-weight="400" fill="#53657b">来源认证、质量校验</text>
+<path d="M29 38V56" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="29" cy="71" r="15" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="29" y="75" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">02</text>
+<text x="56" y="68" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">存储与入库</text>
+<text x="56" y="84" text-anchor="start" font-size="11" font-weight="400" fill="#53657b">数据分级、加密、访问控制</text>
+<path d="M29 86V104" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="29" cy="119" r="15" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="29" y="123" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">03</text>
+<text x="56" y="116" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">检索与处理</text>
+<text x="56" y="132" text-anchor="start" font-size="11" font-weight="400" fill="#53657b">资源授权、字段过滤</text>
+<path d="M29 134V152" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="29" cy="167" r="15" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="29" y="171" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">04</text>
+<text x="56" y="164" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">模型调用</text>
+<text x="56" y="180" text-anchor="start" font-size="11" font-weight="400" fill="#53657b">最小化输入、脱敏、出域控制</text>
+<path d="M29 182V200" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="29" cy="215" r="15" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="29" y="219" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">05</text>
+<text x="56" y="212" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">结果与日志</text>
+<text x="56" y="228" text-anchor="start" font-size="11" font-weight="400" fill="#53657b">输出审查、审计、敏感信息保护</text>
+<path d="M29 230V248" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="29" cy="263" r="15" fill="#64748b" fill-opacity="0.08" stroke="#64748b"/>
+<text x="29" y="267" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">06</text>
+<text x="56" y="260" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">归档与删除</text>
+<text x="56" y="276" text-anchor="start" font-size="11" font-weight="400" fill="#53657b">保留期限、派生数据同步处理</text></g></svg>

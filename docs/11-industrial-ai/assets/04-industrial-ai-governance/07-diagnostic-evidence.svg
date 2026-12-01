@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 260" width="760" height="520" role="img" aria-labelledby="title"><title id="title">工业 AI 故障诊断的证据链</title><defs><marker id="gray" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker><marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#278569"/></marker><marker id="red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#b85345"/></marker></defs><rect width="380" height="260" rx="8" fill="#ffffff"/><g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><rect x="6" y="8" width="116" height="48" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="64" y="28.240000000000002" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">设备时序数据</text>
+<text x="64" y="43.24" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">观测证据</text>
+<path d="M64 56V72H190" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="132" y="8" width="116" height="48" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="190" y="28.240000000000002" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">诊断算法</text>
+<text x="190" y="43.24" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">计算证据</text>
+<path d="M190 56V72H190" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258" y="8" width="116" height="48" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="316" y="28.240000000000002" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">手册与维修记录</text>
+<text x="316" y="43.24" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">知识与历史证据</text>
+<path d="M316 56V72H190" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M190 72V86" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<rect x="72" y="87" width="236" height="34" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="190" y="107.74" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">证据质量、时效性与适用性验证</text>
+<path d="M190 121V136" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<rect x="72" y="137" width="236" height="34" rx="6" fill="#278569" fill-opacity="0.08" stroke="#278569" stroke-width="1" />
+<text x="190" y="157.74" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">LLM 综合分析与解释</text>
+<path d="M190 171V188H94V202" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<path d="M190 188H286V202" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<rect x="6" y="203" width="176" height="43" rx="6" fill="#278569" fill-opacity="0.08" stroke="#278569" stroke-width="1" />
+<text x="94" y="220.74" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">证据充分</text>
+<text x="94" y="235.74" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">诊断建议与引用</text>
+<rect x="198" y="203" width="176" height="43" rx="6" fill="#ad751f" fill-opacity="0.08" stroke="#ad751f" stroke-width="1" />
+<text x="286" y="220.74" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">证据不足或冲突</text>
+<text x="286" y="235.74" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">保留判断 / 人工复核</text></g></svg>

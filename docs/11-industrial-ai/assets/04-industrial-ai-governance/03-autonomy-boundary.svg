@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 255" width="760" height="510" role="img" aria-labelledby="title"><title id="title">工业 AI 应用自主程度与执行边界（示例性划分）</title><defs><marker id="gray" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker><marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#278569"/></marker><marker id="red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#b85345"/></marker></defs><rect width="380" height="255" rx="8" fill="#ffffff"/><g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><rect x="10" y="8" width="250" height="44" rx="6" fill="#278569" fill-opacity="0.09" stroke="#278569" stroke-width="1" />
+<text x="22" y="26" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">一级：信息助手</text>
+<text x="22" y="42" text-anchor="start" font-size="10.5" font-weight="400" fill="#1e293b">查询知识、解释数据</text>
+<rect x="10" y="61" width="272" height="44" rx="6" fill="#278569" fill-opacity="0.09" stroke="#278569" stroke-width="1" />
+<text x="22" y="79" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">二级：决策辅助</text>
+<text x="22" y="95" text-anchor="start" font-size="10.5" font-weight="400" fill="#1e293b">分析异常、生成诊断与建议</text>
+<rect x="10" y="114" width="295" height="44" rx="6" fill="#ad751f" fill-opacity="0.09" stroke="#ad751f" stroke-width="1" />
+<text x="22" y="132" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">三级：受控业务执行</text>
+<text x="22" y="148" text-anchor="start" font-size="10.5" font-weight="400" fill="#1e293b">授权、审批后执行业务操作</text>
+<rect x="10" y="193" width="346" height="44" rx="6" fill="#b85345" fill-opacity="0.09" stroke="#b85345" stroke-width="1" />
+<text x="22" y="211" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">四级：自主物理控制</text>
+<text x="22" y="227" text-anchor="start" font-size="10.5" font-weight="400" fill="#1e293b">独立工业控制与安全工程范畴</text>
+<path d="M10 178H356" stroke="#b85345" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<text x="345" y="172" text-anchor="end" font-size="10" font-weight="600" fill="#b85345">通用工业 LLM Agent 安全边界</text>
+<path d="M365 18V149" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<text x="356" y="88" text-anchor="end" font-size="10" font-weight="400" fill="#53657b">自主程度提高</text></g></svg>
