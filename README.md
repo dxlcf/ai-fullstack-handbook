@@ -167,7 +167,7 @@ ai-fullstack-handbook/
 | LM-02 / P0 | **[Transformer 与大语言模型原理](docs/06-llm/02-transformer-and-llm.md)** | Tokenization、词表示、位置编码、Attention、Transformer、预训练与自回归、上下文窗口 | 不讲采样参数调优、Embedding 检索或部署框架 | LM-01 | 已入库 |
 | LM-03 / P0 | **[文本生成与模型推理](docs/06-llm/03-generation-and-inference.md)** | 自回归生成、logits、temperature、top-k/top-p、终止条件、KV Cache 概念、幻觉与非确定性 | 不讲 vLLM 服务部署、Prompt 策略或评测系统 | LM-02 | 已入库 |
 | LM-04 / P0 | **[模型 API 与 SDK](docs/06-llm/04-model-apis-and-sdks.md)** | 模型请求响应、消息角色、Token 计费与用量、流式模型事件、错误处理、主流 SDK 适配概念 | 不系统讲提示词、结构化输出或模型网关；以直接 SDK 为主 | LM-03、PY-05、CS-04 | 已入库 |
-| LM-05 / P0 | **Prompt Engineering**：`05-prompt-engineering.md` | 任务指令、约束、示例、Few-shot、输出要求、提示词迭代与常见失效 | 不把上下文管理、检索、工具执行或安全防御混为提示词技巧 | LM-04 | 规划 |
+| LM-05 / P0 | **[Prompt Engineering](docs/06-llm/05-prompt-engineering.md)** | 任务指令、约束、示例、Few-shot、输出要求、提示词迭代与常见失效 | 不把上下文管理、检索、工具执行或安全防御混为提示词技巧 | LM-04 | 已入库 |
 | LM-06 / P0 | **结构化输出与 Function Calling**：`06-structured-output-and-tool-calling.md` | JSON Schema 约束、结构化响应、工具定义、调用请求、结果回传、参数与输出验证、失败语义 | 不讲 Agent 循环、工具权限、MCP 或编排框架 | LM-04、BE-02 | 规划 |
 | LM-07 / P0 | **Embedding 与语义相似度**：`07-embeddings.md` | 向量表示、Embedding 模型、归一化、余弦相似度、点积、距离度量、模型适配与质量判断 | 不讲 ANN 索引、pgvector 或 RAG 检索流水线 | LM-02 | 规划 |
 | LM-08 / P0 | **Context Engineering**：`08-context-engineering.md` | 上下文来源、消息组装、上下文预算、选择、压缩、截断、动态构建及上下文污染 | RAG 检索及 Agent 记忆策略各自负责；不重复 Prompt 设计 | LM-05、LM-06 | 规划 |
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和三十六篇正式教程，正式教程 **36 / 86**（P0：35 / 62；P1：1 / 20；P2：0 / 4），其余 50 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和三十七篇正式教程，正式教程 **37 / 86**（P0：36 / 62；P1：1 / 20；P2：0 / 4），其余 49 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
