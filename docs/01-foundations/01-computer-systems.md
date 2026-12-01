@@ -47,7 +47,7 @@
 
 现代软件系统通过分层抽象（Abstraction）隐藏底层实现细节，使开发者可以专注于当前层次的问题。
 
-![计算机系统的软件与硬件抽象层次](assets/01-computer-systems/v2-01-system-abstraction.svg)
+![计算机系统的软件与硬件抽象层次](assets/01-computer-systems/01-system-abstraction.svg)
 
 *图 1　计算机系统的软件与硬件抽象层次*
 
@@ -149,7 +149,7 @@ len(data)  # 12
 
 编码和解码的关系如下：
 
-![文本与字节序列之间的转换](assets/01-computer-systems/v2-02-text-encoding.svg)
+![文本与字节序列之间的转换](assets/01-computer-systems/02-text-encoding.svg)
 
 *图 2　文本与字节序列之间的转换*
 
@@ -208,7 +208,7 @@ Web API、JSON、数据库文本和 RAG 文档处理通常优先采用 UTF-8。�
 
 CPU 执行一条机器指令的过程，可以简化为取指、译码、执行和结果写回等阶段。
 
-![简化的 CPU 指令执行过程](assets/01-computer-systems/v2-03-instruction-cycle.svg)
+![简化的 CPU 指令执行过程](assets/01-computer-systems/03-instruction-cycle.svg)
 
 *图 3　简化的 CPU 指令执行过程*
 
@@ -234,7 +234,7 @@ CPU 核心（Core）是能够执行指令的处理单元。多核 CPU 可以利�
 
 CPU 的计算速度与不同存储设备的数据访问速度存在差异，因此计算机采用多层存储结构，在速度、容量和成本之间取得平衡。
 
-![计算机存储层次结构](assets/01-computer-systems/v2-04-memory-hierarchy.svg)
+![计算机存储层次结构](assets/01-computer-systems/04-memory-hierarchy.svg)
 
 *图 4　计算机存储层次结构*
 
@@ -271,7 +271,7 @@ CPU 的计算速度与不同存储设备的数据访问速度存在差异，因�
 
 CPU Cache 通常以缓存行（Cache Line）为单位传输数据，而不是每次只读取一个变量。
 
-![顺序访问连续数组与不规则访问的对比](assets/01-computer-systems/v2-05-spatial-locality.svg)
+![顺序访问连续数组与不规则访问的对比](assets/01-computer-systems/05-spatial-locality.svg)
 
 *图 5　连续访问通常比不规则访问更有利于利用空间局部性。缓存行大小仅为示意。*
 
@@ -312,7 +312,7 @@ CPU 能够直接执行的是特定指令集对应的机器指令，而不是 Pyt
 
 以典型的 C 编译流程和 CPython 运行时为例：
 
-![C 与典型 CPython 程序执行机制对比](assets/01-computer-systems/v2-06-c-python-execution.svg)
+![C 与典型 CPython 程序执行机制对比](assets/01-computer-systems/06-c-python-execution.svg)
 
 *图 6　C 与典型 CPython 程序执行机制对比*
 
@@ -328,7 +328,7 @@ Python 逐元素执行大量计算时，可能产生较多解释器和对象操�
 
 操作系统启动程序时，会为程序建立进程及其运行环境。典型的进程虚拟地址空间包含以下区域：
 
-![典型进程虚拟地址空间](assets/01-computer-systems/v2-07-address-space.svg)
+![典型进程虚拟地址空间](assets/01-computer-systems/07-address-space.svg)
 
 *图 7　典型进程虚拟地址空间的概念示意，实际布局因操作系统、平台和运行时而异。*
 
@@ -379,7 +379,7 @@ Python 逐元素执行大量计算时，可能产生较多解释器和对象操�
 
 缓冲区（Buffer）是用于暂时保存待处理或待传输数据的存储空间，主要用于协调数据生产和消费速度之间的差异。
 
-![缓冲区协调数据生产与消费速度](assets/01-computer-systems/v2-08-buffer.svg)
+![缓冲区协调数据生产与消费速度](assets/01-computer-systems/08-buffer.svg)
 
 *图 8　缓冲区的基本作用*
 
@@ -447,7 +447,7 @@ Cache 和 Buffer 的设计目的有所区别：Cache 主要通过数据复用降
 
 图形处理器（Graphics Processing Unit，GPU）拥有大量并行计算资源，适合对大规模数据执行相似的数值运算。
 
-![CPU 与 GPU 的设计思想对比](assets/01-computer-systems/v2-09-cpu-gpu-comparison.svg)
+![CPU 与 GPU 的设计思想对比](assets/01-computer-systems/09-cpu-gpu-comparison.svg)
 
 *图 9　CPU 与 GPU 的设计思想对比，计算单元数量仅为示意。*
 
@@ -466,7 +466,7 @@ GPU 并不是在所有任务中都比 CPU 更快。对于计算量较小或具�
 
 在典型的独立 GPU 计算架构中，CPU 负责程序控制和数据准备，GPU 负责并行计算。必要的数据通过硬件互连在主机与设备之间传输。
 
-![典型 CPU 与独立 GPU 异构计算架构](assets/01-computer-systems/v2-10-heterogeneous-compute.svg)
+![典型 CPU 与独立 GPU 异构计算架构](assets/01-computer-systems/10-heterogeneous-compute.svg)
 
 *图 10　典型 CPU 与独立 GPU 异构计算架构*
 
@@ -484,7 +484,7 @@ $$
 
 以一个具有 70 亿参数的模型为例：
 
-![70 亿参数模型的理论权重容量：FP32 28 GB，FP16 / BF16 14 GB，INT8 7 GB，INT4 3.5 GB](assets/01-computer-systems/v2-11-model-weight-storage.svg)
+![70 亿参数模型的理论权重容量：FP32 28 GB，FP16 / BF16 14 GB，INT8 7 GB，INT4 3.5 GB](assets/01-computer-systems/11-model-weight-storage.svg)
 
 *图 11　不同参数精度下的理论权重容量，不包含额外运行时开销。*
 
