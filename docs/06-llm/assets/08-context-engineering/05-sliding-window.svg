@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="270" viewBox="0 0 800 270" role="img" aria-labelledby="title"><title id="title">基于最近对话轮次的滑动窗口截断</title><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#64748B"/></marker><marker id="arrow-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 0 L0 4 L8 8 Z" fill="#64748B"/></marker></defs><rect width="800" height="270" fill="#FFFFFF"/><g font-family="Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><text x="30" y="31" font-size="19" font-weight="600" text-anchor="start" fill="#1E293B">原始对话历史</text>
+<rect x="30" y="48" width="116" height="55" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="88" y="81.5" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第1轮</text>
+<rect x="154" y="48" width="116" height="55" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="212" y="81.5" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第2轮</text>
+<rect x="278" y="48" width="116" height="55" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="336" y="81.5" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第3轮</text>
+<rect x="402" y="48" width="116" height="55" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="460" y="81.5" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第4轮</text>
+<rect x="526" y="48" width="116" height="55" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="584" y="81.5" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第5轮</text>
+<rect x="650" y="48" width="116" height="55" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="708" y="81.5" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第6轮</text>
+<path d="M400 112 L400 147" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="30" y="153" font-size="19" font-weight="600" text-anchor="start" fill="#1E293B">截断后保留最近三轮</text>
+<rect x="30" y="176" width="116" height="60" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="88" y="212" font-size="18" font-weight="400" text-anchor="middle" fill="#94A3B8">移除</text>
+<rect x="154" y="176" width="116" height="60" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="212" y="212" font-size="18" font-weight="400" text-anchor="middle" fill="#94A3B8">移除</text>
+<rect x="278" y="176" width="116" height="60" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="336" y="212" font-size="18" font-weight="400" text-anchor="middle" fill="#94A3B8">移除</text>
+<rect x="402" y="176" width="116" height="60" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="460" y="212" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第4轮</text>
+<rect x="526" y="176" width="116" height="60" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="584" y="212" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第5轮</text>
+<rect x="650" y="176" width="116" height="60" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="708" y="212" font-size="18" font-weight="400" text-anchor="middle" fill="#1E293B">第6轮</text></g></svg>
