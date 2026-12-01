@@ -187,7 +187,7 @@ ai-fullstack-handbook/
 | RAG-03 / P0 | **[检索策略与查询改写](docs/07-rag/03-retrieval-and-query.md)** | 稠密/稀疏检索、BM25、Top-k、Metadata 过滤、Query Rewrite、多查询、混合检索与融合 | 不讲数据库索引实现或重排序模型细节 | RAG-02 | 已入库 |
 | RAG-04 / P0 | **[重排序与相关性优化](docs/07-rag/04-reranking.md)** | 双塔与交叉编码器、候选集、Reranker、相关性评分、延迟与质量权衡 | 不重复 BM25、Embedding 或评测指标定义 | RAG-03 | 已入库 |
 | RAG-05 / P0 | **[上下文构建与可信回答](docs/07-rag/05-grounded-generation.md)** | 证据选择、去重压缩、上下文拼装、引用溯源、拒答、证据不足与冲突处理 | 通用 Context Engineering 归 LM-08；不讲 UI 渲染 | RAG-04、LM-08 | 已入库 |
-| RAG-06 / P0 | **RAG 评测与故障分析**：`06-rag-evaluation.md` | Recall@k、Precision@k、MRR、nDCG、检索与生成分层评测、忠实度、引用正确性、失败归因与优化 | 通用评测设计归 LM-10；不重复检索流程 | RAG-05、LM-10 | 规划 |
+| RAG-06 / P0 | **[RAG 评测与故障分析](docs/07-rag/06-rag-evaluation.md)** | Recall@k、Precision@k、MRR、nDCG、检索与生成分层评测、忠实度、引用正确性、失败归因与优化 | 通用评测设计归 LM-10；不重复检索流程 | RAG-05、LM-10 | 已入库 |
 | RAG-07 / P2 | **高级 RAG 架构**：`07-advanced-rag.md` | 多跳、层次检索、GraphRAG、Agentic RAG、迭代检索及何时值得增加复杂度 | 不展开图数据库产品、Agent 编排或特定框架 API | RAG-06、AG-01 | 规划 |
 
 ### 4.8 AI Agent、MCP 与智能体工程
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和四十七篇正式教程，正式教程 **47 / 86**（P0：46 / 62；P1：1 / 20；P2：0 / 4），其余 39 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和四十八篇正式教程，正式教程 **48 / 86**（P0：47 / 62；P1：1 / 20；P2：0 / 4），其余 38 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
