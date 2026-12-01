@@ -123,7 +123,7 @@ ai-fullstack-handbook/
 | DB-05 / P0 | **[向量索引与 pgvector](docs/03-data/05-vector-storage-and-pgvector.md)** | 向量存储模型、精确检索、ANN、HNSW、IVF 类索引、pgvector 查询、索引参数与召回/延迟权衡 | 不重复 Embedding 数学基础或 RAG 检索策略 | DB-02、LM-07 | 已入库 |
 | DB-06 / P1 | **[全文搜索与专用向量检索服务](docs/03-data/06-search-engines.md)** | 倒排索引、Elasticsearch/OpenSearch 基本架构、Milvus/Qdrant 等向量服务的存储与选型 | BM25 的检索评分与混合融合策略归 RAG；不遍历产品 API | DB-05 | 已入库 |
 | DB-07 / P1 | **[MySQL 与关系型数据库选型](docs/03-data/07-mysql.md)** | MySQL 与 PostgreSQL 在数据类型、索引、事务、生态及适用场景方面的比较 | 不重复关系模型、SQL 语法和事务通用原理 | DB-02 | 已入库 |
-| DB-08 / P2 | **文档数据库与图数据库**：`08-document-and-graph-databases.md` | MongoDB 文档模型、Neo4j 图模型、查询与适用条件、与关系数据库的权衡 | 不作为主技术栈的额外完整数据库教程；不讲 GraphRAG 架构 | DB-02 | 规划 |
+| DB-08 / P2 | **[文档数据库与图数据库](docs/03-data/08-document-and-graph-databases.md)** | MongoDB 文档模型、Neo4j 图模型、查询与适用条件、与关系数据库的权衡 | 不作为主技术栈的额外完整数据库教程；不讲 GraphRAG 架构 | DB-02 | 已入库 |
 
 ### 4.4 后端开发
 
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和八十三篇正式教程，正式教程 **83 / 86**（P0：62 / 62；P1：20 / 20；P2：1 / 4），其余 3 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和八十四篇正式教程，正式教程 **84 / 86**（P0：62 / 62；P1：20 / 20；P2：2 / 4），其余 2 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
