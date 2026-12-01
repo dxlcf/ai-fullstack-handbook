@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="512" viewBox="0 0 340 256" role="img" aria-labelledby="title">
+<title id="title">固定执行路径与模型驱动的动态执行路径</title>
+<rect width="340" height="256" fill="#ffffff"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<text x="80" y="14" font-size="12" text-anchor="middle" fill="#172334" font-weight="600">Workflow</text>
+<text x="253" y="14" font-size="12" text-anchor="middle" fill="#172334" font-weight="600">Agent</text>
+<rect x="15" y="27" width="130" height="30" rx="5" fill="#3b82f6" fill-opacity="0.09" stroke="#3b82f6" stroke-opacity="0.75"/>
+<text x="80" y="46" font-size="11" text-anchor="middle" fill="#172334">接收任务</text>
+<path d="M80 57 V72 M76 67 L80 72 L84 67" stroke="#94a3b8" fill="none"/>
+<rect x="15" y="72" width="130" height="30" rx="5" fill="#3b82f6" fill-opacity="0.09" stroke="#3b82f6" stroke-opacity="0.75"/>
+<text x="80" y="91" font-size="11" text-anchor="middle" fill="#172334">查询设备数据</text>
+<path d="M80 102 V117 M76 112 L80 117 L84 112" stroke="#94a3b8" fill="none"/>
+<rect x="15" y="117" width="130" height="30" rx="5" fill="#3b82f6" fill-opacity="0.09" stroke="#3b82f6" stroke-opacity="0.75"/>
+<text x="80" y="136" font-size="11" text-anchor="middle" fill="#172334">调用诊断算法</text>
+<path d="M80 147 V162 M76 157 L80 162 L84 157" stroke="#94a3b8" fill="none"/>
+<rect x="15" y="162" width="130" height="30" rx="5" fill="#3b82f6" fill-opacity="0.09" stroke="#3b82f6" stroke-opacity="0.75"/>
+<text x="80" y="181" font-size="11" text-anchor="middle" fill="#172334">检索设备手册</text>
+<path d="M80 192 V207 M76 202 L80 207 L84 202" stroke="#94a3b8" fill="none"/>
+<rect x="15" y="207" width="130" height="30" rx="5" fill="#3b82f6" fill-opacity="0.09" stroke="#3b82f6" stroke-opacity="0.75"/>
+<text x="80" y="226" font-size="11" text-anchor="middle" fill="#172334">生成诊断报告</text>
+
+<rect x="194" y="27" width="118" height="30" rx="5" fill="#94a3b8" fill-opacity="0.1" stroke="#94a3b8"/>
+<text x="253" y="46" font-size="11" text-anchor="middle" fill="#172334">接收任务</text>
+<path d="M253 57 V72 M249 67 L253 72 L257 67" stroke="#94a3b8" fill="none"/>
+<rect x="194" y="72" width="118" height="37" rx="5" fill="#8b5cf6" fill-opacity="0.12" stroke="#8b5cf6"/>
+<text x="253" y="88" font-size="11" text-anchor="middle" fill="#172334" font-weight="600">LLM 动态决策</text>
+<text x="253" y="101" font-size="9" text-anchor="middle" fill="#172334">选择下一步行动</text>
+<rect x="196" y="125" width="114" height="24" rx="4" fill="#0d9488" fill-opacity="0.09" stroke="#0d9488"/>
+<text x="253" y="141" font-size="10" text-anchor="middle" fill="#172334">查询数据</text>
+<path d="M194 92 H175 V137 H196 M191 133 L196 137 L191 141" stroke="#94a3b8" fill="none"/>
+<path d="M310 137 H326 V92 H312 M317 88 L312 92 L317 96" stroke="#0d9488" fill="none"/>
+<rect x="196" y="157" width="114" height="24" rx="4" fill="#0d9488" fill-opacity="0.09" stroke="#0d9488"/>
+<text x="253" y="173" font-size="10" text-anchor="middle" fill="#172334">诊断算法</text>
+<path d="M194 92 H175 V169 H196 M191 165 L196 169 L191 173" stroke="#94a3b8" fill="none"/>
+<path d="M310 169 H326 V92 H312 M317 88 L312 92 L317 96" stroke="#0d9488" fill="none"/>
+<rect x="196" y="189" width="114" height="24" rx="4" fill="#0d9488" fill-opacity="0.09" stroke="#0d9488"/>
+<text x="253" y="205" font-size="10" text-anchor="middle" fill="#172334">检索手册</text>
+<path d="M194 92 H175 V201 H196 M191 197 L196 201 L191 205" stroke="#94a3b8" fill="none"/>
+<path d="M310 201 H326 V92 H312 M317 88 L312 92 L317 96" stroke="#0d9488" fill="none"/>
+<path d="M194 80 H161 V239 H194 M189 235 L194 239 L189 243" stroke="#16a34a" fill="none" stroke-dasharray="3 2"/>
+<rect x="194" y="225" width="118" height="28" rx="5" fill="#16a34a" fill-opacity="0.1" stroke="#16a34a"/>
+<text x="253" y="243" font-size="11" text-anchor="middle" fill="#172334">生成诊断报告</text>
+</g>
+</svg>
