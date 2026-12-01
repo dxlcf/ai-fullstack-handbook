@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="362" viewBox="0 0 740 362" role="img" aria-labelledby="title">
+<title id="title">100 万条 Float32 向量的理论存储开销</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker><marker id="v0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#2563eb"/></marker><marker id="v1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#0d9488"/></marker></defs>
+<rect width="740" height="362" rx="12" fill="#ffffff"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" fill="#172033" font-size="16">
+<text x="22" y="30" font-size="19" font-weight="600">不同向量维度对应的原始存储开销</text>
+<text x="22" y="64" font-size="17">384 维</text>
+<text x="718" y="64" text-anchor="end" font-size="17" font-weight="600">1.54 GB</text>
+<rect x="22" y="72" width="696" height="17" rx="4" fill="#e2e8f0"/>
+<rect x="22" y="72" width="87" height="17" rx="4" fill="#0d9488"/>
+<text x="22" y="125" font-size="17">768 维</text>
+<text x="718" y="125" text-anchor="end" font-size="17" font-weight="600">3.07 GB</text>
+<rect x="22" y="133" width="696" height="17" rx="4" fill="#e2e8f0"/>
+<rect x="22" y="133" width="174" height="17" rx="4" fill="#0d9488"/>
+<text x="22" y="186" font-size="17">1024 维</text>
+<text x="718" y="186" text-anchor="end" font-size="17" font-weight="600">4.10 GB</text>
+<rect x="22" y="194" width="696" height="17" rx="4" fill="#e2e8f0"/>
+<rect x="22" y="194" width="232" height="17" rx="4" fill="#0d9488"/>
+<text x="22" y="247" font-size="17">1536 维</text>
+<text x="718" y="247" text-anchor="end" font-size="17" font-weight="600">6.14 GB</text>
+<rect x="22" y="255" width="696" height="17" rx="4" fill="#e2e8f0"/>
+<rect x="22" y="255" width="348" height="17" rx="4" fill="#0d9488"/>
+<text x="22" y="308" font-size="17">3072 维</text>
+<text x="718" y="308" text-anchor="end" font-size="17" font-weight="600">12.29 GB</text>
+<rect x="22" y="316" width="696" height="17" rx="4" fill="#e2e8f0"/>
+<rect x="22" y="316" width="696" height="17" rx="4" fill="#0d9488"/>
+</g>
+</svg>
