@@ -152,7 +152,7 @@ ai-fullstack-handbook/
 | FE-04 / P0 | **[浏览器与 Web API](docs/05-frontend/04-browser-and-web-api.md)** | DOM 事件、浏览器渲染概念、Fetch、同源策略、CORS、浏览器存储、HTTP 缓存与请求取消 | 协议层归 CS-04；应用攻击与防护归 EN-03；不讲 React 状态 | FE-02、CS-04 | 已入库 |
 | FE-05 / P0 | **[React 核心机制](docs/05-frontend/05-react.md)** | 组件、JSX、Props、State、渲染、Hooks、Effect、表单、组件组合 | 不全面讲应用路由、服务端状态或 AI 流式 UI | FE-03、FE-04 | 已入库 |
 | FE-06 / P0 | **[前端应用组织与状态管理](docs/05-frontend/06-frontend-application.md)** | 客户端路由、组件边界、局部/共享/服务端状态、请求缓存、加载与错误状态、登录态接入 | 不重复 React Hooks 或后端认证策略 | FE-05、BE-01 | 已入库 |
-| FE-07 / P0 | **前端工具链与样式工程**：`07-frontend-toolchain.md` | Node.js 与包管理器、Vite、构建产物、环境变量、lint/format、Tailwind CSS、组件库选型 | 不重复 HTML/CSS 原理或 CI/CD 部署 | FE-03、CS-07 | 规划 |
+| FE-07 / P0 | **[前端工具链与样式工程](docs/05-frontend/07-frontend-toolchain.md)** | Node.js 与包管理器、Vite、构建产物、环境变量、lint/format、Tailwind CSS、组件库选型 | 不重复 HTML/CSS 原理或 CI/CD 部署 | FE-03、CS-07 | 已入库 |
 | FE-08 / P0 | **AI 产品交互与流式界面**：`08-ai-product-ui.md` | 聊天消息结构、Markdown/代码渲染、文件上传、流式事件消费、取消/重连、引用与工具执行状态展示 | 流式服务端归 BE-07；RAG 引用生成及 Agent 事件产生由各自模块负责 | FE-06、BE-07 | 规划 |
 | FE-09 / P1 | **数据可视化与 ECharts**：`09-data-visualization.md` | 图表选择、时序数据、坐标系、交互、数据更新与性能、工业看板展示 | 不讲工业数据采集或诊断算法 | FE-05 | 规划 |
 | FE-10 / P1 | **Next.js 与渲染架构**：`10-nextjs.md` | CSR/SSR/SSG、路由、Server/Client Components 的概念、部署方式及与 Vite+React 的取舍 | 不重新讲 React 或将 Next.js 设为主路线必需项 | FE-06、FE-07 | 规划 |
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和三十篇正式教程，正式教程 **30 / 86**（P0：29 / 62；P1：1 / 20；P2：0 / 4），其余 56 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和三十一篇正式教程，正式教程 **31 / 86**（P0：30 / 62；P1：1 / 20；P2：0 / 4），其余 55 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
