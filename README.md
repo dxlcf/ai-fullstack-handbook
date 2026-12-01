@@ -120,7 +120,7 @@ ai-fullstack-handbook/
 | DB-02 / P0 | **[PostgreSQL 与数据库原理](docs/03-data/02-postgresql.md)** | PostgreSQL 数据类型与建模、索引、执行计划、事务 ACID、隔离级别、MVCC、锁、连接管理 | 不重复 SQL 语法，不讲 ORM 或向量索引 | DB-01、CS-02 | 已入库 |
 | DB-03 / P0 | **[Redis 与缓存](docs/03-data/03-redis.md)** | Redis 数据结构、TTL、持久化、缓存策略、穿透/击穿/雪崩、会话与临时状态、原子操作 | 不系统讲分布式一致性、Agent 记忆策略或任务队列协议 | DB-01、CS-03 | 已入库 |
 | DB-04 / P1 | **文件与对象存储**：`04-file-and-object-storage.md` | 文件元数据、对象存储、上传下载、签名 URL、生命周期、数据库与对象存储配合 | 不讲 RAG 文档解析或云厂商部署步骤 | DB-01、CS-04 | 规划 |
-| DB-05 / P0 | **向量索引与 pgvector**：`05-vector-storage-and-pgvector.md` | 向量存储模型、精确检索、ANN、HNSW、IVF 类索引、pgvector 查询、索引参数与召回/延迟权衡 | 不重复 Embedding 数学基础或 RAG 检索策略 | DB-02、LM-07 | 规划 |
+| DB-05 / P0 | **[向量索引与 pgvector](docs/03-data/05-vector-storage-and-pgvector.md)** | 向量存储模型、精确检索、ANN、HNSW、IVF 类索引、pgvector 查询、索引参数与召回/延迟权衡 | 不重复 Embedding 数学基础或 RAG 检索策略 | DB-02、LM-07 | 已入库 |
 | DB-06 / P1 | **全文搜索与专用向量检索服务**：`06-search-engines.md` | 倒排索引、Elasticsearch/OpenSearch 基本架构、Milvus/Qdrant 等向量服务的存储与选型 | BM25 的检索评分与混合融合策略归 RAG；不遍历产品 API | DB-05 | 规划 |
 | DB-07 / P1 | **MySQL 与关系型数据库选型**：`07-mysql.md` | MySQL 与 PostgreSQL 在数据类型、索引、事务、生态及适用场景方面的比较 | 不重复关系模型、SQL 语法和事务通用原理 | DB-02 | 规划 |
 | DB-08 / P2 | **文档数据库与图数据库**：`08-document-and-graph-databases.md` | MongoDB 文档模型、Neo4j 图模型、查询与适用条件、与关系数据库的权衡 | 不作为主技术栈的额外完整数据库教程；不讲 GraphRAG 架构 | DB-02 | 规划 |
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和四十一篇正式教程，正式教程 **41 / 86**（P0：40 / 62；P1：1 / 20；P2：0 / 4），其余 45 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和四十二篇正式教程，正式教程 **42 / 86**（P0：41 / 62；P1：1 / 20；P2：0 / 4），其余 44 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 

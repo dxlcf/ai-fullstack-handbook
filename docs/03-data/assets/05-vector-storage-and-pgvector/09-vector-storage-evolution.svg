@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="456" viewBox="0 0 380 228" role="img" aria-label="pgvector 精确检索、ANN 索引与专用向量检索服务的技术演进路线">
+<title>pgvector 精确检索、ANN 索引与专用向量检索服务的技术演进路线</title>
+<rect width="380" height="228" fill="#ffffff"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<rect x="8" y="8" width="364" height="56" rx="7" stroke="#94a3b8" fill="#94a3b8" fill-opacity="0.06" stroke-width="1"/>
+<text x="190" y="30" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="600">第一阶段：pgvector 精确检索</text>
+<text x="190" y="48" font-size="10" text-anchor="middle" fill="#1e293b" font-weight="400">数据规模较小，优先保证简单性和检索质量</text>
+<path d="M190 64 V85 M186 80 L190 85 L194 80" stroke="#94a3b8" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="8" y="86" width="364" height="56" rx="7" stroke="#94a3b8" fill="#94a3b8" fill-opacity="0.06" stroke-width="1"/>
+<text x="190" y="108" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="600">第二阶段：pgvector + ANN 索引</text>
+<text x="190" y="126" font-size="10" text-anchor="middle" fill="#1e293b" font-weight="400">引入 HNSW 或 IVFFlat，优化延迟与吞吐量</text>
+<path d="M190 142 V163 M186 158 L190 163 L194 158" stroke="#94a3b8" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="8" y="164" width="364" height="56" rx="7" stroke="#94a3b8" fill="#94a3b8" fill-opacity="0.06" stroke-width="1"/>
+<text x="190" y="186" font-size="13" text-anchor="middle" fill="#1e293b" font-weight="600">第三阶段：评估专用向量检索服务</text>
+<text x="190" y="204" font-size="10" text-anchor="middle" fill="#1e293b" font-weight="400">现有架构无法满足容量、并发或资源隔离需求时再考虑</text>
+</g>
+</svg>

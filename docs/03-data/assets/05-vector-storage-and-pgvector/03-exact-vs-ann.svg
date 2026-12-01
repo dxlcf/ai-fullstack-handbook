@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="420" viewBox="0 0 350 210" role="img" aria-label="精确检索与近似检索的搜索范围对比（概念示意）">
+<title>精确检索与近似检索的搜索范围对比（概念示意）</title>
+<rect width="350" height="210" fill="#ffffff"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<rect x="4" y="28" width="159" height="155" rx="8" stroke="#94a3b8" fill="#94a3b8" fill-opacity="0.04" stroke-width="1"/>
+<text x="84" y="17" font-size="12" text-anchor="middle" fill="#1e293b" font-weight="600">精确检索</text>
+<line x1="84" y1="99" x2="28" y2="48" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="28" cy="48" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="65" y2="43" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="65" cy="43" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="106" y2="46" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="106" cy="46" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="140" y2="65" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="140" cy="65" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="30" y2="86" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="30" cy="86" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="68" y2="77" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="68" cy="77" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="105" y2="92" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="105" cy="92" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="140" y2="105" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="140" cy="105" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="25" y2="124" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="25" cy="124" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="58" y2="117" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="58" cy="117" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="98" y2="126" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="98" cy="126" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="130" y2="146" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="130" cy="146" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="39" y2="158" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="39" cy="158" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="75" y2="165" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="75" cy="165" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="84" y1="99" x2="106" y2="167" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="106" cy="167" r="4.4" fill="#0d9488" opacity="1"/>
+<path d="M84 92 L91 99 L84 106 L77 99 Z" fill="#ea580c"/>
+<text x="84" y="199" font-size="10" text-anchor="middle" fill="#1e293b" font-weight="400">计算全部候选向量</text>
+<rect x="177" y="28" width="159" height="155" rx="8" stroke="#94a3b8" fill="#94a3b8" fill-opacity="0.04" stroke-width="1"/>
+<text x="257" y="17" font-size="12" text-anchor="middle" fill="#1e293b" font-weight="600">近似检索</text>
+<ellipse cx="260" cy="102" rx="39" ry="42" fill="#0d9488" fill-opacity="0.1" stroke="#0d9488" stroke-dasharray="4 3"/>
+<circle cx="201" cy="48" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="238" cy="43" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="279" cy="46" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="313" cy="65" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="203" cy="86" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<line x1="257" y1="99" x2="241" y2="77" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="241" cy="77" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="257" y1="99" x2="278" y2="92" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="278" cy="92" r="4.4" fill="#0d9488" opacity="1"/>
+<circle cx="313" cy="105" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="198" cy="124" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<line x1="257" y1="99" x2="231" y2="117" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="231" cy="117" r="4.4" fill="#0d9488" opacity="1"/>
+<line x1="257" y1="99" x2="271" y2="126" stroke="#0d9488" stroke-width="1" stroke-opacity="0.36" stroke-dasharray="3 2"/>
+<circle cx="271" cy="126" r="4.4" fill="#0d9488" opacity="1"/>
+<circle cx="303" cy="146" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="212" cy="158" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="248" cy="165" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<circle cx="279" cy="167" r="4.4" fill="#94a3b8" opacity="0.55"/>
+<path d="M257 92 L264 99 L257 106 L250 99 Z" fill="#ea580c"/>
+<text x="257" y="199" font-size="10" text-anchor="middle" fill="#1e293b" font-weight="400">仅搜索部分候选向量</text>
+</g>
+</svg>
