@@ -200,7 +200,7 @@ ai-fullstack-handbook/
 | AG-02 / P0 | **[任务规划与工作流编排](docs/08-agent/02-planning-and-workflows.md)** | 任务分解、Plan-and-Execute、DAG、条件分支、循环、并行、路由、确定性与自主性取舍 | 不讲 LangGraph 实现或任务队列基础 | AG-01 | 已入库 |
 | AG-03 / P0 | **[Agent 工具设计与执行](docs/08-agent/03-agent-tools.md)** | 工具注册、命名和描述、参数契约、结果标准化、错误处理、执行器、读写副作用、工具与 API/函数的关系 | 不重复 Function Calling 消息协议或 MCP 传输；权限控制原则引用 EN-04/AG-07 | AG-01、BE-01 | 已入库 |
 | AG-04 / P0 | **[状态、检查点与记忆](docs/08-agent/04-state-and-memory.md)** | 运行状态、会话状态、Checkpoint、短期与长期记忆、记忆写入/检索/更新、持久化与恢复语义 | 不重复数据库实现、通用上下文预算或 LangGraph API | AG-02、DB-03、LM-08 | 已入库 |
-| AG-05 / P0 | **LangChain 组件与抽象**：`05-langchain.md` | 模型、消息、提示词、工具、检索器、可组合组件、回调与框架适用范围 | 不重新讲 LLM、RAG 或工具定义原理；版本敏感 API 以官方文档为准 | AG-03、RAG-01 | 规划 |
+| AG-05 / P0 | **[LangChain 组件与抽象](docs/08-agent/05-langchain.md)** | 模型、消息、提示词、工具、检索器、可组合组件、回调与框架适用范围 | 不重新讲 LLM、RAG 或工具定义原理；版本敏感 API 以官方文档为准 | AG-03、RAG-01 | 已入库 |
 | AG-06 / P0 | **LangGraph 有状态智能体**：`06-langgraph.md` | State、Node、Edge、条件路由、图执行、Checkpoint、Interrupt、恢复、流式事件和调试 | 只讲框架映射与用法，不重写规划、记忆、HITL 原理 | AG-04、AG-05、AG-07 | 规划 |
 | AG-07 / P0 | **Agent Harness 与人机协同**：`07-agent-harness.md` | 运行时边界、沙箱、工具许可、预算、终止、结果验证、Human-in-the-Loop、审批与恢复机制 | 不重复通用 AI 攻击与防御；不把 Harness 当成单一框架 | AG-02、AG-03、EN-04 | 规划 |
 | AG-08 / P0 | **Model Context Protocol（MCP）**：`08-mcp.md` | Host/Client/Server、能力协商、消息机制、传输、Tools/Resources/Prompts、生命周期、授权与信任边界概念 | 不等同于 Function Calling 或 Agent 框架；不重复工具设计原则 | AG-03、CS-04 | 规划 |
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和五十二篇正式教程，正式教程 **52 / 86**（P0：51 / 62；P1：1 / 20；P2：0 / 4），其余 34 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和五十三篇正式教程，正式教程 **53 / 86**（P0：52 / 62；P1：1 / 20；P2：0 / 4），其余 33 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
