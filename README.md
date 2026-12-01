@@ -203,7 +203,7 @@ ai-fullstack-handbook/
 | AG-05 / P0 | **[LangChain 组件与抽象](docs/08-agent/05-langchain.md)** | 模型、消息、提示词、工具、检索器、可组合组件、回调与框架适用范围 | 不重新讲 LLM、RAG 或工具定义原理；版本敏感 API 以官方文档为准 | AG-03、RAG-01 | 已入库 |
 | AG-06 / P0 | **[LangGraph 有状态智能体](docs/08-agent/06-langgraph.md)** | State、Node、Edge、条件路由、图执行、Checkpoint、Interrupt、恢复、流式事件和调试 | 只讲框架映射与用法，不重写规划、记忆、HITL 原理 | AG-04、AG-05、AG-07 | 已入库 |
 | AG-07 / P0 | **[Agent Harness 与人机协同](docs/08-agent/07-agent-harness.md)** | 运行时边界、沙箱、工具许可、预算、终止、结果验证、Human-in-the-Loop、审批与恢复机制 | 不重复通用 AI 攻击与防御；不把 Harness 当成单一框架 | AG-02、AG-03、EN-04 | 已入库 |
-| AG-08 / P0 | **Model Context Protocol（MCP）**：`08-mcp.md` | Host/Client/Server、能力协商、消息机制、传输、Tools/Resources/Prompts、生命周期、授权与信任边界概念 | 不等同于 Function Calling 或 Agent 框架；不重复工具设计原则 | AG-03、CS-04 | 规划 |
+| AG-08 / P0 | **[Model Context Protocol（MCP）](docs/08-agent/08-mcp.md)** | Host/Client/Server、能力协商、消息机制、传输、Tools/Resources/Prompts、生命周期、授权与信任边界概念 | 不等同于 Function Calling 或 Agent 框架；不重复工具设计原则 | AG-03、CS-04 | 已入库 |
 | AG-09 / P1 | **多智能体系统**：`09-multi-agent.md` | 分工、交接、监督者、协作拓扑、共享状态、冲突、通信开销与单 Agent 取舍 | 不重复单 Agent 循环或罗列所有多智能体框架 | AG-04、AG-07 | 规划 |
 | AG-10 / P0 | **Agent 评测与故障分析**：`10-agent-evaluation.md` | 任务成功率、工具选择与参数正确率、执行轨迹、步数/成本、异常恢复、评测环境与回归 | 通用评测方法归 LM-10；不重复测试工具或 RAG 指标 | AG-06、LM-10 | 规划 |
 
@@ -327,7 +327,7 @@ ai-fullstack-handbook/
 
 ## 8. 建设进度与维护
 
-本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和五十五篇正式教程，正式教程 **55 / 86**（P0：54 / 62；P1：1 / 20；P2：0 / 4），其余 31 篇标记为“规划”。
+本规划包含 **86 篇教程**，其中 P0 62 篇、P1 20 篇、P2 4 篇。当前已完成知识体系、文档规范和五十六篇正式教程，正式教程 **56 / 86**（P0：55 / 62；P1：1 / 20；P2：0 / 4），其余 30 篇标记为“规划”。
 
 后续优先建设 P0 教程，兼顾依赖顺序与求职需求。每次实际入库后更新第 4 节对应教程的链接、状态和本节统计。README.md 为教程目录、职责、依赖和建设状态的主索引；不重复维护另一份同类规划或进度文件，除非未来经确认拆分。
 
