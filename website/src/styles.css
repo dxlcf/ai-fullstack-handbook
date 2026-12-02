@@ -2976,8 +2976,21 @@ tbody tr:last-child td {
   transition: transform 0.16s ease;
 }
 
-.guide-details[open] .guide-toggle .summary-chevron {
+.guide-details[open] .guide-toggle .summary-chevron,
+.backup-details[open] .guide-toggle .summary-chevron {
   transform: rotate(90deg);
+}
+
+.backup-details-toggle {
+  color: var(--fg);
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+
+.backup-details-body {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line-subtle);
 }
 
 .guide-grid-spaced {

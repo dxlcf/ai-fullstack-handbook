@@ -4,6 +4,8 @@ import { sameProgress, type Progress } from './metadata.ts'
 
 const API = 'https://api.github.com'
 export const DEFAULT_REPOSITORY = 'ai-handbook-progress'
+export const SYNC_CONFIG_KEY = 'ai-handbook-github-sync-v1'
+export type SavedConnection = { repo: string; token: string }
 export type Connection = { token: string; login: string; userId: number; repo: string; repoId: number; branch: string }
 export type Snapshot = { store: ProgressStore; sha: string | null }
 type RepoInfo = { id: number; private: boolean; visibility?: string; name: string; owner: { id: number; login: string }; default_branch: string; archived?: boolean; disabled?: boolean; permissions?: { push?: boolean } }
@@ -11,13 +13,14 @@ type RepoInfo = { id: number; private: boolean; visibility?: string; name: strin
 class ApiError extends Error {
   readonly status: number
   constructor(status: number) {
-    const messages: Record<number, string> = { 401: '令牌无效或已过期', 403: '权限不足或 API 请求额度已用尽，请检查 Contents 读写权限', 404: '仓库或文件不存在，或令牌无权访问', 409: '远端记录发生并发修改，请刷新同步后重试', 422: 'GitHub 拒绝此次提交，请检查仓库初始化、权限或分支规则', 429: '请求过于频繁，请稍后再试' }
+    const messages: Record<number, string> = { 401: '令牌无效或已过期，请检查或重新连接', 403: '权限不足或 API 请求额度已用尽，请检查 Contents 读写权限', 404: '仓库或文件不存在，或令牌无权访问', 409: '远端记录发生并发修改，请稍后重试', 422: 'GitHub 拒绝此次提交，请检查仓库初始化、权限或分支规则', 429: '请求过于频繁，请稍后再试' }
     super(messages[status] ?? 'GitHub API 请求失败（HTTP ' + status + '）')
     this.status = status
   }
 }
+const TOKEN_PATTERN = /^github_pat_[A-Za-z0-9_]+$/
 async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
-  if (!/^github_pat_[A-Za-z0-9_]+$/.test(token)) throw new Error('请使用 GitHub 细粒度访问令牌')
+  if (!TOKEN_PATTERN.test(token)) throw new Error('请使用 GitHub 细粒度访问令牌')
   const response = await fetch(API + path, {
     ...options, cache: 'no-store', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
     headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token,
@@ -74,6 +77,33 @@ async function readSnapshot(c: Connection): Promise<Snapshot> {
     return { store: emptyStore(), sha: null }
   }
 }
+export function loadSavedConnection(storage: Pick<Storage, 'getItem'>): SavedConnection | null {
+  try {
+    const raw = storage.getItem(SYNC_CONFIG_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const { repo, token } = parsed as { repo?: unknown; token?: unknown }
+    if (typeof repo !== 'string' || typeof token !== 'string') return null
+    const trimmedRepo = repo.trim()
+    const trimmedToken = token.trim()
+    validateRepoName(trimmedRepo)
+    if (!TOKEN_PATTERN.test(trimmedToken)) return null
+    return { repo: trimmedRepo, token: trimmedToken }
+  } catch {
+    return null
+  }
+}
+export function saveSavedConnection(storage: Pick<Storage, 'setItem'>, config: SavedConnection) {
+  const repo = config.repo.trim()
+  const token = config.token.trim()
+  validateRepoName(repo)
+  if (!TOKEN_PATTERN.test(token)) throw new Error('请使用 GitHub 细粒度访问令牌')
+  storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo, token }))
+}
+export function clearSavedConnection(storage: Pick<Storage, 'removeItem'>) {
+  storage.removeItem(SYNC_CONFIG_KEY)
+}
 export async function connectRepository(token: string, repository: string) {
   const name = repository.trim()
   validateRepoName(name)
@@ -82,6 +112,14 @@ export async function connectRepository(token: string, repository: string) {
   validateRepo(repo, user.login, user.id, name)
   const connection: Connection = { token, login: user.login, userId: user.id, repo: repo.name, repoId: repo.id, branch: repo.default_branch }
   return { connection, snapshot: await readSnapshot(connection) }
+}
+export async function connectAndSync(token: string, repository: string, localStore: ProgressStore) {
+  const { connection, snapshot } = await connectRepository(token, repository)
+  const merged = mergeStores(snapshot.store, localStore, 'keep')
+  const synced = merged.added > 0 || merged.merged > 0
+    ? await writeSnapshot(connection, snapshot, merged.store)
+    : snapshot
+  return { connection, snapshot: synced, merged }
 }
 export async function refreshRepository(c: Connection) {
   await checkConnection(c)
@@ -94,7 +132,7 @@ async function writeSnapshot(c: Connection, latest: Snapshot, store: ProgressSto
   const result = await request<{ content: { sha: string } }>(endpoint(c), c.token, { method: 'PUT',
     body: JSON.stringify({ message: 'Update personal learning progress', content: encode(text), branch: c.branch, ...(latest.sha ? { sha: latest.sha } : {}) }),
   })
-  if (!result.content?.sha) throw new Error('GitHub 未返回写入确认，请刷新同步检查结果')
+  if (!result.content?.sha) throw new Error('GitHub 未返回写入确认，请重新加载页面检查结果')
   return { store, sha: result.content.sha }
 }
 export async function saveRecord(c: Connection, id: string, baseline: Progress, value: Progress) {

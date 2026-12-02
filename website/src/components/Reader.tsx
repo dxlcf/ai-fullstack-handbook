@@ -13,7 +13,6 @@ import {
   IconClock,
   IconCopy,
   IconExternal,
-  IconRefresh,
 } from './Icons.tsx'
 import {
   ArticleCollections,
@@ -343,27 +342,18 @@ export default function Reader({
           </span>
           <span className="learning-mode-meta">
             {learning.connection
-              ? `${learning.connection.login}/${learning.connection.repo}`
+              ? `${learning.connection.login}/${learning.connection.repo} · 自动同步`
               : '本地自动保存'}
             {' · '}
-            <Link to="/settings">{learning.connection ? '管理同步' : '跨设备同步'}</Link>
+            <Link to="/settings">{learning.connection ? '同步设置' : '跨设备同步'}</Link>
           </span>
         </div>
         <div className="learning-card-actions">
-          {learning.busy && (
+          {(learning.busy || learning.syncing) && (
             <span className="learning-saving-pill" role="status">
-              保存中…
+              {learning.busy ? '保存中…' : '同步中…'}
             </span>
           )}
-          <button
-            className="quiet compact-btn"
-            type="button"
-            onClick={() => void learning.refresh()}
-            disabled={learning.busy}
-          >
-            <IconRefresh size={14} />
-            <span>刷新</span>
-          </button>
         </div>
       </div>
       {learning.error && <p className="notice error" role="alert">操作未确认：{learning.error}</p>}

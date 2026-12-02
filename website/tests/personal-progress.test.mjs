@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_PROGRESS as initial } from '../src/lib/metadata.ts'
 import { emptyStore, parseStore, serializeStore, loadLocal, persistLocal, LOCAL_KEY, updateRecord, mergeStores, assertImportBaseline, progressOf } from '../src/lib/progress.ts'
-import { connectRepository, saveRecord, importRecords, refreshRepository } from '../src/lib/github.ts'
+import { connectRepository, connectAndSync, saveRecord, importRecords, refreshRepository, loadSavedConnection, saveSavedConnection, clearSavedConnection, SYNC_CONFIG_KEY } from '../src/lib/github.ts'
 const changed = { read_date: '2026-12-02', is_read: true, mastery: '熟悉' }
 const other = { read_date: '2026-12-01', is_read: true, mastery: '了解' }
 const store = (docs = {}, personal = {}) => ({ schema_version: 2, documents: docs, personal })
@@ -136,4 +136,72 @@ test('目标仅自动记录打开日期时，智能合并保留日期并迁入�
   assert.equal(res.merged, 1)
   assert.equal(res.skipped, 1)
   assert.deepEqual(res.store.documents['RAG-07'], { read_date: '2026-12-02', is_read: true, mastery: '了解' })
+})
+
+test('连接配置本地持久化读写校验与清除', () => {
+  const m = new Map()
+  const storage = {
+    getItem: k => m.get(k) ?? null,
+    setItem: (k, v) => m.set(k, v),
+    removeItem: k => m.delete(k),
+  }
+  assert.equal(loadSavedConnection(storage), null)
+  saveSavedConnection(storage, { repo: ' ai-handbook-progress ', token: ' ' + token + ' ' })
+  assert.equal(m.has(SYNC_CONFIG_KEY), true)
+  assert.deepEqual(loadSavedConnection(storage), { repo: 'ai-handbook-progress', token })
+  assert.throws(() => saveSavedConnection(storage, { repo: 'ai-fullstack-handbook', token }), /公共知识库/)
+  assert.throws(() => saveSavedConnection(storage, { repo: 'ai-handbook-progress', token: 'bad_token' }), /令牌/)
+  m.set(SYNC_CONFIG_KEY, 'not-json')
+  assert.equal(loadSavedConnection(storage), null)
+  clearSavedConnection(storage)
+  assert.equal(m.has(SYNC_CONFIG_KEY), false)
+})
+
+test('connectAndSync 自动双向智能合并本地与远端记录，无变更时不重复提交', async () => {
+  const original = globalThis.fetch
+  let remote = null
+  let writes = 0
+  globalThis.fetch = async (url, opts) => {
+    if (url.endsWith('/user')) return Response.json({ login: 'alice', id: 2 })
+    if (url.endsWith('/repos/alice/ai-handbook-progress')) return Response.json(repo)
+    if (url.endsWith('/contents/?ref=main')) return Response.json([{ name: 'README.md' }])
+    if (opts?.method === 'PUT') {
+      writes++
+      const req = JSON.parse(opts.body)
+      remote = parseStore(Buffer.from(req.content, 'base64').toString('utf8'))
+      return Response.json({ content: { sha: nextSha } }, { status: 201 })
+    }
+    return remote
+      ? Response.json({ type: 'file', name: 'progress.json', encoding: 'base64', sha: nextSha, size: 200, content: Buffer.from(serializeStore(remote)).toString('base64') })
+      : new Response('', { status: 404 })
+  }
+  try {
+    // 1. 远端尚无 progress.json 时，连接后自动将本地记录创建到远端
+    const localOnly = store({ 'RAG-07': changed })
+    const first = await connectAndSync(token, 'ai-handbook-progress', localOnly)
+    assert.equal(writes, 1)
+    assert.equal(first.merged.added, 1)
+    assert.deepEqual(first.snapshot.store.documents, { 'RAG-07': changed })
+
+    // 2. 再次连接时本地与远端一致，不产生多余提交
+    const second = await connectAndSync(token, 'ai-handbook-progress', localOnly)
+    assert.equal(writes, 1)
+    assert.equal(second.merged.added, 0)
+    assert.equal(second.merged.merged, 0)
+
+    // 3. 远端有新记录而本地也有另一篇新记录时，自动双向无损合并（同 ID 冲突保留远端）
+    remote = store({ 'RAG-07': changed, 'FE-10': other })
+    const localWithConflictAndNew = store({ 'RAG-07': other, 'DB-08': changed })
+    const third = await connectAndSync(token, 'ai-handbook-progress', localWithConflictAndNew)
+    assert.equal(writes, 2)
+    assert.equal(third.merged.added, 1)
+    assert.equal(third.merged.skipped, 1)
+    assert.deepEqual(third.snapshot.store.documents, {
+      'RAG-07': changed,
+      'FE-10': other,
+      'DB-08': changed,
+    })
+  } finally {
+    globalThis.fetch = original
+  }
 })

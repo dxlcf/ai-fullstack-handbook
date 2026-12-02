@@ -560,7 +560,7 @@ function LearningTable({
         <div>
           <h3>知识记录明细</h3>
           <p className="muted">
-            显示 {filtered.length} / {entries.length} 项 · {learning.connection ? 'GitHub 私有仓库模式 · 刷新同步获取其他设备记录' : '本地学习模式 · 仅当前浏览器配置文件'}
+            显示 {filtered.length} / {entries.length} 项 · {learning.connection ? 'GitHub 私有仓库模式 · 自动双向同步' : '本地学习模式 · 仅当前浏览器配置文件'}
           </p>
         </div>
         {hasFilters && (

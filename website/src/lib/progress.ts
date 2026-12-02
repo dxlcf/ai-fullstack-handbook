@@ -48,7 +48,7 @@ export function progressOf(store: ProgressStore, id: string): Progress {
 }
 export function updateRecord(store: ProgressStore, id: string, baseline: Progress, next: Progress): ProgressStore {
   if (!DOC_ID.test(id)) throw new Error('非法教程 ID')
-  if (!sameProgress(progressOf(store, id), baseline)) throw new Error('该教程的学习记录已在其他设备或标签页更新，请刷新同步后重试')
+  if (!sameProgress(progressOf(store, id), baseline)) throw new Error('该教程的学习记录已在其他设备或标签页更新，请重试')
   return { ...store, documents: { ...store.documents, [id]: validateProgress(next) } }
 }
 export function personalOf(store: ProgressStore, id: string): Personal {
@@ -58,7 +58,7 @@ export function updatePersonalRecord(store: ProgressStore, id: string, baseline:
   if (!DOC_ID.test(id)) throw new Error('非法教程 ID')
   const current = personalOf(store, id)
   for (const key of Object.keys(patch) as (keyof Personal)[]) {
-    if (!Object.hasOwn(current, key) || JSON.stringify(current[key]) !== JSON.stringify(baseline[key])) throw new Error('该个人记录已在其他设备或标签页更新，请刷新同步后重试')
+    if (!Object.hasOwn(current, key) || JSON.stringify(current[key]) !== JSON.stringify(baseline[key])) throw new Error('该个人记录已在其他设备或标签页更新，请重试')
   }
   const next = validatePersonal({ ...current, ...patch })
   if (samePersonal(current, next)) return store
