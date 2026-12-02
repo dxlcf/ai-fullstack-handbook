@@ -97,6 +97,10 @@ export function IconChevronUp(props: IconProps) {
   return <Icon {...props}><path d="m6 15 6-6 6 6" /></Icon>
 }
 
+export function IconChevronDown(props: IconProps) {
+  return <Icon {...props}><path d="m6 9 6 6 6-6" /></Icon>
+}
+
 export function IconCheck(props: IconProps) {
   return <Icon {...props}><path d="m5 12 5 5L20 7" /></Icon>
 }

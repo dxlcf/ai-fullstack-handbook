@@ -34,12 +34,18 @@ mastery: null
 
 ### 首次启用 GitHub 同步
 
-1. 在 [GitHub 创建仓库](https://github.com/new)，选择自己的个人账号，建议仓库名 ai-handbook-progress，可见性 Private，勾选 Add a README file 初始化默认分支。
-2. 在 [GitHub Fine-grained token 设置](https://github.com/settings/personal-access-tokens/new) 创建令牌，Resource owner 为自己的账号，仅选择上述个人学习仓库，Contents 为 Read and write、Metadata 为 Read-only，建议有效期 30 天，不授予其他权限。
-3. 打开 [网站学习设置](https://dxlcf.github.io/ai-fullstack-handbook/#/settings)，输入个人仓库名称和令牌，点击连接。支持自定义专用仓库名称。
-4. 如需迁移本地学习数据，主动点击合并本地记录；否则只读取远端记录。首次保存自动创建 progress.json。跨设备时重新授权即可读取远端进度；连接状态下可点击刷新同步。
+1. **新建私有仓库**：打开 [GitHub 创建仓库](https://github.com/new)，账号选自己，仓库名建议 `ai-handbook-progress`（可自定义），可见性选 **Private**，并勾选 **Add a README file** 初始化默认分支。
+2. **生成细粒度令牌**：打开 [Fine-grained token 设置](https://github.com/settings/personal-access-tokens/new)，按如下配置后点击 **Generate token** 并复制：
+   - **Token name**：`ai-handbook-progress`
+   - **Resource owner**：你自己的 GitHub 账号（下图中 `dxlcf` 为示例）
+   - **Expiration**：按需选择有效期
+   - **Repository access**：`Only select repositories` → 仅选第 1 步仓库
+   - **Permissions（Repositories）**：点击 **+ Add permissions** 添加 `Contents` 设为 **Read and write**（`Metadata` 保持 **Read-only**）
+3. **连接与迁移**：打开 [网站学习设置](https://dxlcf.github.io/ai-fullstack-handbook/#/settings)，填写个人仓库名与令牌并连接。首次保存会自动创建 `progress.json`；如需迁移本地记录，连接后主动点击合并；跨设备时输入同一仓库名与令牌即可同步。
 
-旧版用于公共知识仓库的 Token 不应继续使用，建议撤销。私人学习仓库应当一直保持 Private，且不要授权不可信协作者。GitHub 令牌仅在页面内存中保存，刷新或关闭网页后需重新连接；实际写入权限由 GitHub 在保存时验证。Contents 权限为仓库级权限而不是文件级权限，务必只授权专用学习仓库，并确认站点可信。
+![GitHub 细粒度访问令牌配置示例](src/assets/github-token-guide.jpg)
+
+令牌仅保存在当前页面内存中，刷新或关闭页面后需重新连接；私人仓库须保持 Private 且仅授权给该专用仓库。旧版用于公共知识仓库的 Token 不应继续使用，建议撤销。
 
 ## 3. 个人数据格式、备份与同步
 

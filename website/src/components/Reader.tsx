@@ -1,4 +1,4 @@
-import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -15,10 +15,21 @@ import {
   IconExternal,
   IconRefresh,
 } from './Icons.tsx'
+import Select, { type SelectOption } from './Select.tsx'
 import type { LearningController } from '../lib/useLearning.ts'
 import { MASTERY, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
 import { BRANCH, docRoute, encodePath, GITHUB, resolveDocLink, resolveImage } from '../lib/paths.ts'
 import type { Entry } from '../types.ts'
+
+const MASTERY_DOT: Record<Mastery, string> = {
+  了解: 'dot-low',
+  熟悉: 'dot-mid',
+  精通: 'dot-high',
+}
+const MASTERY_OPTIONS: SelectOption[] = [
+  { value: '', label: '尚未评估', muted: true },
+  ...MASTERY.map((m) => ({ value: m, label: m, dotClass: MASTERY_DOT[m] })),
+]
 
 const BASE = import.meta.env.BASE_URL
 type Props = {
@@ -128,6 +139,7 @@ export default function Reader({
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(!compact)
   const [error, setError] = useState('')
+  const masteryId = useId()
   const draft = learning.pending?.id === entry.id ? learning.pending.value : entry.progress
 
   useEffect(() => {
@@ -201,24 +213,20 @@ export default function Reader({
               <span>{draft.is_read ? '已完成阅读' : '尚未阅读'}</span>
             </label>
           </div>
-          <label className="field">
-            <span>掌握程度</span>
-            <select
+          <div className="field">
+            <label htmlFor={masteryId}>掌握程度</label>
+            <Select
+              id={masteryId}
+              ariaLabel="掌握程度"
               value={draft.mastery ?? ''}
-              onChange={(e) => edit({ mastery: (e.target.value || null) as Mastery | null })}
-            >
-              <option value="">尚未评估</option>
-              {MASTERY.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={MASTERY_OPTIONS}
+              onChange={(val) => edit({ mastery: (val || null) as Mastery | null })}
+            />
+          </div>
         </div>
 
       </fieldset>
-      {learning.busy ? <p className="muted" role="status">正在保存或同步……</p> : learning.status ? <p className="notice success" role="status">{learning.status}</p> : <p className="muted">修改即自动保存，无需提交公共知识文档。</p>}
+      {learning.busy ? <p className="muted" role="status">正在保存或同步……</p> : <p className="muted">修改即自动保存，无需提交公共知识文档。</p>}
     </div>
   )
 

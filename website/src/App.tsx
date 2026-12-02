@@ -22,6 +22,7 @@ import {
 } from './components/Icons.tsx'
 import { useLearning, type LearningController } from './lib/useLearning.ts'
 import { progressOf } from './lib/progress.ts'
+import Select, { type SelectOption } from './components/Select.tsx'
 import Settings from './components/Settings.tsx'
 import { MASTERY, type Progress } from './lib/metadata.ts'
 import { docRoute, GITHUB } from './lib/paths.ts'
@@ -481,6 +482,29 @@ function Dashboard({
   )
   const current = entries.find((e) => e.path === selected)
 
+  const moduleOptions = useMemo<SelectOption[]>(
+    () => [{ value: '', label: '全部模块' }, ...groups(entries).map((g) => ({ value: g.module, label: g.module }))],
+    [entries],
+  )
+  const readOptions: SelectOption[] = [
+    { value: '', label: '全部状态' },
+    { value: 'true', label: '已读', dotClass: 'dot-mid' },
+    { value: 'false', label: '未读', dotClass: 'dot-muted' },
+  ]
+  const masteryOptions: SelectOption[] = [
+    { value: '', label: '全部程度' },
+    { value: 'none', label: '尚未评估' },
+    { value: MASTERY[0], label: MASTERY[0], dotClass: 'dot-low' },
+    { value: MASTERY[1], label: MASTERY[1], dotClass: 'dot-mid' },
+    { value: MASTERY[2], label: MASTERY[2], dotClass: 'dot-high' },
+  ]
+  const priorityOptions: SelectOption[] = [
+    { value: '', label: '全部优先级' },
+    { value: 'P0', label: 'P0', dotClass: 'dot-low' },
+    { value: 'P1', label: 'P1', dotClass: 'dot-mid' },
+    { value: 'P2', label: 'P2', dotClass: 'dot-amber' },
+  ]
+
   function clearFilters() {
     setModule('')
     setRead('')
@@ -525,30 +549,10 @@ function Dashboard({
               onChange={(e) => setFilter(e.target.value)}
             />
           </div>
-          <select aria-label="知识模块" value={module} onChange={(e) => setModule(e.target.value)}>
-            <option value="">全部模块</option>
-            {groups(entries).map((g) => (
-              <option key={g.module}>{g.module}</option>
-            ))}
-          </select>
-          <select aria-label="阅读状态" value={read} onChange={(e) => setRead(e.target.value)}>
-            <option value="">全部状态</option>
-            <option value="true">已读</option>
-            <option value="false">未读</option>
-          </select>
-          <select aria-label="掌握程度" value={mastery} onChange={(e) => setMastery(e.target.value)}>
-            <option value="">全部程度</option>
-            <option value="none">尚未评估</option>
-            {MASTERY.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-          <select aria-label="学习优先级" value={priority} onChange={(e) => setPriority(e.target.value)}>
-            <option value="">全部优先级</option>
-            {['P0', 'P1', 'P2'].map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
+          <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
+          <Select ariaLabel="阅读状态" value={read} options={readOptions} onChange={setRead} />
+          <Select ariaLabel="掌握程度" value={mastery} options={masteryOptions} onChange={setMastery} />
+          <Select ariaLabel="学习优先级" value={priority} options={priorityOptions} onChange={setPriority} />
         </div>
 
         {current && (

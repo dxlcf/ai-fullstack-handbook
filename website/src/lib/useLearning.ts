@@ -72,7 +72,6 @@ export function useLearning() {
         const latest = loadLocal(window.localStorage)
         setLocalState({ store: latest, error: '' })
       }
-      setStatus('已刷新当前学习记录')
     })
   }
   function importData(incoming: ProgressStore, policy: MergePolicy) {
