@@ -2,7 +2,7 @@
 
 面向 AI 全栈开发、大模型应用开发、AI Agent 开发及工业 AI 应用岗位的系统化技术知识库，重点讲解核心概念、技术原理、运行机制及工程应用。
 
-**在线交互式知识库：** [AI 全栈开发知识库网站](https://dxlcf.github.io/ai-fullstack-handbook/) · V2.0 多用户独立学习管理。支持教程阅读、全文搜索、个人学习进度自动保存、JSON 备份和可选 GitHub 私有仓库跨设备同步。默认无需登录，公共 Markdown 不存储个人实际学习数据。使用方法见 [网站维护说明](website/README.md)。
+**在线交互式知识库：** [AI 全栈开发知识库网站](https://dxlcf.github.io/ai-fullstack-handbook/) · V3.0 个人知识管理与深度阅读。支持教程阅读、全文搜索、学习进度、收藏、多色高亮与划线批注、Markdown 笔记、个人标签、阅读历史与断点续读、间隔复习、JSON 备份、Markdown 笔记导出及可选 GitHub 私有仓库跨设备同步。默认无需登录，公共 Markdown 不存储个人实际学习数据。使用方法见 [网站维护说明](website/README.md)。
 
 ## 1. 知识体系
 

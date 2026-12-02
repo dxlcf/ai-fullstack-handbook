@@ -1,4 +1,5 @@
-import { assertImportBaseline, emptyStore, MAX_BYTES, mergeStores, parseStore, serializeStore, updateRecord, type MergePolicy, type ProgressStore } from './progress.ts'
+import type { Personal } from './personal.ts'
+import { assertImportBaseline, emptyStore, MAX_BYTES, mergeStores, parseStore, serializeStore, updateRecord, updatePersonalRecord, type MergePolicy, type ProgressStore } from './progress.ts'
 import { sameProgress, type Progress } from './metadata.ts'
 
 const API = 'https://api.github.com'
@@ -109,4 +110,10 @@ export async function importRecords(c: Connection, baseline: ProgressStore, inco
   const result = mergeStores(latest.store, incoming, policy)
   const snapshot = result.added || result.overwritten ? await writeSnapshot(c, latest, result.store) : latest
   return { ...result, snapshot }
+}
+
+export async function savePersonalRecord(c: Connection, id: string, baseline: Personal, patch: Partial<Personal>) {
+  const latest = await refreshRepository(c)
+  const store = updatePersonalRecord(latest.store, id, baseline, patch)
+  return store === latest.store ? latest : writeSnapshot(c, latest, store)
 }

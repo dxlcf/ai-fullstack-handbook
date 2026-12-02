@@ -16,6 +16,8 @@ import {
   IconRefresh,
 } from './Icons.tsx'
 import Select, { type SelectOption } from './Select.tsx'
+import { FavoriteButton, NoteEditor, PersonalAnnotations, PersonalOrganize, ReadingPosition, SelectionTools, canEdit, restorePosition, scopeOf, useAnnotationLayer, usePersonalRecord, useReadingHistory } from './PersonalReader.tsx'
+import type { Anchor, Annotation, Color } from '../lib/personal.ts'
 import type { LearningController } from '../lib/useLearning.ts'
 import { MASTERY, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
 import { BRANCH, docRoute, encodePath, GITHUB, resolveDocLink, resolveImage } from '../lib/paths.ts'
@@ -268,6 +270,7 @@ export default function Reader({
         </div>
         <div className="reader-title-row">
           <h1>{entry.title}</h1>
+          <FavoriteButton id={entry.id} learning={learning} />
           <a
             className="quiet link-button source-link"
             href={GITHUB + '/blob/' + BRANCH + '/' + encodePath(path)}
@@ -301,6 +304,8 @@ export default function Reader({
         <DocumentBody
           source={body}
           path={path}
+          entryId={entry.id}
+          learning={learning}
           known={known}
           learningCard={learningCard}
           prevEntry={prevEntry}
@@ -316,6 +321,8 @@ export default function Reader({
 function DocumentBody({
   source,
   path,
+  entryId,
+  learning,
   known,
   learningCard,
   prevEntry,
@@ -323,6 +330,8 @@ function DocumentBody({
 }: {
   source: string
   path: string
+  entryId: string
+  learning: LearningController
   known: ReadonlySet<string>
   learningCard: ReactNode
   prevEntry: Entry | null
@@ -333,8 +342,34 @@ function DocumentBody({
   const location = useLocation()
   const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([])
   const [activeId, setActiveId] = useState('')
+  const [tab, setTab] = useState<'toc' | 'notes' | 'annotations' | 'organize'>('toc')
+  const [editId, setEditId] = useState('')
+  const [annotationError, setAnnotationError] = useState('')
+  const personal = usePersonalRecord(learning, entryId)
+  const scope = scopeOf(learning)
   // The first title is already shown in the reader header; preserve remaining Markdown.
   const text = source.replace(/^\s*# [^\r\n]+\r?\n/, '')
+
+  const layer = useAnnotationLayer(article, text, personal.annotations)
+  useReadingHistory(entryId, article, learning)
+
+  async function addAnnotation(anchor: Anchor, color: Color, edit: boolean) {
+    if (!canEdit(learning)) return
+    setAnnotationError('')
+    const match = personal.annotations.find(a => a.color === color && JSON.stringify(a.anchor) === JSON.stringify(anchor))
+    if (match) {
+      layer.dismiss()
+      setTab('annotations')
+      return
+    }
+    const item: Annotation = { id: crypto.randomUUID(), anchor, color, note: '', created_at: new Date().toISOString() }
+    if (edit) setEditId(item.id)
+    if (await learning.updatePersonal(entryId, personal, { annotations: [...personal.annotations, item] })) {
+      layer.dismiss(); setTab('annotations')
+    } else {
+      setEditId(''); setAnnotationError('标注未保存，请检查同步错误后重试。')
+    }
+  }
 
   useEffect(() => {
     const elements = Array.from(article.current?.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id], h4[id]') ?? [])
@@ -372,7 +407,7 @@ function DocumentBody({
   }, [headings])
 
   useEffect(() => {
-    if (!activeId || !tocRef.current) return
+    if (tab !== 'toc' || !activeId || !tocRef.current) return
     const container = tocRef.current
     const activeEl = container.querySelector<HTMLElement>('.toc-link.active')
     if (!activeEl) return
@@ -382,12 +417,25 @@ function DocumentBody({
       const targetTop = activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2
       container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
     }
-  }, [activeId])
+  }, [activeId, tab])
 
   useEffect(() => {
     if (!location.hash) {
+      if (new URLSearchParams(location.search).get('resume') === '1' && personal.resume && article.current) {
+        const position = personal.resume
+        const handle = requestAnimationFrame(() => { if (article.current) restorePosition(article.current, position) })
+        return () => cancelAnimationFrame(handle)
+      }
       window.scrollTo(0, 0)
       return
+    }
+    if (location.hash.startsWith('#annotation-')) {
+      setTab('annotations')
+      const id = location.hash.slice('#annotation-'.length)
+      const handle = requestAnimationFrame(() => {
+        if (!layer.locate(id)) setAnnotationError('标注不存在，或原文已变更，无法唯一定位。')
+      })
+      return () => cancelAnimationFrame(handle)
     }
     let id: string
     try {
@@ -397,7 +445,7 @@ function DocumentBody({
     }
     const handle = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
     return () => cancelAnimationFrame(handle)
-  }, [location.hash, path, text])
+  }, [location.hash, location.search, path, text])
 
   return (
     <div className="document-layout">
@@ -480,7 +528,18 @@ function DocumentBody({
         )}
       </div>
 
-      <aside ref={tocRef} className="toc">
+      <SelectionTools layer={layer} disabled={!canEdit(learning)} onAdd={(anchor,color,edit) => void addAnnotation(anchor,color,edit)} />
+      {annotationError && <div className="annotation-feedback notice error" role="alert">{annotationError} <button type="button" onClick={() => setAnnotationError('')}>关闭</button></div>}
+      <aside ref={tocRef} className={'toc personal-reader-side ' + (tab !== 'toc' ? 'personal-side-expanded' : '')}>
+        <div className="personal-tabs" role="group" aria-label="阅读侧栏">
+          {([['toc','目录'],['notes','笔记'],['annotations','标注'],['organize','管理']] as const).map(([value,label]) =>
+            <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>{label}{value === 'annotations' && personal.annotations.length > 0 ? ' '+personal.annotations.length : ''}</button>
+          )}
+        </div>
+        {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
+        {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
+        <ReadingPosition id={entryId} article={article} record={personal} learning={learning} />
+        <div hidden={tab !== 'toc'}>
         <div className="toc-header">
           <h3>本页目录</h3>
           <button
@@ -504,6 +563,16 @@ function DocumentBody({
             </Link>
           ))}
         </nav>
+        </div>
+        <div hidden={tab !== 'notes'}>
+          <NoteEditor key={scope+':'+entryId} id={entryId} record={personal} learning={learning} />
+        </div>
+        <div hidden={tab !== 'annotations'}>
+          <PersonalAnnotations key={scope+':'+entryId} id={entryId} record={personal} learning={learning} layer={layer} editId={editId} />
+        </div>
+        <div hidden={tab !== 'organize'}>
+          <PersonalOrganize key={scope+':'+entryId} id={entryId} record={personal} learning={learning} />
+        </div>
       </aside>
     </div>
   )

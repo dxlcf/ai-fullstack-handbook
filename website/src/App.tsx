@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Reader from './components/Reader.tsx'
+import PersonalCenter, { PERSONAL_VIEWS } from './components/PersonalCenter.tsx'
 import Stats, { groups } from './components/Stats.tsx'
 import {
   BrandMark,
@@ -21,7 +22,7 @@ import {
   IconSun,
 } from './components/Icons.tsx'
 import { useLearning, type LearningController } from './lib/useLearning.ts'
-import { progressOf } from './lib/progress.ts'
+import { personalOf, progressOf } from './lib/progress.ts'
 import Select, { type SelectOption } from './components/Select.tsx'
 import Settings from './components/Settings.tsx'
 import { MASTERY, type Progress } from './lib/metadata.ts'
@@ -231,6 +232,13 @@ export default function App() {
             </div>
 
             <div className="sidebar-divider" />
+            <div className="eyebrow sidebar-caption">个人知识</div>
+            <div className="sidebar-main personal-sidebar">
+              {PERSONAL_VIEWS.map(([view,label,symbol]) =>
+                <NavLink key={view} to={'/personal/'+view}><span className="personal-nav-icon" aria-hidden="true">{symbol}</span><span>{label}</span></NavLink>
+              )}
+            </div>
+            <div className="sidebar-divider" />
             <div className="eyebrow sidebar-caption">知识模块 ({grouped.length})</div>
 
             <div className="sidebar-modules">
@@ -297,7 +305,9 @@ export default function App() {
               </div>
             ) : (
               <Routes>
-                <Route path="/" element={<Home entries={entries} />} />
+                <Route path="/" element={<Home entries={entries} learning={learning} />} />
+                <Route path="/personal/:view" element={<PersonalCenter entries={entries} learning={learning} />} />
+                <Route path="/personal" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route
                   path="/doc/:module/:file"
                   element={<DocPage entries={entries} known={known} learning={learning} />}
@@ -371,10 +381,13 @@ function DocPage({
   )
 }
 
-function Home({ entries }: { entries: Entry[] }) {
+function Home({ entries, learning }: { entries: Entry[]; learning: LearningController }) {
   const grouped = useMemo(() => groups(entries), [entries])
   const readCount = entries.filter((e) => e.progress.is_read).length
   const nextUnread = entries.find((e) => !e.progress.is_read) ?? entries[0]
+  const recent = entries.map(entry=>({entry,record:personalOf(learning.store,entry.id)}))
+    .filter(x=>x.record.last_read && x.record.resume)
+    .sort((a,b)=>(b.record.last_read??'').localeCompare(a.record.last_read??''))[0]
 
   return (
     <div className="page-container fade-in">
@@ -396,6 +409,8 @@ function Home({ entries }: { entries: Entry[] }) {
               <span>{readCount > 0 ? `继续学习：${nextUnread.id}` : '从第一篇开始阅读'}</span>
             </Link>
           )}
+          {recent && <Link className="link-button" to={docRoute(recent.entry.path)+'?resume=1'}>继续上次阅读：{recent.entry.id} · {recent.record.resume?.percent}%</Link>}
+          <Link className="link-button" to="/personal/favorites">个人知识</Link>
           <Link className="link-button" to="/learning">
             <IconChart size={15} />
             <span>学习中心</span>

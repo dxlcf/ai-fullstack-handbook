@@ -1,6 +1,7 @@
+import type { Personal } from './personal.ts'
 import { useEffect, useRef, useState } from 'react'
-import { connectRepository, importRecords, refreshRepository, saveRecord, type Connection, type Snapshot } from './github.ts'
-import { assertImportBaseline, emptyStore, loadLocal, LOCAL_KEY, mergeStores, persistLocal, updateRecord, type MergePolicy, type ProgressStore } from './progress.ts'
+import { connectRepository, importRecords, refreshRepository, saveRecord, savePersonalRecord, type Connection, type Snapshot } from './github.ts'
+import { assertImportBaseline, emptyStore, loadLocal, LOCAL_KEY, mergeStores, persistLocal, updateRecord, updatePersonalRecord, type MergePolicy, type ProgressStore } from './progress.ts'
 import type { Progress } from './metadata.ts'
 
 type Session = { connection: Connection; snapshot: Snapshot }
@@ -54,6 +55,21 @@ export function useLearning() {
       }
     })
   }
+  function updatePersonal(id: string, baseline: Personal, patch: Partial<Personal>) {
+    return run(async () => {
+      if (session) {
+        const snapshot = await savePersonalRecord(session.connection, id, baseline, patch)
+        setSession({ ...session, snapshot })
+        setStatus('个人知识记录已同步至私有仓库')
+      } else {
+        const latest = loadLocal(window.localStorage)
+        const next = updatePersonalRecord(latest, id, baseline, patch)
+        persistLocal(window.localStorage, next)
+        setLocalState({ store: next, error: '' })
+        setStatus('个人知识记录已保存在本地浏览器')
+      }
+    })
+  }
   function connect(token: string, name: string) {
     return run(async () => {
       const { connection, snapshot } = await connectRepository(token, name)
@@ -97,6 +113,6 @@ export function useLearning() {
     // The browser's guest data stays separate, even after an account is disconnected.
     return importData(localState.store, policy)
   }
-  return { store, localStore: localState.store, localError: localState.error, connection: session?.connection ?? null, busy, status, error, pending, update, connect, disconnect, refresh, importData, mergeLocal }
+  return { store, localStore: localState.store, localError: localState.error, connection: session?.connection ?? null, busy, status, error, pending, update, updatePersonal, connect, disconnect, refresh, importData, mergeLocal }
 }
 export type LearningController = ReturnType<typeof useLearning>

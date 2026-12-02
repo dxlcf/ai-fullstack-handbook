@@ -11,6 +11,7 @@ const POLICY_OPTIONS: SelectOption[] = [
   { value: 'overwrite', label: '覆盖同 ID 记录' },
 ]
 
+const recordCount = (store: ProgressStore) => Object.keys(store.documents).length + Object.keys(store.personal ?? {}).length
 function downloadStore(store: ProgressStore, name: string) {
   const url = URL.createObjectURL(new Blob([serializeStore(store)], { type: 'application/json' }))
   const link = document.createElement('a')
@@ -33,8 +34,9 @@ export default function Settings({ learning }: { learning: LearningController })
   const [readingFile, setReadingFile] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const scope = connection ? connection.login + '/' + connection.repo : '当前浏览器本地记录'
-  const docCount = Object.keys(learning.store.documents).length
-  const localCount = Object.keys(learning.localStore.documents).length
+  const docCount = recordCount(learning.store)
+  const usedKiB = (new TextEncoder().encode(JSON.stringify(learning.store, null, 2) + '\n').byteLength / 1024).toFixed(1)
+  const localCount = recordCount(learning.localStore)
   const fileGeneration = useRef(0)
   const policyId = useId()
 
@@ -77,7 +79,7 @@ export default function Settings({ learning }: { learning: LearningController })
   async function importFile() {
     if (!fileData || busy) return
     const tip = policy === 'overwrite' ? '同 ID 冲突记录将被覆盖。' : '现有冲突记录将保留。'
-    if (!window.confirm(`将 ${Object.keys(fileData.documents).length} 条记录导入 ${scope}？${tip}`)) return
+    if (!window.confirm(`将 ${recordCount(fileData)} 条记录导入 ${scope}？${tip}`)) return
     if (await learning.importData(fileData, policy)) { setFileData(null); setFileName('') }
   }
 
@@ -115,7 +117,7 @@ export default function Settings({ learning }: { learning: LearningController })
           </div>
 
           <p className="settings-summary">
-            当前：<strong>{scope}</strong> · {docCount} 条记录
+            当前：<strong>{scope}</strong> · {docCount} 条进度或个人知识记录 · {usedKiB}/512 KiB
           </p>
 
           {connection ? (
@@ -287,7 +289,7 @@ export default function Settings({ learning }: { learning: LearningController })
             </div>
             {fileError && <p className="notice error" role="alert">{fileError}</p>}
             {readingFile && <p className="muted">正在校验文件……</p>}
-            {fileData && <p className="muted">{fileName} · 已校验 {Object.keys(fileData.documents).length} 条记录，待导入。</p>}
+            {fileData && <p className="muted">{fileName} · 已校验 {recordCount(fileData)} 条记录，待导入。</p>}
             <div className="actions">
               <button
                 type="button"
@@ -307,7 +309,7 @@ export default function Settings({ learning }: { learning: LearningController })
                 </button>
               )}
             </div>
-            <p className="muted settings-note-plain">仅导出学习进度，不含令牌；导入不删除未出现的记录。</p>
+            <p className="muted settings-note-plain">JSON 包含学习进度、收藏、标注、笔记、标签、阅读历史及复习计划，不含令牌。支持旧版备份；导入不删除未出现的记录，冲突策略分别应用于进度和个人知识记录。</p>
           </div>
         </div>
 
@@ -315,7 +317,8 @@ export default function Settings({ learning }: { learning: LearningController })
           <h2>记录说明</h2>
           <ul className="compact-list muted">
             <li>勾选「已读」且日期为空时自动填入当天日期；掌握程度可独立设置，改动即自动保存。</li>
-            <li>多设备切换后，先点击「刷新同步」拉取最新进度。</li>
+            <li>多设备切换后，先点击「刷新同步」拉取最新进度和个人知识记录。V3 首次保存个人数据将自动升级 JSON 格式；旧版网站无法读取 V3 格式，请使用最新版。</li>
+            <li>笔记停顿后自动保存，高亮与批注通过原文与上下文定位，阅读历史及复习计划也可在个人知识中心查看。</li>
           </ul>
         </div>
       </section>

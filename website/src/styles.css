@@ -2731,3 +2731,71 @@ tbody tr:last-child td {
     max-width: 340px;
   }
 }
+
+/* V3 personal knowledge workspace */
+.personal-sidebar { margin-bottom: .4rem; }
+.personal-nav-icon { width: 15px; text-align: center; font-size: 1.05rem; line-height: 1; }
+.favorite-btn { flex-shrink: 0; white-space: nowrap; }
+.favorite-btn.favorited { color: #b77912; border-color: #c99a40; }
+[data-theme="dark"] .favorite-btn.favorited { color: #f4ce75; }
+.personal-reader-side { min-width: 0; }
+.personal-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; margin-bottom: .8rem; }
+.personal-tabs button { font-size: .75rem; padding: .36rem .2rem; min-width: 0; white-space: nowrap; }
+.personal-tabs button[aria-pressed="true"], .personal-tag-cloud button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.reading-position { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; margin-bottom: .9rem; padding-bottom: .7rem; border-bottom: 1px solid var(--line); font-size: .73rem; }
+.reading-position button { font-size: .75rem; padding: .38rem .35rem; }
+.personal-pane { display: grid; gap: .6rem; font-size: .82rem; overflow-wrap: anywhere; }
+.personal-pane h3 { margin: .15rem 0; font-size: .9rem; }
+.personal-pane p { margin: 0; }
+.personal-pane-head { display: flex; align-items: center; justify-content: space-between; gap: .3rem; }
+.personal-pane button, .personal-annotation button { font-size: .75rem; padding: .35rem .48rem; }
+.personal-pane textarea, .personal-pane select, .personal-tag-form input, .personal-filters select { width: 100%; min-width: 0; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); font: inherit; padding: .55rem; }
+.personal-pane textarea { resize: vertical; line-height: 1.55; min-height: 6rem; }
+.personal-pane textarea:focus, .personal-pane select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.personal-pane .note-preview { max-height: 50vh; overflow: auto; padding: .55rem; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: .82rem; background: var(--surface); }
+.personal-pane .note-preview pre { overflow: auto; }
+.personal-annotation { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .65rem; margin: .4rem 0; min-width: 0; overflow-wrap: anywhere; }
+.personal-annotation .quote-color { margin: 0 0 .5rem; padding: .35rem .5rem; border-left: 3px solid var(--mark-color, var(--accent)); white-space: pre-wrap; background: var(--surface); }
+.personal-note-text { white-space: pre-wrap; margin: .45rem 0; overflow-wrap: anywhere; }
+.annotation-edit { display: grid; gap: .45rem; }
+.annotation-actions { gap: .35rem !important; }
+.personal-tag-form { display: flex; align-items: center; gap: .4rem; }
+.personal-tag-form input { flex: 1; }
+.personal-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.personal-tags .personal-tag, .personal-tags button { font-size: .76rem; border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: .25rem .55rem; display: inline-flex; align-items: center; gap: .25rem; overflow-wrap: anywhere; max-width: 100%; }
+.personal-tags .personal-tag button { border: none; background: transparent; padding: 0 .15rem; line-height: 1.1; }
+.annotation-tools { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(18px,env(safe-area-inset-bottom)); z-index: 60; max-width: calc(100vw - 28px); width: max-content; display: grid; gap: .4rem; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 8px 32px rgba(15,23,42,.20); border-radius: .8rem; padding: .7rem; }
+.annotation-selection { max-width: 420px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: .76rem; }
+.annotation-tool-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; }
+.annotation-tool-buttons button { font-size: .78rem; padding: .35rem .5rem; }
+.annotation-color { display: inline-flex; justify-content: center; align-items: center; min-width: 32px; }
+.annotation-color .swatch { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--mark-color); }
+.color-yellow { --mark-color: #eab308; } .color-green { --mark-color: #22c55e; }
+.color-blue { --mark-color: #3b82f6; } .color-pink { --mark-color: #ec4899; } .color-underline { --mark-color: #f97316; }
+.underline-icon { text-decoration: underline 2px #f97316; font-weight: 700; }
+::highlight(handbook-yellow) { background-color: #fde68a; color: #332600; }
+::highlight(handbook-green) { background-color: #bbf7d0; color: #052e16; }
+::highlight(handbook-blue) { background-color: #bfdbfe; color: #172554; }
+::highlight(handbook-pink) { background-color: #fbcfe8; color: #500724; }
+::highlight(handbook-underline) { text-decoration: underline solid #f97316 2px; }
+.annotation-feedback { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); max-width: 90vw; z-index: 61; }
+.personal-center-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
+.personal-center-tabs a { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .45rem .75rem; color: var(--fg-body); background: var(--surface); text-decoration: none; font-size: .88rem; }
+.personal-center-tabs a.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 650; }
+.personal-center-tabs small { color: var(--muted); margin-left: .25rem; }
+.personal-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin: .8rem 0 1rem; }
+.personal-filters select { width: auto; max-width: 100%; font-size: .85rem; }
+.personal-filters input[type="search"] { min-width: min(225px,100%); flex: 1; }
+.personal-result { border-top: 1px solid var(--line); padding: 1rem 0; overflow-wrap: anywhere; min-width: 0; }
+.personal-result-head { display: flex; align-items: start; justify-content: space-between; gap: .5rem; }
+.personal-result-head h3 { margin: .15rem 0; }
+.personal-result-head p { margin: .2rem 0 .6rem; }
+.personal-note-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18rem; overflow: auto; background: var(--surface-2); border-radius: var(--radius-sm); border: 1px solid var(--line); padding: .8rem; margin: .6rem 0; font-size: .9rem; }
+.personal-tag-cloud { margin: 1rem 0; }
+@media (max-width: 980px) {
+  .personal-reader-side { max-height: none; }
+  .personal-reader-side [aria-label="文章目录"] { max-height: 200px; overflow: auto; }
+  .personal-reader-side.personal-side-expanded { max-height: 65vh; overflow: auto; }
+  .reading-position { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .annotation-selection { max-width: min(420px,85vw); }
+}
