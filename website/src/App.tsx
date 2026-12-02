@@ -1,15 +1,16 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Reader from './components/Reader.tsx'
-import PersonalCenter, { PERSONAL_VIEWS } from './components/PersonalCenter.tsx'
+import PersonalCenter from './components/PersonalCenter.tsx'
 import Stats, { groups } from './components/Stats.tsx'
 import {
   BrandMark,
   IconArrowLeft,
   IconBook,
-  IconChart,
+  IconBookmark,
   IconCheck,
   IconChevronRight,
+  IconClock,
   IconClose,
   IconExternal,
   IconGithub,
@@ -115,7 +116,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileNav])
 
-  const known = useMemo(() => new Set(entries?.map((e) => e.path) ?? []), [entries])
+  const known = useMemo(() => new Set(catalog?.map((e) => e.path) ?? []), [catalog])
   const grouped = useMemo(() => (entries ? groups(entries) : []), [entries])
 
   function search(e: FormEvent) {
@@ -178,13 +179,15 @@ export default function App() {
         </form>
 
         <nav className="top-nav" aria-label="顶部导航">
-          <NavLink className="top-nav-link" to="/learning">
-            <IconChart size={15} />
-            <span>学习中心</span>
-          </NavLink>
-          <NavLink className={'conn-pill ' + (auth ? 'connected' : '')} to="/settings">
+          <NavLink
+            className={'conn-pill ' + (auth ? 'connected' : '')}
+            to="/settings"
+            title="学习设置与跨设备同步"
+            aria-label="学习设置与跨设备同步"
+          >
             <span className="status-dot" aria-hidden="true" />
             <span>{auth ? auth.login : '本地学习'}</span>
+            <IconSettings size={13} className="conn-pill-settings" />
           </NavLink>
           <button
             type="button"
@@ -217,26 +220,19 @@ export default function App() {
                 <IconHome size={15} />
                 <span>知识首页</span>
               </NavLink>
-              <NavLink to="/learning">
-                <IconChart size={15} />
-                <span>学习中心</span>
-              </NavLink>
-              <NavLink to="/search">
-                <IconSearch size={15} />
-                <span>全文搜索</span>
-              </NavLink>
-              <NavLink to="/settings">
-                <IconSettings size={15} />
-                <span>系统设置</span>
-              </NavLink>
             </div>
 
             <div className="sidebar-divider" />
             <div className="eyebrow sidebar-caption">个人知识</div>
             <div className="sidebar-main personal-sidebar">
-              {PERSONAL_VIEWS.map(([view,label,symbol]) =>
-                <NavLink key={view} to={'/personal/'+view}><span className="personal-nav-icon" aria-hidden="true">{symbol}</span><span>{label}</span></NavLink>
-              )}
+              <NavLink to="/personal/favorites">
+                <IconBookmark size={15} />
+                <span>我的收藏</span>
+              </NavLink>
+              <NavLink to="/personal/history">
+                <IconClock size={15} />
+                <span>阅读历史</span>
+              </NavLink>
             </div>
             <div className="sidebar-divider" />
             <div className="eyebrow sidebar-caption">知识模块 ({grouped.length})</div>
@@ -305,7 +301,7 @@ export default function App() {
               </div>
             ) : (
               <Routes>
-                <Route path="/" element={<Home entries={entries} learning={learning} />} />
+                <Route path="/" element={<Home entries={entries} known={known} learning={learning} />} />
                 <Route path="/personal/:view" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route path="/personal" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route
@@ -314,7 +310,7 @@ export default function App() {
                 />
                 <Route
                   path="/learning"
-                  element={<Dashboard entries={entries} known={known} learning={learning} />}
+                  element={<Home entries={entries} known={known} learning={learning} initialView="table" />}
                 />
                 <Route path="/search" element={<SearchPage entries={entries} />} />
                 <Route path="/settings" element={<Settings learning={learning} />} />
@@ -381,7 +377,22 @@ function DocPage({
   )
 }
 
-function Home({ entries, learning }: { entries: Entry[]; learning: LearningController }) {
+function Home({
+  entries,
+  known,
+  learning,
+  initialView = 'modules',
+}: {
+  entries: Entry[]
+  known: ReadonlySet<string>
+  learning: LearningController
+  initialView?: 'modules' | 'table'
+}) {
+  const [browseView, setBrowseView] = useState<'modules' | 'table'>(initialView)
+  useEffect(() => {
+    setBrowseView(initialView)
+  }, [initialView])
+
   const grouped = useMemo(() => groups(entries), [entries])
   const readCount = entries.filter((e) => e.progress.is_read).length
   const nextUnread = entries.find((e) => !e.progress.is_read) ?? entries[0]
@@ -409,15 +420,19 @@ function Home({ entries, learning }: { entries: Entry[]; learning: LearningContr
               <span>{readCount > 0 ? `继续学习：${nextUnread.id}` : '从第一篇开始阅读'}</span>
             </Link>
           )}
-          {recent && <Link className="link-button" to={docRoute(recent.entry.path)+'?resume=1'}>继续上次阅读：{recent.entry.id} · {recent.record.resume?.percent}%</Link>}
-          <Link className="link-button" to="/personal/favorites">个人知识</Link>
-          <Link className="link-button" to="/learning">
-            <IconChart size={15} />
-            <span>学习中心</span>
-          </Link>
-          <Link className="link-button" to="/search">
-            <IconSearch size={15} />
-            <span>全文检索</span>
+          {recent && (
+            <Link
+              className="link-button"
+              title={recent.entry.title}
+              to={docRoute(recent.entry.path) + '?resume=1'}
+            >
+              <IconClock size={15} />
+              <span>继续上次阅读：{recent.entry.id} · {recent.record.resume?.percent}%</span>
+            </Link>
+          )}
+          <Link className="link-button" to="/personal/favorites">
+            <IconBookmark size={15} />
+            <span>我的收藏</span>
           </Link>
         </div>
       </section>
@@ -426,50 +441,66 @@ function Home({ entries, learning }: { entries: Entry[]; learning: LearningContr
 
       <div className="section-bar">
         <div>
-          <h2 className="page-heading">知识体系</h2>
-          <p className="muted">共 {grouped.length} 大技术模块，点击任意模块直接进入精读</p>
+          <h2 className="page-heading">{browseView === 'modules' ? '知识体系' : '学习明细'}</h2>
+          <p className="muted">
+            {browseView === 'modules'
+              ? `共 ${grouped.length} 大技术模块，点击任意模块直接进入精读`
+              : `共 ${entries.length} 篇教程，支持筛选与快速更新阅读状态及掌握度`}
+          </p>
+        </div>
+        <div className="segmented-control" role="group" aria-label="浏览方式">
+          <button type="button" aria-pressed={browseView === 'modules'} onClick={() => setBrowseView('modules')}>
+            模块浏览
+          </button>
+          <button type="button" aria-pressed={browseView === 'table'} onClick={() => setBrowseView('table')}>
+            学习明细
+          </button>
         </div>
       </div>
 
-      <div className="module-grid">
-        {grouped.map((g) => {
-          const { num, label } = splitModuleLabel(g.module)
-          const done = g.entries.filter((e) => e.progress.is_read).length
-          const pct = g.entries.length ? Math.round((done / g.entries.length) * 100) : 0
-          return (
-            <Link className="panel module-card" key={g.module} to={docRoute(g.entries[0].path)}>
-              <div className="module-card-head">
-                {num && <span className="module-num">{num}</span>}
-                <span className="module-stat-pill">
-                  {done}/{g.entries.length} 已读
-                </span>
-              </div>
-              <h3>{label}</h3>
-              <div className="progress-track compact" aria-hidden="true">
-                <div className="progress-fill" style={{ width: pct + '%' }} />
-              </div>
-              <ul className="module-preview">
-                {g.entries.slice(0, 3).map((item) => (
-                  <li key={item.path}>
-                    <span className="preview-id">{item.id}</span>
-                    <span className="preview-title">{item.title}</span>
-                  </li>
-                ))}
-                {g.entries.length > 3 && <li className="preview-more">+{g.entries.length - 3} 篇更多专题</li>}
-              </ul>
-              <div className="module-card-foot">
-                <span>开始阅读</span>
-                <IconChevronRight size={15} />
-              </div>
-            </Link>
-          )
-        })}
-      </div>
+      {browseView === 'modules' ? (
+        <div className="module-grid">
+          {grouped.map((g) => {
+            const { num, label } = splitModuleLabel(g.module)
+            const done = g.entries.filter((e) => e.progress.is_read).length
+            const pct = g.entries.length ? Math.round((done / g.entries.length) * 100) : 0
+            return (
+              <Link className="panel module-card" key={g.module} to={docRoute(g.entries[0].path)}>
+                <div className="module-card-head">
+                  {num && <span className="module-num">{num}</span>}
+                  <span className="module-stat-pill">
+                    {done}/{g.entries.length} 已读
+                  </span>
+                </div>
+                <h3>{label}</h3>
+                <div className="progress-track compact" aria-hidden="true">
+                  <div className="progress-fill" style={{ width: pct + '%' }} />
+                </div>
+                <ul className="module-preview">
+                  {g.entries.slice(0, 3).map((item) => (
+                    <li key={item.path}>
+                      <span className="preview-id">{item.id}</span>
+                      <span className="preview-title">{item.title}</span>
+                    </li>
+                  ))}
+                  {g.entries.length > 3 && <li className="preview-more">+{g.entries.length - 3} 篇更多专题</li>}
+                </ul>
+                <div className="module-card-foot">
+                  <span>开始阅读</span>
+                  <IconChevronRight size={15} />
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <LearningTable entries={entries} known={known} learning={learning} />
+      )}
     </div>
   )
 }
 
-function Dashboard({
+function LearningTable({
   entries,
   known,
   learning,
@@ -529,29 +560,20 @@ function Dashboard({
   }
 
   return (
-    <div className="page-container fade-in">
-      <div className="page-title">
-        <div className="eyebrow">LEARNING ANALYTICS</div>
-        <h1>学习中心</h1>
-        <p>统计和管理你的独立学习记录。默认自动保存在本地；连接个人私有仓库后自动同步。</p>
-      </div>
-
-      <Stats entries={entries} />
-
-      <section className="panel dashboard-panel">
-        <div className="section-heading">
-          <div>
-            <h2>知识记录明细</h2>
-            <p className="muted">
-              显示 {filtered.length} / {entries.length} 项 · {learning.connection ? 'GitHub 私有仓库模式 · 刷新同步获取其他设备记录' : '本地学习模式 · 仅当前浏览器配置文件'}
-            </p>
-          </div>
-          {hasFilters && (
-            <button type="button" className="quiet" onClick={clearFilters}>
-              清空筛选
-            </button>
-          )}
+    <section className="panel dashboard-panel">
+      <div className="section-heading">
+        <div>
+          <h3>知识记录明细</h3>
+          <p className="muted">
+            显示 {filtered.length} / {entries.length} 项 · {learning.connection ? 'GitHub 私有仓库模式 · 刷新同步获取其他设备记录' : '本地学习模式 · 仅当前浏览器配置文件'}
+          </p>
         </div>
+        {hasFilters && (
+          <button type="button" className="quiet" onClick={clearFilters}>
+            清空筛选
+          </button>
+        )}
+      </div>
 
         <div className="filters">
           <div className="filter-search">
@@ -649,7 +671,6 @@ function Dashboard({
           </div>
         )}
       </section>
-    </div>
   )
 }
 

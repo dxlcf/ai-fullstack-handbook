@@ -1,7 +1,7 @@
 import { makeAnchor, resolveAnchor, type Anchor, type Annotation, type Color } from './personal.ts'
 
 type Part = { node: Text; start: number; end: number }
-const excluded = '.code-block, .katex, button, [aria-hidden="true"], script, style'
+const excluded = '.code-header, .katex, button, [aria-hidden="true"], script, style'
 export function articleText(article: HTMLElement) {
   const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
     acceptNode: n => n.parentElement?.closest(excluded) || !(n.textContent?.length)
@@ -20,14 +20,20 @@ export function selectionAnchor(article: HTMLElement, selection: Selection | nul
   if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return null
   const range = selection.getRangeAt(0)
   if (!article.contains(range.startContainer) || !article.contains(range.endContainer)) return null
-  const startBlock = range.startContainer.parentElement?.closest('p,li,td,th,blockquote,h2,h3,h4,h5,h6')
-  const endBlock = range.endContainer.parentElement?.closest('p,li,td,th,blockquote,h2,h3,h4,h5,h6')
-  if (!startBlock || startBlock !== endBlock) return null
   const { text, parts } = articleText(article)
-  const first = parts.find(p => p.node === range.startContainer)
-  const last = parts.find(p => p.node === range.endContainer)
+  const overlapping = parts.filter(
+    (p) =>
+      range.comparePoint(p.node, p.node.length) >= 0 &&
+      range.comparePoint(p.node, 0) <= 0 &&
+      !(range.startContainer === p.node && range.startOffset === p.node.length) &&
+      !(range.endContainer === p.node && range.endOffset === 0),
+  )
+  const first = overlapping[0]
+  const last = overlapping[overlapping.length - 1]
   if (!first || !last) return null
-  const start = first.start + range.startOffset, end = last.start + range.endOffset
+  const start = first.start + (range.startContainer === first.node ? range.startOffset : 0)
+  const end = last.start + (range.endContainer === last.node ? range.endOffset : last.node.length)
+  if (end <= start) return null
   if (range.toString() !== text.slice(start, end)) return null
   try { return makeAnchor(text, start, end) } catch { return null }
 }
@@ -41,8 +47,7 @@ export function annotationRange(data: ReturnType<typeof articleText>, anchor: An
   const range = document.createRange()
   range.setStart(first.node, start - first.start)
   range.setEnd(last.node, end - last.start)
-  const block = first.node.parentElement?.closest('p,li,td,th,blockquote,h2,h3,h4,h5,h6')
-  if (!block || block !== last.node.parentElement?.closest('p,li,td,th,blockquote,h2,h3,h4,h5,h6') || range.toString() !== anchor.quote) return null
+  if (range.toString() !== anchor.quote) return null
   return range
 }
 type Registry = { set(name: string, highlight: unknown): void; delete(name: string): boolean }
@@ -86,4 +91,25 @@ export function scrollToRange(range: Range, select = false) {
     selection?.removeAllRanges()
     selection?.addRange(range)
   }
+}
+
+export function hitTestHighlight(ranges: Map<string, Range>, clientX: number, clientY: number): string | null {
+  let matched: string | null = null
+  for (const [id, range] of ranges) {
+    if (!range.startContainer.isConnected || !range.endContainer.isConnected) continue
+    const rects = range.getClientRects()
+    for (const rect of Array.from(rects)) {
+      if (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        clientX >= rect.left - 2 &&
+        clientX <= rect.right + 2 &&
+        clientY >= rect.top - 2 &&
+        clientY <= rect.bottom + 2
+      ) {
+        matched = id
+      }
+    }
+  }
+  return matched
 }

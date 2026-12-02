@@ -3,7 +3,15 @@ import { validDate } from './metadata.ts'
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'underline'] as const
 export type Color = typeof COLORS[number]
 export type Anchor = { quote: string; prefix: string; suffix: string; start: number }
-export type Annotation = { id: string; anchor: Anchor; color: Color; note: string; created_at: string }
+export type Annotation = {
+  id: string
+  anchor: Anchor
+  color: Color
+  note: string
+  tags?: string[]
+  created_at: string
+  updated_at?: string
+}
 export type Personal = {
   favorite: boolean
   favorite_at: string | null
@@ -55,9 +63,29 @@ export function validatePersonal(value: unknown): Personal {
   const ids = new Set<string>()
   const annotations = value.annotations.map((a: unknown): Annotation => {
     if (!object(a) || !str(a.id, 80, true) || !/^[A-Za-z0-9-]+$/.test(a.id) || ids.has(a.id) ||
-        !COLORS.includes(a.color as Color) || !str(a.note, 4000) || !timestamp(a.created_at) || a.created_at === null) throw new Error('个人标注记录无效')
+        !COLORS.includes(a.color as Color) || !str(a.note, 4000) || !timestamp(a.created_at) || a.created_at === null) {
+      throw new Error('个人标注记录无效')
+    }
+    if (a.tags !== undefined) {
+      if (!Array.isArray(a.tags) || a.tags.length > 20 ||
+          !a.tags.every(t => str(t, 40, true) && t.trim() === t) || new Set(a.tags).size !== a.tags.length) {
+        throw new Error('个人标注标签无效')
+      }
+    }
+    if (a.updated_at !== undefined && (!timestamp(a.updated_at) || a.updated_at === null)) {
+      throw new Error('个人标注更新时间无效')
+    }
     ids.add(a.id)
-    return { id: a.id, anchor: validateAnchor(a.anchor), color: a.color as Color, note: a.note, created_at: a.created_at }
+    const item: Annotation = {
+      id: a.id,
+      anchor: validateAnchor(a.anchor),
+      color: a.color as Color,
+      note: a.note,
+      created_at: a.created_at,
+    }
+    if (a.tags && a.tags.length > 0) item.tags = [...a.tags] as string[]
+    if (typeof a.updated_at === 'string') item.updated_at = a.updated_at
+    return item
   })
   return {
     favorite: value.favorite, favorite_at: value.favorite_at, note: value.note, tags: [...value.tags] as string[],
@@ -92,4 +120,13 @@ export function nextReview(current: Personal, understood: boolean, now = new Dat
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
   const date = [String(d.getFullYear()).padStart(4,'0'), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
   return { review_due: date, review_stage: stage }
+}
+
+/** Collect all unique personal tags on a record (excerpt tags + legacy doc tags). */
+export function recordTags(record: Personal): string[] {
+  const set = new Set<string>(record.tags)
+  for (const a of record.annotations) {
+    for (const t of a.tags ?? []) set.add(t)
+  }
+  return Array.from(set)
 }

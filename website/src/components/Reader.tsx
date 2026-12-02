@@ -1,6 +1,6 @@
-import { isValidElement, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, memo, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import Markdown from 'react-markdown'
+import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
@@ -16,8 +16,22 @@ import {
   IconRefresh,
 } from './Icons.tsx'
 import Select, { type SelectOption } from './Select.tsx'
-import { FavoriteButton, NoteEditor, PersonalAnnotations, PersonalOrganize, ReadingPosition, SelectionTools, canEdit, restorePosition, scopeOf, useAnnotationLayer, usePersonalRecord, useReadingHistory } from './PersonalReader.tsx'
-import type { Anchor, Annotation, Color } from '../lib/personal.ts'
+import {
+  ArticleCollections,
+  FavoriteButton,
+  ReaderToast,
+  ResumeBanner,
+  SelectionPopover,
+  canEdit,
+  collectAllTags,
+  restorePosition,
+  scopeOf,
+  useAnnotationLayer,
+  usePersonalRecord,
+  useReadingHistory,
+  type PopoverMode,
+} from './PersonalReader.tsx'
+import type { Anchor, Annotation } from '../lib/personal.ts'
 import type { LearningController } from '../lib/useLearning.ts'
 import { MASTERY, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
 import { BRANCH, docRoute, encodePath, GITHUB, resolveDocLink, resolveImage } from '../lib/paths.ts'
@@ -34,6 +48,66 @@ const MASTERY_OPTIONS: SelectOption[] = [
 ]
 
 const BASE = import.meta.env.BASE_URL
+const REMARK_PLUGINS: ComponentProps<typeof Markdown>['remarkPlugins'] = [remarkGfm, remarkMath]
+const REHYPE_PLUGINS: ComponentProps<typeof Markdown>['rehypePlugins'] = [
+  rehypeSlug,
+  [rehypeKatex, { trust: false, strict: 'warn' }],
+]
+
+const ArticleContent = memo(function ArticleContent({
+  text,
+  path,
+  known,
+}: {
+  text: string
+  path: string
+  known: ReadonlySet<string>
+}) {
+  const components = useMemo<Components>(
+    () => ({
+      a: ({ href = '', children }) => {
+        if (!href) return <span>{children}</span>
+        const target = resolveDocLink(href, path, known)
+        if (!target) return <span>{children}</span>
+        return target.kind === 'route' ? (
+          <Link to={target.url}>{children}</Link>
+        ) : (
+          <a href={target.url} target="_blank" rel="noreferrer">
+            {children}
+          </a>
+        )
+      },
+      p: ({ node, children }) => {
+        const onlyChild = node?.children?.length === 1 ? node.children[0] : null
+        if (onlyChild && onlyChild.type === 'element' && onlyChild.tagName === 'img') {
+          return <div className="md-figure">{children}</div>
+        }
+        return <p>{children}</p>
+      },
+      img: ({ src, alt }) => {
+        const target = typeof src === 'string' ? resolveImage(src, path, BASE) : undefined
+        return target ? (
+          <img src={target} alt={alt ?? ''} loading="lazy" decoding="async" />
+        ) : (
+          <span className="muted">[图片：{alt || '外部资源，请查看 GitHub 原文'}]</span>
+        )
+      },
+      pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+      table: ({ children }) => (
+        <div className="table-scroll">
+          <table>{children}</table>
+        </div>
+      ),
+    }),
+    [path, known],
+  )
+
+  return (
+    <Markdown skipHtml remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} components={components}>
+      {text}
+    </Markdown>
+  )
+})
 type Props = {
   entry: Entry
   prevEntry?: Entry | null
@@ -143,6 +217,7 @@ export default function Reader({
   const [error, setError] = useState('')
   const masteryId = useId()
   const draft = learning.pending?.id === entry.id ? learning.pending.value : entry.progress
+  const personal = usePersonalRecord(learning, entry.id)
 
   useEffect(() => {
     if (compact) { setLoading(false); return }
@@ -270,7 +345,7 @@ export default function Reader({
         </div>
         <div className="reader-title-row">
           <h1>{entry.title}</h1>
-          <FavoriteButton id={entry.id} learning={learning} />
+          {personal.favorite && <FavoriteButton id={entry.id} learning={learning} compact />}
           <a
             className="quiet link-button source-link"
             href={GITHUB + '/blob/' + BRANCH + '/' + encodePath(path)}
@@ -342,33 +417,84 @@ function DocumentBody({
   const location = useLocation()
   const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([])
   const [activeId, setActiveId] = useState('')
-  const [tab, setTab] = useState<'toc' | 'notes' | 'annotations' | 'organize'>('toc')
-  const [editId, setEditId] = useState('')
+  const [tab, setTab] = useState<'toc' | 'clips'>('toc')
+  const [popoverMode, setPopoverMode] = useState<PopoverMode>({ kind: 'idle' })
   const [annotationError, setAnnotationError] = useState('')
+  const [toast, setToast] = useState<{ text: string; actionLabel?: string; annotationId?: string } | null>(null)
   const personal = usePersonalRecord(learning, entryId)
+  const [initialResume] = useState(() => personal.resume)
+  const [resumeDismissed, setResumeDismissed] = useState(false)
   const scope = scopeOf(learning)
+  const allTags = useMemo(() => collectAllTags(learning.store), [learning.store])
   // The first title is already shown in the reader header; preserve remaining Markdown.
   const text = source.replace(/^\s*# [^\r\n]+\r?\n/, '')
 
   const layer = useAnnotationLayer(article, text, personal.annotations)
   useReadingHistory(entryId, article, learning)
 
-  async function addAnnotation(anchor: Anchor, color: Color, edit: boolean) {
-    if (!canEdit(learning)) return
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 3200)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  async function saveNewClip(anchor: Anchor, note: string, tags: string[]): Promise<Annotation | null> {
+    if (!canEdit(learning)) return null
     setAnnotationError('')
-    const match = personal.annotations.find(a => a.color === color && JSON.stringify(a.anchor) === JSON.stringify(anchor))
+    const match = personal.annotations.find((a) => JSON.stringify(a.anchor) === JSON.stringify(anchor))
     if (match) {
       layer.dismiss()
-      setTab('annotations')
-      return
+      setPopoverMode({ kind: 'edit', annotationId: match.id })
+      return match
     }
-    const item: Annotation = { id: crypto.randomUUID(), anchor, color, note: '', created_at: new Date().toISOString() }
-    if (edit) setEditId(item.id)
+    const item: Annotation = {
+      id: crypto.randomUUID(),
+      anchor,
+      color: 'yellow',
+      note,
+      created_at: new Date().toISOString(),
+      ...(tags.length ? { tags } : {}),
+    }
     if (await learning.updatePersonal(entryId, personal, { annotations: [...personal.annotations, item] })) {
-      layer.dismiss(); setTab('annotations')
-    } else {
-      setEditId(''); setAnnotationError('标注未保存，请检查同步错误后重试。')
+      layer.dismiss()
+      const hasNote = !!note.trim() || tags.length > 0
+      setToast({
+        text: hasNote ? '已收藏并保存笔记' : '已收藏选中内容',
+        actionLabel: hasNote ? undefined : '记笔记',
+        annotationId: hasNote ? undefined : item.id,
+      })
+      return item
     }
+    setAnnotationError('收藏未保存，请检查同步错误后重试。')
+    return null
+  }
+
+  async function updateClip(item: Annotation): Promise<boolean> {
+    if (!canEdit(learning)) return false
+    setAnnotationError('')
+    const ok = await learning.updatePersonal(entryId, personal, {
+      annotations: personal.annotations.map((x) => (x.id === item.id ? item : x)),
+    })
+    if (ok) {
+      setToast({ text: '笔记已保存' })
+    } else {
+      setAnnotationError('笔记未保存，请检查同步错误后重试。')
+    }
+    return ok
+  }
+
+  async function removeClip(id: string): Promise<boolean> {
+    if (!canEdit(learning)) return false
+    setAnnotationError('')
+    const ok = await learning.updatePersonal(entryId, personal, {
+      annotations: personal.annotations.filter((x) => x.id !== id),
+    })
+    if (ok) {
+      setToast({ text: '已取消收藏' })
+    } else {
+      setAnnotationError('删除未确认，请检查同步错误后重试。')
+    }
+    return ok
   }
 
   useEffect(() => {
@@ -420,8 +546,10 @@ function DocumentBody({
   }, [activeId, tab])
 
   useEffect(() => {
+    const isResuming = new URLSearchParams(location.search).get('resume') === '1'
     if (!location.hash) {
-      if (new URLSearchParams(location.search).get('resume') === '1' && personal.resume && article.current) {
+      if (isResuming && personal.resume && article.current) {
+        setResumeDismissed(true)
         const position = personal.resume
         const handle = requestAnimationFrame(() => { if (article.current) restorePosition(article.current, position) })
         return () => cancelAnimationFrame(handle)
@@ -430,10 +558,10 @@ function DocumentBody({
       return
     }
     if (location.hash.startsWith('#annotation-')) {
-      setTab('annotations')
+      setTab('clips')
       const id = location.hash.slice('#annotation-'.length)
       const handle = requestAnimationFrame(() => {
-        if (!layer.locate(id)) setAnnotationError('标注不存在，或原文已变更，无法唯一定位。')
+        if (!layer.locate(id)) setAnnotationError('该收藏片段不存在，或原文已变更，无法唯一定位。')
       })
       return () => cancelAnimationFrame(handle)
     }
@@ -447,53 +575,46 @@ function DocumentBody({
     return () => cancelAnimationFrame(handle)
   }, [location.hash, location.search, path, text])
 
+  const resumeHeadingTitle = useMemo(() => {
+    if (!initialResume?.heading) return undefined
+    return headings.find((h) => h.id === initialResume.heading)?.text
+  }, [headings, initialResume?.heading])
+
+  const clipCount = personal.annotations.length + (personal.note.trim() ? 1 : 0)
+
   return (
     <div className="document-layout">
       <div className="reader-main-col">
         {learningCard}
-        <article ref={article} className="markdown article-card">
-          <Markdown
-            skipHtml
-            remarkPlugins={[remarkGfm, remarkMath]}
-            rehypePlugins={[rehypeSlug, [rehypeKatex, { trust: false, strict: 'warn' }]]}
-            components={{
-              a: ({ href = '', children }) => {
-                if (!href) return <span>{children}</span>
-                const target = resolveDocLink(href, path, known)
-                if (!target) return <span>{children}</span>
-                return target.kind === 'route' ? (
-                  <Link to={target.url}>{children}</Link>
-                ) : (
-                  <a href={target.url} target="_blank" rel="noreferrer">
-                    {children}
-                  </a>
-                )
-              },
-              p: ({ node, children }) => {
-                const onlyChild = node?.children?.length === 1 ? node.children[0] : null
-                if (onlyChild && onlyChild.type === 'element' && onlyChild.tagName === 'img') {
-                  return <div className="md-figure">{children}</div>
-                }
-                return <p>{children}</p>
-              },
-              img: ({ src, alt }) => {
-                const target = typeof src === 'string' ? resolveImage(src, path, BASE) : undefined
-                return target ? (
-                  <img src={target} alt={alt ?? ''} loading="lazy" decoding="async" />
-                ) : (
-                  <span className="muted">[图片：{alt || '外部资源，请查看 GitHub 原文'}]</span>
-                )
-              },
-              pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-              table: ({ children }) => (
-                <div className="table-scroll">
-                  <table>{children}</table>
-                </div>
-              ),
+        {initialResume && initialResume.percent >= 5 && !resumeDismissed && (
+          <ResumeBanner
+            resume={initialResume}
+            headingTitle={resumeHeadingTitle}
+            onResume={() => {
+              if (article.current) restorePosition(article.current, initialResume)
+              setResumeDismissed(true)
             }}
-          >
-            {text}
-          </Markdown>
+            onDismiss={() => setResumeDismissed(true)}
+          />
+        )}
+        <article
+          ref={article}
+          className="markdown article-card"
+          onClick={(e) => {
+            const sel = window.getSelection()
+            if (sel && !sel.isCollapsed) return
+            const target = e.target as HTMLElement | null
+            if (target?.closest('a, button, input, textarea')) return
+            const hitId = layer.hitTest(e.clientX, e.clientY)
+            if (hitId) {
+              layer.dismiss()
+              setPopoverMode({ kind: 'view', annotationId: hitId })
+            } else if (popoverMode.kind === 'idle' && layer.selected) {
+              layer.dismiss()
+            }
+          }}
+        >
+          <ArticleContent text={text} path={path} known={known} />
         </article>
 
         {(prevEntry || nextEntry) && (
@@ -528,50 +649,87 @@ function DocumentBody({
         )}
       </div>
 
-      <SelectionTools layer={layer} disabled={!canEdit(learning)} onAdd={(anchor,color,edit) => void addAnnotation(anchor,color,edit)} />
-      {annotationError && <div className="annotation-feedback notice error" role="alert">{annotationError} <button type="button" onClick={() => setAnnotationError('')}>关闭</button></div>}
+      <SelectionPopover
+        layer={layer}
+        record={personal}
+        mode={popoverMode}
+        setMode={setPopoverMode}
+        allTags={allTags}
+        disabled={!canEdit(learning)}
+        onSaveNew={saveNewClip}
+        onUpdate={updateClip}
+        onRemove={removeClip}
+        onLocateInSidebar={() => setTab('clips')}
+      />
+      {toast && (
+        <ReaderToast
+          message={toast.text}
+          actionLabel={toast.actionLabel}
+          onAction={
+            toast.annotationId
+              ? () => {
+                  const id = toast.annotationId!
+                  setToast(null)
+                  setPopoverMode({ kind: 'edit', annotationId: id })
+                }
+              : undefined
+          }
+          onClose={() => setToast(null)}
+        />
+      )}
+      {annotationError && (
+        <div className="annotation-feedback notice error" role="alert">
+          <span>{annotationError}</span>
+          <button type="button" className="quiet compact-btn" onClick={() => setAnnotationError('')}>
+            关闭
+          </button>
+        </div>
+      )}
       <aside ref={tocRef} className={'toc personal-reader-side ' + (tab !== 'toc' ? 'personal-side-expanded' : '')}>
         <div className="personal-tabs" role="group" aria-label="阅读侧栏">
-          {([['toc','目录'],['notes','笔记'],['annotations','标注'],['organize','管理']] as const).map(([value,label]) =>
-            <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}>{label}{value === 'annotations' && personal.annotations.length > 0 ? ' '+personal.annotations.length : ''}</button>
-          )}
+          <button type="button" aria-pressed={tab === 'toc'} onClick={() => setTab('toc')}>
+            目录
+          </button>
+          <button type="button" aria-pressed={tab === 'clips'} onClick={() => setTab('clips')}>
+            <span>收藏笔记</span>
+            {clipCount > 0 && <span className="tab-badge">{clipCount}</span>}
+          </button>
         </div>
         {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
         {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
-        <ReadingPosition id={entryId} article={article} record={personal} learning={learning} />
         <div hidden={tab !== 'toc'}>
-        <div className="toc-header">
-          <h3>本页目录</h3>
-          <button
-            type="button"
-            className="toc-top-btn"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            title="回到顶部"
-          >
-            <IconChevronUp size={14} />
-            <span>顶部</span>
-          </button>
-        </div>
-        <nav aria-label="文章目录">
-          {headings.map((h) => (
-            <Link
-              key={h.id}
-              to={docRoute(path) + '#' + encodeURIComponent(h.id)}
-              className={'toc-link toc-level-' + h.level + (activeId === h.id ? ' active' : '')}
+          <div className="toc-header">
+            <h3>本页目录</h3>
+            <button
+              type="button"
+              className="toc-top-btn"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              title="回到顶部"
             >
-              {h.text}
-            </Link>
-          ))}
-        </nav>
+              <IconChevronUp size={14} />
+              <span>顶部</span>
+            </button>
+          </div>
+          <nav aria-label="文章目录">
+            {headings.map((h) => (
+              <Link
+                key={h.id}
+                to={docRoute(path) + '#' + encodeURIComponent(h.id)}
+                className={'toc-link toc-level-' + h.level + (activeId === h.id ? ' active' : '')}
+              >
+                {h.text}
+              </Link>
+            ))}
+          </nav>
         </div>
-        <div hidden={tab !== 'notes'}>
-          <NoteEditor key={scope+':'+entryId} id={entryId} record={personal} learning={learning} />
-        </div>
-        <div hidden={tab !== 'annotations'}>
-          <PersonalAnnotations key={scope+':'+entryId} id={entryId} record={personal} learning={learning} layer={layer} editId={editId} />
-        </div>
-        <div hidden={tab !== 'organize'}>
-          <PersonalOrganize key={scope+':'+entryId} id={entryId} record={personal} learning={learning} />
+        <div hidden={tab !== 'clips'}>
+          <ArticleCollections
+            key={scope + ':' + entryId}
+            id={entryId}
+            record={personal}
+            learning={learning}
+            layer={layer}
+          />
         </div>
       </aside>
     </div>

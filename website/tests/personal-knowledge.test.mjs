@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyPersonal, makeAnchor, resolveAnchor, nextReview } from '../src/lib/personal.ts'
+import { emptyPersonal, makeAnchor, resolveAnchor, nextReview, recordTags } from '../src/lib/personal.ts'
 import { emptyStore, parseStore, serializeStore, personalOf, progressOf, updateRecord, updatePersonalRecord, mergeStores, assertImportBaseline } from '../src/lib/progress.ts'
 import { DEFAULT_PROGRESS } from '../src/lib/metadata.ts'
 import { connectRepository, savePersonalRecord, saveRecord } from '../src/lib/github.ts'
@@ -37,6 +37,19 @@ test('校验个人数据，禁止非法 ID、过长笔记、重复标签和坏�
   assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{tags:['a','a']}))
   assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{favorite:true}))
   assert.throws(()=>parseStore(JSON.stringify({schema_version:2,documents:{},personal:{'RAG-07':{...a,annotations:[{id:'bad',anchor:{quote:'',prefix:'',suffix:'',start:0}}]}}})))
+  const validClip = {
+    id: 'clip-1',
+    anchor: makeAnchor('a'.repeat(50)+'核心内容'+'b'.repeat(50), 50, 54),
+    color: 'yellow',
+    note: '笔记内容',
+    tags: ['面试', '重点'],
+    created_at: '2026-12-02T00:00:00.000Z',
+    updated_at: '2026-12-02T01:00:00.000Z',
+  }
+  const withClip = updatePersonalRecord(emptyStore(), 'RAG-07', a, { annotations: [validClip] })
+  assert.deepEqual(parseStore(serializeStore(withClip)), withClip)
+  assert.deepEqual(recordTags(personalOf(withClip, 'RAG-07')), ['面试', '重点'])
+  assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{annotations:[{...validClip,tags:['dup','dup']}]}))
 })
 test('文本锚点可随位置移动恢复；原文改变或上下文重复则不错误附着', () => {
   const text = 'a'.repeat(60)+'重要内容'+'b'.repeat(60)
