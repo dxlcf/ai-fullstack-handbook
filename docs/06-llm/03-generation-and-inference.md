@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 文本生成与模型推理
 
 - **教程 ID：** LM-03

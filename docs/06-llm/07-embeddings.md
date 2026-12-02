@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Embedding 与语义相似度
 
 - **教程 ID：** LM-07

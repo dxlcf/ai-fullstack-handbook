@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # PostgreSQL 与数据库原理
 
 - **教程 ID：** DB-02

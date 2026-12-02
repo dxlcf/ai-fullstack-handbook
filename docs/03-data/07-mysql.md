@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # MySQL 与关系型数据库选型
 
 - **教程 ID：** DB-07

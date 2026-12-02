@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # AI 产品交互与流式界面
 
 - **教程 ID：** FE-08

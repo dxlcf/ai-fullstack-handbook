@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 高级 RAG 架构
 
 - **教程 ID：** RAG-07

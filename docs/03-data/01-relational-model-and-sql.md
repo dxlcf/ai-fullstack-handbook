@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 关系数据库与 SQL
 
 - **教程 ID：** DB-01

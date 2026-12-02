@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 操作系统原理
 
 - **教程 ID：** CS-02

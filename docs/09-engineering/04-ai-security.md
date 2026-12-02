@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # AI 应用安全
 
 - **教程 ID：** EN-04

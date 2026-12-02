@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/docs/
+public/catalog.json
+public/search.json
+.env*
+!.env.example

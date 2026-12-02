@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # LangChain 组件与抽象
 
 - **教程 ID：** AG-05

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 结构化输出与 Function Calling
 
 - **教程 ID：** LM-06

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # RAG 评测与故障分析
 
 - **教程 ID：** RAG-06

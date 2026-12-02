@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 大模型应用评测基础
 
 - **教程 ID：** LM-10

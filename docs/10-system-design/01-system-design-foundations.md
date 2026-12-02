@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 系统设计基础与架构思维
 
 - **教程 ID：** SYS-01

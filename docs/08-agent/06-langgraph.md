@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # LangGraph 有状态智能体
 
 - **教程 ID：** AG-06

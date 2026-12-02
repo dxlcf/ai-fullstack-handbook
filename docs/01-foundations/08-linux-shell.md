@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Linux 与 Shell
 
 - **教程 ID：** CS-08

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Pydantic 与数据验证
 
 - **教程 ID：** BE-02

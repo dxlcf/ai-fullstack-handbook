@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # RAG 原理与系统架构
 
 - **教程 ID：** RAG-01

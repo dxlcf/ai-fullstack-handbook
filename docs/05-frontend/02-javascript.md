@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # JavaScript 语言与异步机制
 
 - **教程 ID：** FE-02

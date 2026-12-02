@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 工业知识库与工业 Agent 架构
 
 - **教程 ID：** IND-03

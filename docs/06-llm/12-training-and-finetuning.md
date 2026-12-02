@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 模型训练与微调概览
 
 - **教程 ID：** LM-12

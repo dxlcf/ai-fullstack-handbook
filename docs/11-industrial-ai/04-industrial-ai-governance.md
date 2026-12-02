@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 工业 AI 安全与治理
 
 - **教程 ID：** IND-04

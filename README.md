@@ -2,6 +2,8 @@
 
 面向 AI 全栈开发、大模型应用开发、AI Agent 开发及工业 AI 应用岗位的系统化技术知识库，重点讲解核心概念、技术原理、运行机制及工程应用。
 
+**在线交互式知识库：** [AI 全栈开发知识库网站](https://dxlcf.github.io/ai-fullstack-handbook/)（启用 GitHub Pages 后可访问）。支持教程阅读、全文搜索、学习属性编辑及进度统计；GitHub 原始 Markdown 仍为正式数据源。部署及授权方法见 [网站维护说明](website/README.md)。
+
 ## 1. 知识体系
 
 | 知识模块 | 主要内容 |

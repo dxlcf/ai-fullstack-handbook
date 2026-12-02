@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Git 与版本控制
 
 - **教程 ID：** CS-07

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 计算机系统基础
 
 - **教程 ID：** CS-01

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Python 语言基础
 
 - **教程 ID：** PY-01

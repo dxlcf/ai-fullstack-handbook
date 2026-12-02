@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 重排序与相关性优化
 
 - **教程 ID：** RAG-04

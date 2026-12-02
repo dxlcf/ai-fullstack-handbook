@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 文件与对象存储
 
 - **教程 ID：** DB-04

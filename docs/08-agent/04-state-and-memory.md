@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 状态、检查点与记忆
 
 - **教程 ID：** AG-04

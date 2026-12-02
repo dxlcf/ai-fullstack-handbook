@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Python 对象模型与类型注解
 
 - **教程 ID：** PY-02

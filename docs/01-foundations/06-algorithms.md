@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 常用算法与问题求解
 
 - **教程 ID：** CS-06

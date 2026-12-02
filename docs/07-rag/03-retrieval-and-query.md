@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 检索策略与查询改写
 
 - **教程 ID：** RAG-03

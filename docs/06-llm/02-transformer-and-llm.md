@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Transformer 与大语言模型原理
 
 - **教程 ID：** LM-02

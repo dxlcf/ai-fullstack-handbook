@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 异步任务与消息队列
 
 - **教程 ID：** BE-06

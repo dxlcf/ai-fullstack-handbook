@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 工业业务系统与数据体系
 
 - **教程 ID：** IND-01

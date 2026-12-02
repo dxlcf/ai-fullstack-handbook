@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 开源模型推理与服务化
 
 - **教程 ID：** EN-08

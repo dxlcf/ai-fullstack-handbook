@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Model Context Protocol（MCP）
 
 - **教程 ID：** AG-08

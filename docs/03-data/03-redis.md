@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # Redis 与缓存
 
 - **教程 ID：** DB-03

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 日志、监控与可观测性
 
 - **教程 ID：** EN-02

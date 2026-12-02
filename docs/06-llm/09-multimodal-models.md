@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 多模态模型应用
 
 - **教程 ID：** LM-09

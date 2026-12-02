@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 文档数据库与图数据库
 
 - **教程 ID：** DB-08

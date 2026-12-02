@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 流式响应与实时通信
 
 - **教程 ID：** BE-07

@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # AI 全栈系统架构设计
 
 - **教程 ID：** SYS-04

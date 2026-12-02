@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # AI 辅助开发与代码审查
 
 - **教程 ID：** EN-10

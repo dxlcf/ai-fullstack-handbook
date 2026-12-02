@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 文档解析、切分与索引构建
 
 - **教程 ID：** RAG-02

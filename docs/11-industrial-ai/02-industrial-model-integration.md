@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 工业算法与工具服务化
 
 - **教程 ID：** IND-02

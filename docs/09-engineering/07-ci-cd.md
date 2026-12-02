@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # CI/CD 与 GitHub Actions
 
 - **教程 ID：** EN-07

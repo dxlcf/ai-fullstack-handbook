@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 向量索引与 pgvector
 
 - **教程 ID：** DB-05

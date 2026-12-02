@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 数据结构
 
 - **教程 ID：** CS-05

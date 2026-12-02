@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 系统可靠性与性能设计
 
 - **教程 ID：** SYS-02

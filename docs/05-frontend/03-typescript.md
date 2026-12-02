@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # TypeScript 类型系统
 
 - **教程 ID：** FE-03

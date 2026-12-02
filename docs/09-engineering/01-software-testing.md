@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 软件测试与质量保障
 
 - **教程 ID：** EN-01

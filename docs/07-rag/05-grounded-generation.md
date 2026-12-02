@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 上下文构建与可信回答
 
 - **教程 ID：** RAG-05

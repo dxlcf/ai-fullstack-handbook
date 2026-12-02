@@ -1,3 +1,9 @@
+---
+read_date: null
+is_read: false
+mastery: null
+---
+
 # 全文搜索与专用向量检索服务
 
 - **教程 ID：** DB-06
