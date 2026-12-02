@@ -5,7 +5,7 @@ import { emptyStore, parseStore, serializeStore, loadLocal, persistLocal, LOCAL_
 import { connectRepository, saveRecord, importRecords, refreshRepository } from '../src/lib/github.ts'
 const changed = { read_date: '2026-12-02', is_read: true, mastery: '熟悉' }
 const other = { read_date: '2026-12-01', is_read: true, mastery: '了解' }
-const store = (docs = {}) => ({ schema_version: 1, documents: docs })
+const store = (docs = {}, personal = {}) => ({ schema_version: 2, documents: docs, personal })
 const sha = 'a'.repeat(40)
 const nextSha = 'b'.repeat(40)
 const token = 'github_pat_test_only'
@@ -33,7 +33,8 @@ test('JSON 校验、ID 防污染及导入默认保留已有记录', () => {
   assert.throws(() => parseStore(JSON.stringify(store({'RAG-07':{ ...changed, read_date:'2025-02-29' }}))), /无效日期/)
   assert.throws(() => parseStore(JSON.stringify(store({'RAG-07':{ ...changed, is_read:'true' }}))), /无效/)
   assert.throws(() => parseStore('{"schema_version":2,"documents":{}}'), /格式/)
-  assert.throws(() => parseStore(' '.repeat(524289)), /上限/)
+  const large = store({ 'RAG-07': changed }, { 'RAG-07': { favorite: false, favorite_at: null, note: 'a'.repeat(100), annotations: [], last_read: null, resume: null, review_due: null, review_stage: 0 } })
+  assert.deepEqual(parseStore(' '.repeat(600000) + serializeStore(large)), large)
   const b = store({'RAG-07':other, 'FE-10':other})
   const keep = mergeStores(a,b,'keep')
   assert.deepEqual(keep.store.documents, {'RAG-07':changed,'FE-10':other})
@@ -127,4 +128,12 @@ test('拒绝公共仓库、其他用户仓库、未初始化仓库及写入前�
     await assert.rejects(()=>saveRecord(connection,'RAG-07',initial,changed),/Private/)
     assert.equal(writes,0)
   }finally{globalThis.fetch=original}
+})
+test('目标仅自动记录打开日期时，智能合并保留日期并迁入已读状态与掌握程度', () => {
+  const autoOpened = store({ 'RAG-07': { read_date: '2026-12-02', is_read: false, mastery: null } })
+  const learned = store({ 'RAG-07': other })
+  const res = mergeStores(autoOpened, learned, 'keep')
+  assert.equal(res.merged, 1)
+  assert.equal(res.skipped, 1)
+  assert.deepEqual(res.store.documents['RAG-07'], { read_date: '2026-12-02', is_read: true, mastery: '了解' })
 })

@@ -1,5 +1,5 @@
 import type { Personal } from './personal.ts'
-import { assertImportBaseline, emptyStore, MAX_BYTES, mergeStores, parseStore, serializeStore, updateRecord, updatePersonalRecord, type MergePolicy, type ProgressStore } from './progress.ts'
+import { assertImportBaseline, emptyStore, mergeStores, parseStore, serializeStore, updateRecord, updatePersonalRecord, type MergePolicy, type ProgressStore } from './progress.ts'
 import { sameProgress, type Progress } from './metadata.ts'
 
 const API = 'https://api.github.com'
@@ -42,7 +42,6 @@ function validateRepo(info: RepoInfo, login: string, userId: number, repo: strin
   }
 }
 function decode(content: string) {
-  if (content.length > MAX_BYTES * 2) throw new Error('远端学习记录过大')
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(content.replace(/\s/g, '')), c => c.charCodeAt(0)))
 }
 function encode(text: string) {
@@ -63,7 +62,7 @@ async function readSnapshot(c: Connection): Promise<Snapshot> {
   try {
     const file = await request<{ type: string; name: string; encoding: string; content: string; sha: string; size: number; target?: string; submodule_git_url?: string }>(endpoint(c) + ref(c), c.token)
     if (file.type !== 'file' || file.name !== 'progress.json' || file.target || file.submodule_git_url || file.encoding !== 'base64' ||
-        typeof file.content !== 'string' || !/^[a-f0-9]{40,64}$/i.test(file.sha) || file.size > MAX_BYTES) throw new Error('远端 progress.json 格式不受支持')
+        typeof file.content !== 'string' || !/^[a-f0-9]{40,64}$/i.test(file.sha)) throw new Error('远端 progress.json 格式不受支持')
     return { store: parseStore(decode(file.content)), sha: file.sha }
   } catch (e) {
     if (!(e instanceof ApiError) || e.status !== 404) throw e
@@ -108,7 +107,7 @@ export async function importRecords(c: Connection, baseline: ProgressStore, inco
   const latest = await refreshRepository(c)
   assertImportBaseline(latest.store, baseline, incoming, policy)
   const result = mergeStores(latest.store, incoming, policy)
-  const snapshot = result.added || result.overwritten ? await writeSnapshot(c, latest, result.store) : latest
+  const snapshot = result.added || result.merged || result.overwritten ? await writeSnapshot(c, latest, result.store) : latest
   return { ...result, snapshot }
 }
 

@@ -2,11 +2,10 @@ import { emptyPersonal, samePersonal, validatePersonal, type Personal } from './
 import { DEFAULT_PROGRESS, MASTERY, sameProgress, validDate, type Progress } from './metadata.ts'
 
 export const LOCAL_KEY = 'ai-handbook-progress-v2'
-export const MAX_BYTES = 512 * 1024
 export const DOC_ID = /^[A-Z]+-\d+$/
-export type ProgressStore = { schema_version: 1 | 2; documents: Record<string, Progress>; personal?: Record<string, Personal> }
+export type ProgressStore = { schema_version: 2; documents: Record<string, Progress>; personal: Record<string, Personal> }
 export type MergePolicy = 'keep' | 'overwrite'
-export const emptyStore = (): ProgressStore => ({ schema_version: 1, documents: {} })
+export const emptyStore = (): ProgressStore => ({ schema_version: 2, documents: {}, personal: {} })
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -19,18 +18,18 @@ export function validateProgress(value: unknown): Progress {
   return { read_date: value.read_date as Progress['read_date'], is_read: value.is_read, mastery: value.mastery as Progress['mastery'] }
 }
 export function parseStore(text: string): ProgressStore {
-  if (new TextEncoder().encode(text).byteLength > MAX_BYTES) throw new Error('学习记录超过 512 KiB 上限')
   let data: unknown
   try { data = JSON.parse(text) } catch { throw new Error('学习记录不是合法 JSON') }
-  if (!object(data) || (data.schema_version !== 1 && data.schema_version !== 2) || !object(data.documents) || (data.schema_version === 2 && !object(data.personal)) || (data.schema_version === 1 && Object.hasOwn(data, 'personal'))) throw new Error('不支持的学习记录格式（需要 schema_version: 1 或 2）')
+  if (!object(data) || (data.schema_version !== 1 && data.schema_version !== 2) || !object(data.documents) ||
+      (data.schema_version === 2 && !object(data.personal)) || (data.schema_version === 1 && Object.hasOwn(data, 'personal'))) {
+    throw new Error('不支持的学习记录格式')
+  }
   const result = emptyStore()
   for (const [id, value] of Object.entries(data.documents)) {
     if (!DOC_ID.test(id)) throw new Error('存在非法教程 ID')
     result.documents[id] = validateProgress(value)
   }
   if (data.schema_version === 2 && object(data.personal)) {
-    result.schema_version = 2
-    result.personal = {}
     for (const [id, value] of Object.entries(data.personal)) {
       if (!DOC_ID.test(id)) throw new Error('存在非法教程 ID')
       result.personal[id] = validatePersonal(value)
@@ -65,14 +64,106 @@ export function updatePersonalRecord(store: ProgressStore, id: string, baseline:
   if (samePersonal(current, next)) return store
   return { ...store, schema_version: 2, personal: { ...store.personal, [id]: next } }
 }
+export function mergeProgress(cur: Progress, inc: Progress): { value: Progress; conflict: boolean } {
+  const read_date = cur.read_date ?? inc.read_date
+  const is_read = cur.is_read || inc.is_read
+  const mastery = cur.mastery ?? inc.mastery
+  const conflict =
+    (cur.read_date !== null && inc.read_date !== null && cur.read_date !== inc.read_date) ||
+    (cur.mastery !== null && inc.mastery !== null && cur.mastery !== inc.mastery)
+  return { value: { read_date, is_read, mastery }, conflict }
+}
+
+export function mergePersonal(cur: Personal, inc: Personal): { value: Personal; conflict: boolean } {
+  let conflict = false
+  const favorite = cur.favorite || inc.favorite
+  const favorite_at = cur.favorite ? cur.favorite_at : inc.favorite_at
+
+  let note = cur.note
+  if (!cur.note.trim() && inc.note.trim()) note = inc.note
+  else if (cur.note.trim() && inc.note.trim() && cur.note !== inc.note) conflict = true
+
+  const annotations = cur.annotations.map(a => ({ ...a }))
+  const byId = new Map<string, number>()
+  const byAnchor = new Map<string, number>()
+  annotations.forEach((a, idx) => {
+    byId.set(a.id, idx)
+    byAnchor.set(JSON.stringify(a.anchor), idx)
+  })
+  for (const item of inc.annotations) {
+    const anchorKey = JSON.stringify(item.anchor)
+    const idx = byId.get(item.id) ?? byAnchor.get(anchorKey)
+    if (idx !== undefined) {
+      const existing = annotations[idx]
+      if (JSON.stringify(existing) === JSON.stringify(item)) continue
+      if (!existing.note.trim() && item.note.trim()) {
+        annotations[idx] = { ...existing, note: item.note, ...(item.updated_at ? { updated_at: item.updated_at } : {}) }
+      } else if (existing.note.trim() && item.note.trim() && existing.note !== item.note) {
+        conflict = true
+      }
+      continue
+    }
+    if (annotations.length >= 300) throw new Error('合并后单篇教程标注超过 300 条上限，无法无损合并')
+    byId.set(item.id, annotations.length)
+    byAnchor.set(anchorKey, annotations.length)
+    annotations.push(item)
+  }
+
+  let last_read = cur.last_read
+  let resume = cur.resume
+  if (!cur.last_read && inc.last_read) {
+    last_read = inc.last_read
+    resume = inc.resume ?? cur.resume
+  } else if (cur.last_read && inc.last_read) {
+    if (inc.last_read > cur.last_read) {
+      last_read = inc.last_read
+      resume = inc.resume ?? cur.resume
+    } else {
+      resume = cur.resume ?? inc.resume
+    }
+  } else if (!cur.resume && inc.resume) {
+    resume = inc.resume
+  }
+
+  let review_due = cur.review_due
+  let review_stage = cur.review_stage
+  const curHasReview = cur.review_due !== null || cur.review_stage > 0
+  const incHasReview = inc.review_due !== null || inc.review_stage > 0
+  if (!curHasReview && incHasReview) {
+    review_due = inc.review_due
+    review_stage = inc.review_stage
+  } else if (curHasReview && incHasReview && (cur.review_due !== inc.review_due || cur.review_stage !== inc.review_stage)) {
+    conflict = true
+  }
+
+  const value = validatePersonal({
+    favorite,
+    favorite_at,
+    note,
+    annotations,
+    last_read,
+    resume,
+    review_due,
+    review_stage,
+  })
+  return { value, conflict }
+}
+
 export function mergeStores(current: ProgressStore, incoming: ProgressStore, policy: MergePolicy) {
   const documents = { ...current.documents }
-  let added = 0, overwritten = 0, skipped = 0
+  let added = 0, merged = 0, overwritten = 0, skipped = 0
   for (const [id, value] of Object.entries(incoming.documents)) {
     if (!Object.hasOwn(documents, id)) { documents[id] = value; added++ }
     else if (!sameProgress(documents[id], value)) {
       if (policy === 'overwrite') { documents[id] = value; overwritten++ }
-      else skipped++
+      else {
+        const next = mergeProgress(documents[id], value)
+        if (!sameProgress(documents[id], next.value)) {
+          documents[id] = next.value
+          merged++
+        }
+        if (next.conflict) skipped++
+      }
     }
   }
   const personal = { ...current.personal }
@@ -80,12 +171,60 @@ export function mergeStores(current: ProgressStore, incoming: ProgressStore, pol
     if (!Object.hasOwn(personal, id)) { personal[id] = value; added++ }
     else if (!samePersonal(personal[id], value)) {
       if (policy === 'overwrite') { personal[id] = value; overwritten++ }
-      else skipped++
+      else {
+        const next = mergePersonal(personal[id], value)
+        if (!samePersonal(personal[id], next.value)) {
+          personal[id] = next.value
+          merged++
+        }
+        if (next.conflict) skipped++
+      }
     }
   }
-  const store: ProgressStore = current.schema_version === 2 || incoming.schema_version === 2
-    ? { schema_version: 2, documents, personal } : { schema_version: 1, documents }
-  return { store, added, overwritten, skipped }
+  const store: ProgressStore = { schema_version: 2, documents, personal }
+  return { store, added, merged, overwritten, skipped }
+}
+
+export type StoreSummary = {
+  progressDocs: number
+  readDocs: number
+  masteredDocs: number
+  clips: number
+  docFavorites: number
+  favorites: number
+  notes: number
+  historyDocs: number
+  hasData: boolean
+}
+
+export function summarizeStore(store: ProgressStore): StoreSummary {
+  const docs = Object.values(store.documents)
+  const personals = Object.values(store.personal)
+  let readDocs = 0, masteredDocs = 0, clips = 0, docFavorites = 0, notes = 0, historyDocs = 0
+  for (const d of docs) {
+    if (d.is_read) readDocs++
+    if (d.mastery !== null) masteredDocs++
+  }
+  for (const p of personals) {
+    if (p.favorite) docFavorites++
+    clips += p.annotations.length
+    for (const a of p.annotations) {
+      if (a.note.trim()) notes++
+    }
+    if (p.note.trim()) notes++
+    if (p.last_read) historyDocs++
+  }
+  return {
+    progressDocs: docs.length,
+    readDocs,
+    masteredDocs,
+    clips,
+    docFavorites,
+    favorites: clips + docFavorites,
+    notes,
+    historyDocs,
+    hasData: docs.length > 0 || personals.length > 0,
+  }
 }
 export function assertImportBaseline(latest: ProgressStore, baseline: ProgressStore, incoming: ProgressStore, policy: MergePolicy) {
   if (policy !== 'overwrite') return

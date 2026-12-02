@@ -1,17 +1,19 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { IconClose, IconExternal, IconRefresh, IconShield } from './Icons.tsx'
-import Select, { type SelectOption } from './Select.tsx'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { IconChevronRight, IconClose, IconDownload, IconExternal, IconRefresh, IconShield, IconUpload } from './Icons.tsx'
 import { DEFAULT_REPOSITORY } from '../lib/github.ts'
+import { today } from '../lib/metadata.ts'
 import type { LearningController } from '../lib/useLearning.ts'
-import { MAX_BYTES, parseStore, serializeStore, type MergePolicy, type ProgressStore } from '../lib/progress.ts'
+import {
+  mergeStores,
+  parseStore,
+  serializeStore,
+  summarizeStore,
+  type MergePolicy,
+  type ProgressStore,
+  type StoreSummary,
+} from '../lib/progress.ts'
 import tokenGuideImg from '../assets/github-token-guide.jpg'
 
-const POLICY_OPTIONS: SelectOption[] = [
-  { value: 'keep', label: '保留现有记录（推荐）' },
-  { value: 'overwrite', label: '覆盖同 ID 记录' },
-]
-
-const recordCount = (store: ProgressStore) => Object.keys(store.documents).length + Object.keys(store.personal ?? {}).length
 function downloadStore(store: ProgressStore, name: string) {
   const url = URL.createObjectURL(new Blob([serializeStore(store)], { type: 'application/json' }))
   const link = document.createElement('a')
@@ -23,26 +25,79 @@ function downloadStore(store: ProgressStore, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+function safePreviewMerge(target: ProgressStore, incoming: ProgressStore, policy: MergePolicy) {
+  try {
+    return { result: mergeStores(target, incoming, policy), error: '' }
+  } catch (e) {
+    return { result: null, error: e instanceof Error ? e.message : '无法合并备份数据' }
+  }
+}
+
+function StorePills({ summary }: { summary: StoreSummary }) {
+  const favTip = summary.docFavorites > 0 && summary.clips > 0
+    ? `包含 ${summary.clips} 处选段收藏与 ${summary.docFavorites} 篇整篇收藏`
+    : undefined
+  return (
+    <div className="store-pills">
+      <span className="store-pill">
+        阅读记录 <strong>{summary.progressDocs}</strong> 篇
+        {summary.readDocs > 0 ? <small>（已读 {summary.readDocs}）</small> : null}
+      </span>
+      <span className="store-pill" title={favTip}>
+        收藏 <strong>{summary.favorites}</strong> 处
+      </span>
+      <span className="store-pill">
+        笔记 <strong>{summary.notes}</strong> 条
+      </span>
+      <span className="store-pill">
+        阅读历史 <strong>{summary.historyDocs}</strong> 篇
+      </span>
+    </div>
+  )
+}
+
 export default function Settings({ learning }: { learning: LearningController }) {
   const { connection, busy } = learning
   const [token, setToken] = useState('')
   const [repo, setRepo] = useState(DEFAULT_REPOSITORY)
-  const [policy, setPolicy] = useState<MergePolicy>('keep')
+  const [importPolicy, setImportPolicy] = useState<MergePolicy>('keep')
+  const [localPolicy, setLocalPolicy] = useState<MergePolicy>('keep')
   const [fileData, setFileData] = useState<ProgressStore | null>(null)
   const [fileName, setFileName] = useState('')
   const [fileError, setFileError] = useState('')
   const [readingFile, setReadingFile] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const scope = connection ? connection.login + '/' + connection.repo : '当前浏览器本地记录'
-  const docCount = recordCount(learning.store)
-  const usedKiB = (new TextEncoder().encode(JSON.stringify(learning.store, null, 2) + '\n').byteLength / 1024).toFixed(1)
-  const localCount = recordCount(learning.localStore)
   const fileGeneration = useRef(0)
-  const policyId = useId()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const currentSummary = useMemo(() => summarizeStore(learning.store), [learning.store])
+  const localSummary = useMemo(() => summarizeStore(learning.localStore), [learning.localStore])
+  const fileSummary = useMemo(() => (fileData ? summarizeStore(fileData) : null), [fileData])
+
+  const localKeepPreview = useMemo(
+    () => (connection && localSummary.hasData ? safePreviewMerge(learning.store, learning.localStore, 'keep') : null),
+    [connection, localSummary.hasData, learning.store, learning.localStore],
+  )
+  const localActivePreview = useMemo(() => {
+    if (!connection || !localSummary.hasData) return null
+    return localPolicy === 'keep' ? localKeepPreview : safePreviewMerge(learning.store, learning.localStore, 'overwrite')
+  }, [connection, localSummary.hasData, localPolicy, localKeepPreview, learning.store, learning.localStore])
+
+  const filePreview = useMemo(
+    () => (fileData ? safePreviewMerge(learning.store, fileData, importPolicy) : null),
+    [learning.store, fileData, importPolicy],
+  )
 
   useEffect(() => {
     fileGeneration.current++
-    setFileData(null); setFileName(''); setFileError(''); setReadingFile(false)
+    setFileData(null)
+    setFileName('')
+    setFileError('')
+    setReadingFile(false)
+    setImportPolicy('keep')
+    setLocalPolicy('keep')
   }, [scope])
 
   useEffect(() => {
@@ -61,14 +116,21 @@ export default function Settings({ learning }: { learning: LearningController })
 
   async function chooseFile(file: File | undefined) {
     const generation = ++fileGeneration.current
-    setFileData(null); setFileName(''); setFileError('')
-    if (!file) { setReadingFile(false); return }
+    setFileData(null)
+    setFileName('')
+    setFileError('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    if (!file) {
+      setReadingFile(false)
+      return
+    }
     setReadingFile(true)
     try {
-      if (file.size > MAX_BYTES) throw new Error('文件超过 512 KiB 上限')
       const data = parseStore(await file.text())
       if (generation !== fileGeneration.current) return
-      setFileData(data); setFileName(file.name)
+      setFileData(data)
+      setFileName(file.name)
+      setImportPolicy('keep')
     } catch (e) {
       if (generation === fileGeneration.current) setFileError(e instanceof Error ? e.message : '文件读取失败')
     } finally {
@@ -76,19 +138,59 @@ export default function Settings({ learning }: { learning: LearningController })
     }
   }
 
+  function clearChosenFile() {
+    fileGeneration.current++
+    setFileData(null)
+    setFileName('')
+    setFileError('')
+    setReadingFile(false)
+    setImportPolicy('keep')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  function handleDrop(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault()
+    setDragging(false)
+    if (busy || readingFile) return
+    const file = e.dataTransfer.files?.[0]
+    if (file) void chooseFile(file)
+  }
+
   async function importFile() {
-    if (!fileData || busy) return
-    const tip = policy === 'overwrite' ? '同 ID 冲突记录将被覆盖。' : '现有冲突记录将保留。'
-    if (!window.confirm(`将 ${recordCount(fileData)} 条记录导入 ${scope}？${tip}`)) return
-    if (await learning.importData(fileData, policy)) { setFileData(null); setFileName('') }
+    if (!fileData || busy || filePreview?.error) return
+    if (await learning.importData(fileData, importPolicy)) {
+      clearChosenFile()
+    }
   }
 
   async function migrateLocal() {
-    if (!connection || busy || learning.localError) return
-    const tip = policy === 'overwrite' ? '同 ID 冲突记录将被覆盖。' : '远端现有冲突记录将保留。'
-    if (!window.confirm(`将本地 ${localCount} 条记录合并到 ${scope}？${tip}`)) return
-    await learning.mergeLocal(policy)
+    if (!connection || busy || learning.localError || localActivePreview?.error) return
+    await learning.mergeLocal(localPolicy)
   }
+
+  const targetName = connection ? `${connection.login}/${connection.repo}` : '本地浏览器'
+  const dateTag = today()
+  const localResult = localActivePreview?.result
+  const localKeepResult = localKeepPreview?.result
+  const localHasNew = !!localKeepResult && (localKeepResult.added > 0 || localKeepResult.merged > 0)
+  const localAllSynced = !!localKeepResult && !localHasNew && localKeepResult.skipped === 0
+  const localDisabled =
+    busy ||
+    !!learning.localError ||
+    !!localActivePreview?.error ||
+    !localResult ||
+    (localPolicy === 'keep' && localResult.added === 0 && localResult.merged === 0)
+
+  const fileResult = filePreview?.result
+  const importDisabled =
+    busy ||
+    readingFile ||
+    !fileData ||
+    !fileSummary?.hasData ||
+    !!filePreview?.error ||
+    (!connection && !!learning.localError) ||
+    !fileResult ||
+    (importPolicy === 'keep' && fileResult.added === 0 && fileResult.merged === 0)
 
   return (
     <div className="page-container fade-in">
@@ -96,7 +198,7 @@ export default function Settings({ learning }: { learning: LearningController })
         <div className="page-title">
           <div className="eyebrow">WORKSPACE SETTINGS</div>
           <h1>学习设置</h1>
-          <p>默认保存在本地浏览器；连接个人 GitHub 私有仓库可跨设备同步。</p>
+          <p>默认保存在本地浏览器；连接个人 GitHub 私有仓库可跨设备同步，支持一键导出与无损迁移。</p>
         </div>
 
         <div className="panel">
@@ -116,14 +218,17 @@ export default function Settings({ learning }: { learning: LearningController })
             </div>
           </div>
 
-          <p className="settings-summary">
-            当前：<strong>{scope}</strong> · {docCount} 条进度或个人知识记录 · {usedKiB}/512 KiB
-          </p>
+          <div className="settings-overview">
+            <p className="settings-summary">
+              当前：<strong>{scope}</strong>
+            </p>
+            <StorePills summary={currentSummary} />
+          </div>
 
           {connection ? (
             <div className="auth-connected-box">
               <p className="notice success">
-                已连接 {connection.login}/{connection.repo}（{connection.branch}），自动同步至 <code>progress.json</code>。
+                已连接 {connection.login}/{connection.repo}（{connection.branch}），改动将自动同步至 <code>progress.json</code>。
               </p>
               <div className="actions">
                 <button className="primary" type="button" disabled={busy} onClick={() => void learning.refresh()}>
@@ -185,13 +290,15 @@ export default function Settings({ learning }: { learning: LearningController })
             <span>令牌仅存当前页面内存（刷新需重连）；连接仅读写你的 Private 仓库，不会自动上传本地记录。</span>
           </p>
 
-          <div className="settings-sub">
-            <div className="guide-header">
-              <h3>如何连接个人学习仓库</h3>
-              <span className="muted">首次 3 步完成配置</span>
-            </div>
+          <details className="settings-sub guide-details">
+            <summary className="guide-toggle">
+              <span className="summary-chevron" aria-hidden="true">
+                <IconChevronRight size={14} />
+              </span>
+              <span>如何配置个人 GitHub 私有仓库？（首次 3 步教程与权限截图）</span>
+            </summary>
 
-            <div className="guide-grid">
+            <div className="guide-grid guide-grid-spaced">
               <ol className="guide-steps">
                 <li>
                   <strong>新建私有仓库</strong>
@@ -213,9 +320,9 @@ export default function Settings({ learning }: { learning: LearningController })
                   </ul>
                 </li>
                 <li>
-                  <strong>连接并记录</strong>
+                  <strong>连接并迁移</strong>
                   <p>
-                    在上方填入仓库名与 <code>github_pat_…</code> 令牌并连接。首次保存会自动创建 <code>progress.json</code>；如需迁移本地记录，连接后在下方合并。
+                    在上方填入仓库名与 <code>github_pat_…</code> 令牌并连接。首次保存会自动创建 <code>progress.json</code>；本地记录可在下方一键合并到个人仓库。
                   </p>
                 </li>
               </ol>
@@ -236,80 +343,232 @@ export default function Settings({ learning }: { learning: LearningController })
                 <figcaption>令牌权限配置示例（点击查看大图）</figcaption>
               </figure>
             </div>
-          </div>
+          </details>
         </div>
 
         <div className="panel">
           <div className="section-heading">
-            <h2>备份与迁移</h2>
-            <span className="muted">目标：{scope}</span>
+            <div>
+              <h2>备份与迁移</h2>
+              <p className="muted panel-subtitle">
+                完整包含阅读记录（已读、掌握程度与日期）、整篇与选段收藏、笔记及阅读历史，不含令牌。
+              </p>
+            </div>
+            <span className="muted">目标：{targetName}</span>
           </div>
-          <div className="actions actions-tight">
-            <button
-              type="button"
-              disabled={busy || (!connection && !!learning.localError)}
-              onClick={() => downloadStore(learning.store, 'ai-handbook-progress.json')}
-            >
-              导出当前 JSON
-            </button>
-            {connection && (
-              <button
-                type="button"
-                disabled={busy || !!learning.localError}
-                onClick={() => downloadStore(learning.localStore, 'ai-handbook-local-progress.json')}
-              >
-                导出本地 JSON
-              </button>
-            )}
+
+          {connection && !learning.localError && localSummary.hasData && (
+            <div className={'migration-card ' + (localHasNew ? 'has-pending' : '')}>
+              <div className="migration-card-head">
+                <div>
+                  <strong>本地浏览器记录迁移</strong>
+                  <p className="muted">将此浏览器之前保存的本地学习数据合并到 {targetName}</p>
+                </div>
+                <span className={'badge ' + (localAllSynced ? 'badge-mastery-high' : localHasNew ? 'badge-p1' : 'badge-neutral')}>
+                  {localAllSynced ? '已与仓库同步' : localHasNew ? '可迁移到仓库' : '存在内容差异'}
+                </span>
+              </div>
+
+              <StorePills summary={localSummary} />
+
+              {localKeepPreview?.error && (
+                <p className="notice error" role="alert">{localKeepPreview.error}</p>
+              )}
+
+              {localAllSynced ? (
+                <p className="muted migration-status-line">
+                  本地浏览器的阅读记录、收藏与笔记已全部同步至当前个人仓库。
+                </p>
+              ) : (
+                <>
+                  {!!localKeepPreview?.result?.skipped && (
+                    <div className="policy-switch-row">
+                      <span className="muted">冲突处理：</span>
+                      <div className="segmented-control" role="group" aria-label="本地迁移冲突策略">
+                        <button
+                          type="button"
+                          aria-pressed={localPolicy === 'keep'}
+                          disabled={busy}
+                          onClick={() => setLocalPolicy('keep')}
+                        >
+                          智能合并（推荐）
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={localPolicy === 'overwrite'}
+                          disabled={busy}
+                          onClick={() => setLocalPolicy('overwrite')}
+                        >
+                          用本地覆盖冲突
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {localActivePreview?.error ? (
+                    <p className="notice error" role="alert">{localActivePreview.error}</p>
+                  ) : localResult && (
+                    <p className="muted migration-status-line">
+                      {localPolicy === 'keep' ? (
+                        localResult.added === 0 && localResult.merged === 0 ? (
+                          `所有记录均已存在，另有 ${localResult.skipped} 项存在不同修改（当前默认保留仓库记录；如需以本地为准，可切换「用本地覆盖冲突」）。`
+                        ) : (
+                          `预计合并：新增 ${localResult.added} 项、补充合并 ${localResult.merged} 项` +
+                          (localResult.skipped > 0 ? `，保留仓库现有冲突 ${localResult.skipped} 项。` : '（阅读记录、收藏与笔记将完整保留）。')
+                        )
+                      ) : (
+                        `注意：将新增 ${localResult.added} 项，并用本地记录覆盖仓库中 ${localResult.overwritten} 项同 ID 记录。`
+                      )}
+                    </p>
+                  )}
+
+                  <div className="actions actions-tight">
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={localDisabled}
+                      onClick={() => void migrateLocal()}
+                    >
+                      {localPolicy === 'overwrite' ? '确认用本地覆盖合并' : '一键合并到个人仓库'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="backup-section">
+            <div className="backup-export-row">
+              <div>
+                <strong>导出 JSON 备份</strong>
+                <p className="muted">导出后可在其他设备、其他浏览器或本地模式随时恢复。</p>
+              </div>
+              <div className="actions actions-tight">
+                <button
+                  type="button"
+                  disabled={busy || (!connection && !!learning.localError)}
+                  onClick={() => downloadStore(learning.store, `ai-handbook-progress-${dateTag}.json`)}
+                >
+                  <IconDownload size={14} />
+                  <span>导出当前备份</span>
+                </button>
+                {connection && !learning.localError && localSummary.hasData && (
+                  <button
+                    type="button"
+                    className="quiet"
+                    disabled={busy}
+                    onClick={() => downloadStore(learning.localStore, `ai-handbook-local-progress-${dateTag}.json`)}
+                  >
+                    <IconDownload size={14} />
+                    <span>导出本地浏览器备份</span>
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="settings-sub">
-            <div className="backup-grid">
-              <div className="field">
-                <label htmlFor={policyId}>合并冲突策略</label>
-                <Select
-                  id={policyId}
-                  ariaLabel="合并冲突策略"
-                  disabled={busy}
-                  value={policy}
-                  options={POLICY_OPTIONS}
-                  onChange={(val) => setPolicy(val as MergePolicy)}
-                />
-              </div>
-              <label className="field">
-                导入 JSON 备份
+            <strong className="backup-subtitle">导入 JSON 备份</strong>
+            {!fileData ? (
+              <label
+                className={'file-dropzone ' + (dragging ? 'is-dragging ' : '') + (busy || readingFile ? 'is-disabled' : '')}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  if (!busy && !readingFile) setDragging(true)
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={handleDrop}
+              >
                 <input
+                  ref={fileInputRef}
                   key={scope}
                   type="file"
                   accept=".json,application/json"
-                  disabled={busy}
+                  disabled={busy || readingFile}
                   onChange={(e) => void chooseFile(e.target.files?.[0])}
                 />
+                <IconUpload size={20} className="dropzone-icon" />
+                <span className="dropzone-title">
+                  {readingFile ? '正在读取并校验文件…' : '点击选择或拖拽 JSON 备份文件到此处'}
+                </span>
+                <span className="dropzone-hint">选择或拖拽 JSON 备份文件，先预览内容再确认导入</span>
               </label>
-            </div>
+            ) : (
+              <div className="import-preview-card">
+                <div className="import-preview-head">
+                  <div>
+                    <strong>{fileName}</strong>
+                  </div>
+                  <button type="button" className="quiet compact-btn" disabled={busy} onClick={clearChosenFile}>
+                    取消重选
+                  </button>
+                </div>
+
+                {fileSummary && <StorePills summary={fileSummary} />}
+
+                {!fileSummary?.hasData ? (
+                  <p className="muted migration-status-line">该备份文件中没有包含任何学习记录、收藏或笔记。</p>
+                ) : (
+                  <>
+                    <div className="policy-switch-row">
+                      <span className="muted">合并方式：</span>
+                      <div className="segmented-control" role="group" aria-label="导入合并方式">
+                        <button
+                          type="button"
+                          aria-pressed={importPolicy === 'keep'}
+                          disabled={busy}
+                          onClick={() => setImportPolicy('keep')}
+                        >
+                          智能合并（推荐）
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={importPolicy === 'overwrite'}
+                          disabled={busy}
+                          onClick={() => setImportPolicy('overwrite')}
+                        >
+                          覆盖同 ID 记录
+                        </button>
+                      </div>
+                    </div>
+
+                    {filePreview?.error ? (
+                      <p className="notice error" role="alert">{filePreview.error}</p>
+                    ) : fileResult && (
+                      <p className="muted migration-status-line">
+                        {importPolicy === 'keep' ? (
+                          fileResult.added === 0 && fileResult.merged === 0 && fileResult.skipped === 0 ? (
+                            `备份中的全部记录已存在于${targetName}，无需重复导入。`
+                          ) : fileResult.added === 0 && fileResult.merged === 0 ? (
+                            `所有条目均已存在，其中 ${fileResult.skipped} 项存在不同修改（当前策略保留现有记录；如需以备份为准，可切换「覆盖同 ID 记录」）。`
+                          ) : (
+                            `预计导入：新增 ${fileResult.added} 项、补充合并 ${fileResult.merged} 项` +
+                            (fileResult.skipped > 0 ? `，保留现有冲突 ${fileResult.skipped} 项。` : '（阅读记录、收藏与笔记将完整保留）。')
+                          )
+                        ) : (
+                          `注意：将新增 ${fileResult.added} 项，并用备份覆盖 ${fileResult.overwritten} 项同 ID 现有记录（未出现在备份中的教程保留）。`
+                        )}
+                      </p>
+                    )}
+
+                    <div className="actions actions-tight">
+                      <button
+                        type="button"
+                        className="primary"
+                        disabled={importDisabled}
+                        onClick={() => void importFile()}
+                      >
+                        {importPolicy === 'overwrite' ? `确认覆盖导入到${targetName}` : `确认导入到${targetName}`}
+                      </button>
+                      <button type="button" className="quiet" disabled={busy} onClick={clearChosenFile}>
+                        取消
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             {fileError && <p className="notice error" role="alert">{fileError}</p>}
-            {readingFile && <p className="muted">正在校验文件……</p>}
-            {fileData && <p className="muted">{fileName} · 已校验 {recordCount(fileData)} 条记录，待导入。</p>}
-            <div className="actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={busy || readingFile || !fileData || (!connection && !!learning.localError)}
-                onClick={() => void importFile()}
-              >
-                确认导入
-              </button>
-              {connection && (
-                <button
-                  type="button"
-                  disabled={busy || !!learning.localError || !localCount}
-                  onClick={() => void migrateLocal()}
-                >
-                  合并本地记录到个人仓库（{localCount} 条）
-                </button>
-              )}
-            </div>
-            <p className="muted settings-note-plain">JSON 包含学习进度、收藏、标注、笔记、阅读历史及复习计划，不含令牌。支持旧版备份；导入不删除未出现的记录，冲突策略分别应用于进度和个人知识记录。</p>
           </div>
         </div>
 
@@ -317,8 +576,8 @@ export default function Settings({ learning }: { learning: LearningController })
           <h2>记录说明</h2>
           <ul className="compact-list muted">
             <li>打开文档后阅读日期自动更新为当前日期（不可手动修改）；标记「已读」若尚无日期也会自动填入当天，掌握程度可独立设置，改动即自动保存。</li>
-            <li>多设备切换后，先点击「刷新同步」获取最新记录。首次保存个人知识记录时，JSON 格式会升级至 schema_version 2。读取开发版记录时会略过标签字段。</li>
-            <li>编辑笔记后点击「保存笔记」。高亮与批注通过原文及上下文定位，最近阅读记录可在「阅读历史」查看。</li>
+            <li>默认「智能合并」会自动补充未记录的阅读进度、合并整篇与选段收藏（按位置自动去重）、保留更完整的笔记与最新阅读历史；仅在同一字段存在不同内容时才保留目标现有记录。</li>
+            <li>多设备切换后，先点击「刷新同步」获取最新记录；如需导出纯文本笔记，可前往「我的收藏」点击「导出 Markdown」。</li>
           </ul>
         </div>
       </section>

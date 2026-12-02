@@ -2,19 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyPersonal, makeAnchor, resolveAnchor, nextReview } from '../src/lib/personal.ts'
 import { computePopoverPosition } from '../src/lib/annotation-dom.ts'
-import { emptyStore, parseStore, serializeStore, personalOf, progressOf, updateRecord, updatePersonalRecord, mergeStores, assertImportBaseline } from '../src/lib/progress.ts'
+import { emptyStore, parseStore, serializeStore, personalOf, progressOf, updateRecord, updatePersonalRecord, mergeStores, assertImportBaseline, summarizeStore } from '../src/lib/progress.ts'
 import { DEFAULT_PROGRESS } from '../src/lib/metadata.ts'
-import { connectRepository, savePersonalRecord, saveRecord } from '../src/lib/github.ts'
+import { connectRepository, importRecords, savePersonalRecord, saveRecord } from '../src/lib/github.ts'
 
-test('V1 记录原样读取，首次个人修改升级 V2，学习进度和个人数据双向保留', () => {
-  const original = {schema_version:1,documents:{'RAG-07':{read_date:'2026-12-02',is_read:true,mastery:'熟悉'}}}
-  const v1 = parseStore(JSON.stringify(original))
-  assert.deepEqual(v1, original)
-  const v2 = updatePersonalRecord(v1,'RAG-07',emptyPersonal(),{note:'RRF',favorite:true,favorite_at:'2026-12-02T00:00:00.000Z'})
-  assert.equal(v2.schema_version,2)
-  assert.deepEqual(parseStore(serializeStore(v2)),v2)
-  assert.deepEqual(progressOf(v2,'RAG-07'),original.documents['RAG-07'])
-  const updated = updateRecord(v2,'RAG-07',progressOf(v2,'RAG-07'),DEFAULT_PROGRESS)
+test('默认使用统一最新格式存储，学习进度和个人数据双向保留（兼容读取旧快照）', () => {
+  const legacy = {schema_version:1,documents:{'RAG-07':{read_date:'2026-12-02',is_read:true,mastery:'熟悉'}}}
+  const normalized = parseStore(JSON.stringify(legacy))
+  assert.deepEqual(normalized, {schema_version:2,documents:legacy.documents,personal:{}})
+  const updatedPersonal = updatePersonalRecord(normalized,'RAG-07',emptyPersonal(),{note:'RRF',favorite:true,favorite_at:'2026-12-02T00:00:00.000Z'})
+  assert.equal(updatedPersonal.schema_version,2)
+  assert.deepEqual(parseStore(serializeStore(updatedPersonal)),updatedPersonal)
+  assert.deepEqual(progressOf(updatedPersonal,'RAG-07'),legacy.documents['RAG-07'])
+  const updated = updateRecord(updatedPersonal,'RAG-07',progressOf(updatedPersonal,'RAG-07'),DEFAULT_PROGRESS)
   assert.equal(personalOf(updated,'RAG-07').note,'RRF')
   assert.equal(personalOf(updated,'RAG-07').favorite,true)
 })
@@ -136,7 +136,7 @@ test('复习计划使用当地日期和受限间隔', () => {
 })
 test('私有 GitHub 同一 progress.json 原子写入，保留原有进度和个人数据', async () => {
   const prev=globalThis.fetch
-  const original={schema_version:1,documents:{'RAG-07':{read_date:'2026-12-02',is_read:true,mastery:'熟悉'}}}
+  const original={schema_version:2,documents:{'RAG-07':{read_date:'2026-12-02',is_read:true,mastery:'熟悉'}},personal:{}}
   let remote=original, sha='a'.repeat(40), writes=0
   const repo={id:1,name:'ai-handbook-progress',private:true,visibility:'private',owner:{id:2,login:'alice'},default_branch:'main'}
   globalThis.fetch=async(url,opts)=>{
@@ -161,4 +161,100 @@ test('私有 GitHub 同一 progress.json 原子写入，保留原有进度和个
     await assert.rejects(()=>savePersonalRecord(connection,'RAG-07',emptyPersonal(),{note:'conflict'}),/其他设备/)
     assert.equal(writes,2)
   } finally {globalThis.fetch=prev}
+})
+test('同 ID 存在阅读历史或部分标注时，智能合并完整迁入收藏、摘录与笔记并统计准确', async () => {
+  const baseText = 'a'.repeat(50) + '第一段重要结论' + 'b'.repeat(50) + '第二段关键公式' + 'c'.repeat(50)
+  const clip1 = {
+    id: 'clip-1',
+    anchor: makeAnchor(baseText, 50, 57),
+    color: 'yellow',
+    note: '',
+    created_at: '2026-12-01T00:00:00.000Z',
+  }
+  const clip1WithNote = { ...clip1, id: 'clip-1-local', note: '补充笔记', updated_at: '2026-12-02T00:00:00.000Z' }
+  const clip2 = {
+    id: 'clip-2',
+    anchor: makeAnchor(baseText, 107, 114),
+    color: 'green',
+    note: '公式要点',
+    created_at: '2026-12-02T01:00:00.000Z',
+  }
+
+  let target = updatePersonalRecord(emptyStore(), 'RAG-07', emptyPersonal(), {
+    last_read: '2026-12-02T10:00:00.000Z',
+    resume: { heading: '核心原理', percent: 35 },
+    annotations: [clip1],
+  })
+  let incoming = updateRecord(emptyStore(), 'RAG-07', DEFAULT_PROGRESS, {
+    read_date: '2026-12-01',
+    is_read: true,
+    mastery: '熟悉',
+  })
+  incoming = updatePersonalRecord(incoming, 'RAG-07', emptyPersonal(), {
+    favorite: true,
+    favorite_at: '2026-12-01T08:00:00.000Z',
+    note: '整篇心得',
+    last_read: '2026-12-01T09:00:00.000Z',
+    resume: { heading: '引言', percent: 10 },
+    annotations: [clip1WithNote, clip2],
+  })
+
+  const merged = mergeStores(target, incoming, 'keep')
+  assert.equal(merged.added, 1)
+  assert.equal(merged.merged, 1)
+  assert.equal(merged.skipped, 0)
+
+  const rec = personalOf(merged.store, 'RAG-07')
+  assert.equal(rec.favorite, true)
+  assert.equal(rec.note, '整篇心得')
+  assert.equal(rec.last_read, '2026-12-02T10:00:00.000Z')
+  assert.deepEqual(rec.resume, { heading: '核心原理', percent: 35 })
+  assert.equal(rec.annotations.length, 2)
+  assert.equal(rec.annotations[0].note, '补充笔记')
+  assert.equal(rec.annotations[1].note, '公式要点')
+
+  const summary = summarizeStore(merged.store)
+  assert.equal(summary.progressDocs, 1)
+  assert.equal(summary.readDocs, 1)
+  assert.equal(summary.clips, 2)
+  assert.equal(summary.docFavorites, 1)
+  assert.equal(summary.favorites, 3)
+  assert.equal(summary.notes, 3)
+  assert.equal(summary.historyDocs, 1)
+
+  // 验证 GitHub importRecords 在仅发生补充合并（merged > 0, added === 0, overwritten === 0）时也会写回远端
+  const prev = globalThis.fetch
+  let remote = updateRecord(target, 'RAG-07', DEFAULT_PROGRESS, {
+    read_date: '2026-12-02',
+    is_read: false,
+    mastery: null,
+  })
+  let sha = 'c'.repeat(40)
+  let writes = 0
+  const repo = { id: 1, name: 'ai-handbook-progress', private: true, visibility: 'private', owner: { id: 2, login: 'alice' }, default_branch: 'main' }
+  globalThis.fetch = async (url, opts) => {
+    if (url.endsWith('/user')) return Response.json({ login: 'alice', id: 2 })
+    if (url.endsWith('/repos/alice/ai-handbook-progress')) return Response.json(repo)
+    if (opts?.method === 'PUT') {
+      const req = JSON.parse(opts.body)
+      remote = parseStore(Buffer.from(req.content, 'base64').toString())
+      writes++
+      sha = 'd'.repeat(40)
+      return Response.json({ content: { sha } })
+    }
+    return Response.json({ type: 'file', name: 'progress.json', encoding: 'base64', sha, size: 300, content: Buffer.from(serializeStore(remote)).toString('base64') })
+  }
+  try {
+    const { connection } = await connectRepository('github_pat_test_only', 'ai-handbook-progress')
+    const remoteRes = await importRecords(connection, remote, incoming, 'keep')
+    assert.equal(writes, 1)
+    assert.equal(remoteRes.added, 0)
+    assert.equal(remoteRes.merged, 2)
+    assert.equal(progressOf(remote, 'RAG-07').is_read, true)
+    assert.equal(progressOf(remote, 'RAG-07').mastery, '熟悉')
+    assert.equal(personalOf(remote, 'RAG-07').annotations.length, 2)
+    assert.equal(personalOf(remote, 'RAG-07').favorite, true)
+  } finally {
+    globalThis.fetch = prev
+  }
 })

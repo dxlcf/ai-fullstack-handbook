@@ -57,21 +57,22 @@ mastery: null
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "documents": {
     "RAG-07": {
       "read_date": "2026-12-02",
       "is_read": true,
       "mastery": "熟悉"
     }
-  }
+  },
+  "personal": {}
 }
 ```
 
-- 日期必须为真实有效的 YYYY-MM-DD 或 null，is_read 为布尔值，mastery 为了解、熟悉、精通或 null。缺少记录的教程显示默认值。JSON 最大 512 KiB，不支持未知 schema 版本。
-- 网站使用私有仓库中的 `progress.json` 或本地键 `ai-handbook-progress-v2` 存储学习记录，可读取 `schema_version: 1` 和 `schema_version: 2` 两种 JSON 格式。首次保存个人知识记录时，格式升级为 `schema_version: 2`，保留 `documents` 并新增以教程 ID 为键的 `personal` 对象，包含 `favorite`、`favorite_at`、`note`、`annotations`、`last_read`、`resume`、`review_due`、`review_stage`。读取开发版记录时会略过 `tags` 字段。进度和个人记录独立校验及更新，不同个人字段的并发修改可保留，同字段冲突时拒绝覆盖。
-- 单篇文档笔记最多 32000 字符、批注最多 4000 字符、摘录最多 2000 字符、单篇最多 300 条标注；整份文件仍受 512 KiB 限制，设置页显示已用空间。建议定期导出 JSON 和 Markdown。
-- 设置页支持导出当前模式、本地备份、JSON 导入、主动合并本地记录到个人仓库（进度与个人知识记录分别按教程 ID 合并）。默认保留目标的同 ID 冲突记录；可显式选择覆盖并确认。不会删除未出现在导入文件中的记录。
+- 日期必须为真实有效的 YYYY-MM-DD 或 null，is_read 为布尔值，mastery 为了解、熟悉、精通或 null。缺少记录的教程显示默认值，不支持未知 schema 版本。
+- 网站使用私有仓库中的 `progress.json` 或本地键 `ai-handbook-progress-v2` 统一以最新格式（`schema_version: 2`）存储学习记录，包含 `documents` 与以教程 ID 为键的 `personal` 对象（`favorite`、`favorite_at`、`note`、`annotations`、`last_read`、`resume`、`review_due`、`review_stage`），并兼容读取历史快照与忽略开发版 `tags` 字段。进度和个人记录独立校验及更新，不同个人字段的并发修改可保留，同字段冲突时拒绝覆盖。
+- 单篇文档笔记最多 32000 字符、批注最多 4000 字符、摘录最多 2000 字符、单篇最多 300 条标注；不再限制整份文件总大小。建议定期导出 JSON 和 Markdown。
+- 设置页支持导出当前备份、本地备份、预览式 JSON 导入与一键合并本地记录到个人仓库。默认采用「智能合并」，自动补充未记录的阅读进度、去重合并整篇与选段收藏/笔记并保留最新阅读历史，仅在同一字段存在不同内容时保留目标现有记录；也可显式选择覆盖同 ID 记录。不会删除未出现在导入文件中的记录。
 - GitHub 写入固定文件 progress.json。连接时验证当前用户、仓库所有者、Private 属性、可读性与默认分支；每次写入前重新验证仓库身份与可见性。若仓库改为公开、转移或默认分支变化，拒绝写入。
 - 每次编辑读取远端最新快照，仅更新指定教程 ID；如果同一记录已经被其他设备修改，拒绝覆盖并提示刷新。使用文件 SHA 防止读取与写入之间的并发冲突，不自动覆盖；其他教程的更新予以保留。失败时不声称保存成功，需要用户重试或重新连接。各次写入串行执行。浏览器本地使用 storage 事件及写入前基线检查处理常见的多标签页更新，LocalStorage 不提供跨标签页事务保证。
 - 私有仓库保存与公共网站发布完全分离，不会触发本公共知识库的 Pages 重建。仅维护知识或网站代码时触发原有部署流程。

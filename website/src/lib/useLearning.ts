@@ -92,7 +92,7 @@ export function useLearning() {
   }
   function importData(incoming: ProgressStore, policy: MergePolicy) {
     return run(async () => {
-      let result: { added: number; overwritten: number; skipped: number }
+      let result: { added: number; merged: number; overwritten: number; skipped: number }
       if (session) {
         const merged = await importRecords(session.connection, session.snapshot.store, incoming, policy)
         setSession({ ...session, snapshot: merged.snapshot })
@@ -105,13 +105,29 @@ export function useLearning() {
         setLocalState({ store: merged.store, error: '' })
         result = merged
       }
-      setStatus('导入完成：新增 ' + result.added + '，覆盖 ' + result.overwritten + '，保留现有冲突记录 ' + result.skipped + '。')
+      const parts: string[] = []
+      if (result.added) parts.push('新增 ' + result.added + ' 项')
+      if (result.merged) parts.push('补充合并 ' + result.merged + ' 项')
+      if (result.overwritten) parts.push('覆盖 ' + result.overwritten + ' 项')
+      if (result.skipped) parts.push('保留现有冲突 ' + result.skipped + ' 项')
+      setStatus(parts.length ? '导入完成：' + parts.join('，') + '。' : '数据已全部一致，无需重复导入。')
     })
   }
   function mergeLocal(policy: MergePolicy) {
     if (!session) return Promise.resolve(false)
     // The browser's guest data stays separate, even after an account is disconnected.
-    return importData(localState.store, policy)
+    return run(async () => {
+      const latestLocal = loadLocal(window.localStorage)
+      setLocalState({ store: latestLocal, error: '' })
+      const merged = await importRecords(session.connection, session.snapshot.store, latestLocal, policy)
+      setSession({ ...session, snapshot: merged.snapshot })
+      const parts: string[] = []
+      if (merged.added) parts.push('新增 ' + merged.added + ' 项')
+      if (merged.merged) parts.push('补充合并 ' + merged.merged + ' 项')
+      if (merged.overwritten) parts.push('覆盖 ' + merged.overwritten + ' 项')
+      if (merged.skipped) parts.push('保留仓库冲突 ' + merged.skipped + ' 项')
+      setStatus(parts.length ? '本地记录迁移完成：' + parts.join('，') + '。' : '本地记录已与当前仓库保持一致。')
+    })
   }
   return { store, localStore: localState.store, localError: localState.error, connection: session?.connection ?? null, busy, status, error, pending, update, updatePersonal, connect, disconnect, refresh, importData, mergeLocal }
 }
