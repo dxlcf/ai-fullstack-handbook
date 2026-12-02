@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import { personalOf } from '../lib/progress.ts'
-import { recordTags, type Annotation, type Personal } from '../lib/personal.ts'
+import type { Annotation, Personal } from '../lib/personal.ts'
 import { today } from '../lib/metadata.ts'
 import { docRoute } from '../lib/paths.ts'
 import type { LearningController } from '../lib/useLearning.ts'
 import type { Entry } from '../types.ts'
 import Select, { type SelectOption } from './Select.tsx'
 import {
+  ClipItemCard,
   FavoriteButton,
   SafeNoteMarkdown,
-  TagEditor,
   canEdit,
-  collectAllTags,
 } from './PersonalReader.tsx'
 import {
   IconArrowRight,
@@ -20,9 +19,7 @@ import {
   IconClock,
   IconDownload,
   IconEdit,
-  IconLocate,
   IconSearch,
-  IconTag,
   IconTrash,
 } from './Icons.tsx'
 
@@ -35,7 +32,7 @@ type View = (typeof PERSONAL_VIEWS)[number][0]
 type Row = { id: string; entry?: Entry; record: Personal }
 
 function hasCollection(record: Personal) {
-  return record.annotations.length > 0 || record.favorite || !!record.note.trim() || record.tags.length > 0
+  return record.annotations.length > 0 || record.favorite || !!record.note.trim()
 }
 
 function downloadMarkdown(rows: Row[]) {
@@ -44,13 +41,11 @@ function downloadMarkdown(rows: Row[]) {
     if (!hasCollection(record)) continue
     content.push('## ' + id + ' ' + (entry?.title ?? '原教程已不在索引中'), '')
     if (entry) content.push('[打开原文](' + location.origin + import.meta.env.BASE_URL + '#' + docRoute(entry.path) + ')', '')
-    if (record.tags.length) content.push('文章标签：' + record.tags.join('、'), '')
     if (record.note.trim()) content.push('### 整篇笔记', '', record.note, '')
     if (record.annotations.length) {
       content.push('### 收藏片段与笔记', '')
       for (const a of record.annotations) {
-        const tagLine = a.tags?.length ? ' · 标签：' + a.tags.join('、') : ''
-        content.push('**' + (a.updated_at ?? a.created_at).slice(0, 10) + tagLine + '**', '', a.anchor.quote.split(/\r?\n/).map((s) => '> ' + s).join('\n'), '')
+        content.push('**' + (a.updated_at ?? a.created_at).slice(0, 10) + '**', '', a.anchor.quote.split(/\r?\n/).map((s) => '> ' + s).join('\n'), '')
         if (a.note.trim()) content.push(a.note, '')
       }
     }
@@ -79,166 +74,11 @@ function matchesClip(
   docMatched: boolean,
   needle: string,
   onlyNotes: boolean,
-  tag: string,
-  docHasTag: boolean,
 ) {
   if (onlyNotes && !a.note.trim()) return false
-  if (tag && !(a.tags?.includes(tag) || docHasTag)) return false
   if (!needle) return true
   if (docMatched) return true
-  return [a.anchor.quote, a.note, ...(a.tags ?? [])].join(' ').toLowerCase().includes(needle)
-}
-
-function CenterClipCard({
-  docId,
-  entry,
-  record,
-  annotation,
-  learning,
-  allTags,
-  activeTag,
-  onToggleTag,
-}: {
-  docId: string
-  entry?: Entry
-  record: Personal
-  annotation: Annotation
-  learning: LearningController
-  allTags: string[]
-  activeTag: string
-  onToggleTag: (tag: string) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const [note, setNote] = useState(annotation.note)
-  const [tags, setTags] = useState<string[]>(annotation.tags ?? [])
-  const editable = canEdit(learning)
-
-  useEffect(() => {
-    if (!editing) {
-      setNote(annotation.note)
-      setTags(annotation.tags ?? [])
-    }
-  }, [annotation, editing])
-
-  async function save() {
-    if (!editable) return
-    const next: Annotation = {
-      ...annotation,
-      note,
-      updated_at: new Date().toISOString(),
-      ...(tags.length ? { tags } : {}),
-    }
-    if (!tags.length) delete next.tags
-    const ok = await learning.updatePersonal(docId, record, {
-      annotations: record.annotations.map((x) => (x.id === annotation.id ? next : x)),
-    })
-    if (ok) setEditing(false)
-  }
-
-  async function remove() {
-    if (!editable) return
-    if (!window.confirm('取消收藏这段内容及其对应笔记？')) return
-    await learning.updatePersonal(docId, record, {
-      annotations: record.annotations.filter((x) => x.id !== annotation.id),
-    })
-  }
-
-  return (
-    <div className="personal-clip-card">
-      <blockquote className="personal-clip-quote">{annotation.anchor.quote}</blockquote>
-
-      {editing ? (
-        <div className="clip-inline-edit">
-          <textarea
-            aria-label="对应笔记"
-            placeholder="记录对这段内容的理解、重点或疑问…"
-            rows={4}
-            maxLength={4000}
-            value={note}
-            disabled={!editable}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <TagEditor tags={tags} suggestions={allTags} disabled={!editable} onChange={setTags} />
-          <div className="clip-edit-actions">
-            <button type="button" className="primary compact-btn" disabled={!editable} onClick={() => void save()}>
-              保存
-            </button>
-            <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
-              取消
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {annotation.note.trim() ? (
-            <div className="personal-clip-note">
-              <SafeNoteMarkdown text={annotation.note} />
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="quiet clip-add-note-btn"
-              disabled={!editable}
-              onClick={() => {
-                setNote('')
-                setTags(annotation.tags ?? [])
-                setEditing(true)
-              }}
-            >
-              <IconEdit size={13} />
-              <span>添加笔记</span>
-            </button>
-          )}
-
-          <div className="personal-clip-foot">
-            <div className="personal-clip-meta">
-              <span className="muted tabular">{(annotation.updated_at ?? annotation.created_at).slice(0, 10)}</span>
-              {(annotation.tags?.length ?? 0) > 0 && (
-                <div className="personal-tags">
-                  {annotation.tags!.map((t) => (
-                    <button
-                      type="button"
-                      key={t}
-                      className={'tag-filter-btn ' + (activeTag === t ? 'is-active' : '')}
-                      onClick={() => onToggleTag(t)}
-                    >
-                      <IconTag size={11} />
-                      <span>{t}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="personal-clip-actions">
-              {entry && (
-                <Link className="quiet compact-btn link-button" to={docRoute(entry.path) + '#annotation-' + annotation.id}>
-                  <IconLocate size={13} />
-                  <span>定位原文</span>
-                </Link>
-              )}
-              <button
-                type="button"
-                className="quiet compact-btn"
-                disabled={!editable}
-                onClick={() => {
-                  setNote(annotation.note)
-                  setTags(annotation.tags ?? [])
-                  setEditing(true)
-                }}
-              >
-                <IconEdit size={13} />
-                <span>编辑</span>
-              </button>
-              <button type="button" className="quiet danger-quiet compact-btn" disabled={!editable} onClick={() => void remove()}>
-                <IconTrash size={13} />
-                <span>删除</span>
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  )
+  return [a.anchor.quote, a.note].join(' ').toLowerCase().includes(needle)
 }
 
 function LegacyNoteBlock({
@@ -261,57 +101,59 @@ function LegacyNoteBlock({
   if (!record.note.trim()) return null
 
   return (
-    <div className="personal-clip-card legacy-card">
-      <div className="legacy-card-head">
+    <div className="clip-card is-center legacy-card">
+      <div className="clip-card-head">
         <span className="badge badge-neutral">整篇笔记（历史记录）</span>
-      </div>
-      {editing ? (
-        <div className="clip-inline-edit">
-          <textarea value={draft} rows={4} maxLength={32000} disabled={!editable} onChange={(e) => setDraft(e.target.value)} />
-          <div className="clip-edit-actions">
+        {!editing && (
+          <div className="clip-card-tools">
+            <button type="button" className="quiet compact-btn" disabled={!editable} onClick={() => setEditing(true)}>
+              <IconEdit size={13} />
+              <span>编辑</span>
+            </button>
             <button
               type="button"
-              className="primary compact-btn"
+              className="quiet danger-quiet compact-btn"
               disabled={!editable}
-              onClick={() =>
-                void learning.updatePersonal(docId, record, { note: draft }).then((ok) => {
-                  if (ok) setEditing(false)
-                })
-              }
+              onClick={() => {
+                if (window.confirm('删除这条整篇历史笔记？')) void learning.updatePersonal(docId, record, { note: '' })
+              }}
             >
-              保存
-            </button>
-            <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
-              取消
+              <IconTrash size={13} />
+              <span>删除</span>
             </button>
           </div>
-        </div>
-      ) : (
-        <>
-          <div className="personal-clip-note">
-            <SafeNoteMarkdown text={record.note} />
-          </div>
-          <div className="personal-clip-foot">
-            <span className="muted">历史整篇笔记</span>
-            <div className="personal-clip-actions">
-              <button type="button" className="quiet compact-btn" disabled={!editable} onClick={() => setEditing(true)}>
-                <IconEdit size={13} />
-                <span>编辑</span>
+        )}
+      </div>
+      {editing ? (
+        <div className="clip-note-zone is-editing">
+          <textarea value={draft} rows={4} maxLength={32000} disabled={!editable} onChange={(e) => setDraft(e.target.value)} />
+          <div className="clip-edit-actions">
+            <span className="muted popover-hint">支持 Markdown</span>
+            <div className="clip-edit-btns">
+              <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
+                取消
               </button>
               <button
                 type="button"
-                className="quiet danger-quiet compact-btn"
+                className="primary compact-btn"
                 disabled={!editable}
-                onClick={() => {
-                  if (window.confirm('删除这条整篇历史笔记？')) void learning.updatePersonal(docId, record, { note: '' })
-                }}
+                onClick={() =>
+                  void learning.updatePersonal(docId, record, { note: draft }).then((ok) => {
+                    if (ok) setEditing(false)
+                  })
+                }
               >
-                <IconTrash size={13} />
-                <span>删除</span>
+                保存
               </button>
             </div>
           </div>
-        </>
+        </div>
+      ) : (
+        <div className="clip-note-zone">
+          <div className="clip-note-body">
+            <SafeNoteMarkdown text={record.note} />
+          </div>
+        </div>
       )}
     </div>
   )
@@ -322,7 +164,6 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
   const view: View = params.view === 'history' ? 'history' : 'favorites'
   const [query, setQuery] = useState('')
   const [module, setModule] = useState('')
-  const [tag, setTag] = useState('')
   const [onlyNotes, setOnlyNotes] = useState(params.view === 'notes')
 
   useEffect(() => {
@@ -337,22 +178,6 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
       record: personalOf(learning.store, id),
     }))
   }, [entries, learning.store])
-
-  const allTags = useMemo(() => collectAllTags(learning.store), [learning.store])
-  const tagCounts = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const row of rows) {
-      for (const a of row.record.annotations) {
-        for (const t of a.tags ?? []) map.set(t, (map.get(t) ?? 0) + 1)
-      }
-      for (const t of row.record.tags) {
-        if (!row.record.annotations.some((a) => a.tags?.includes(t))) {
-          map.set(t, (map.get(t) ?? 0) + 1)
-        }
-      }
-    }
-    return map
-  }, [rows])
 
   const moduleOptions = useMemo<SelectOption[]>(
     () => [{ value: '', label: '全部模块' }, ...Array.from(new Set(entries.map((e) => e.module))).map((m) => ({ value: m, label: m }))],
@@ -400,19 +225,17 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
       const { id, entry, record } = row
       if (!hasCollection(record)) continue
       if (module && entry?.module !== module) continue
-      const docHasTag = !!tag && record.tags.includes(tag)
-      const docMatched = !!needle && [id, entry?.title, entry?.module, ...record.tags].join(' ').toLowerCase().includes(needle)
+      const docMatched = !!needle && [id, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)
 
-      const clips = record.annotations.filter((a) => matchesClip(a, docMatched, needle, onlyNotes, tag, docHasTag))
+      const clips = record.annotations.filter((a) => matchesClip(a, docMatched, needle, onlyNotes))
       const legacyNoteMatches =
-        !!record.note.trim() && (!tag || docHasTag) && (!needle || docMatched || record.note.toLowerCase().includes(needle))
+        !!record.note.trim() && (!needle || docMatched || record.note.toLowerCase().includes(needle))
 
       const docOnlyMatches =
         !onlyNotes &&
         record.favorite &&
         record.annotations.length === 0 &&
         !record.note.trim() &&
-        (!tag || docHasTag) &&
         (!needle || docMatched)
 
       if (clips.length > 0 || legacyNoteMatches || docOnlyMatches) {
@@ -422,15 +245,14 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
 
     result.sort((a, b) => latestClipTime(b.row.record).localeCompare(latestClipTime(a.row.record)))
     return result
-  }, [rows, module, query, tag, onlyNotes])
+  }, [rows, module, query, onlyNotes])
 
-  const hasFilters = !!(query.trim() || module || tag || onlyNotes)
+  const hasFilters = !!(query.trim() || module || onlyNotes)
   const title = view === 'history' ? '阅读历史' : '我的收藏'
 
   function clearFilters() {
     setQuery('')
     setModule('')
-    setTag('')
     setOnlyNotes(false)
   }
 
@@ -496,7 +318,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 <input
                   aria-label="搜索收藏和笔记"
                   type="search"
-                  placeholder="搜索标题、摘录、笔记或标签…"
+                  placeholder="搜索标题、摘录或笔记…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -515,32 +337,6 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                   清空筛选
                 </button>
               )}
-            </div>
-          )}
-
-          {allTags.length > 0 && (
-            <div className="tag-filter-row" aria-label="按标签筛选">
-              <button
-                type="button"
-                className={'tag-filter-btn ' + (!tag ? 'is-active' : '')}
-                aria-pressed={!tag}
-                onClick={() => setTag('')}
-              >
-                全部标签
-              </button>
-              {allTags.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className={'tag-filter-btn ' + (tag === t ? 'is-active' : '')}
-                  aria-pressed={tag === t}
-                  onClick={() => setTag(tag === t ? '' : t)}
-                >
-                  <IconTag size={11} />
-                  <span>{t}</span>
-                  <small>{tagCounts.get(t) ?? 0}</small>
-                </button>
-              ))}
             </div>
           )}
 
@@ -580,23 +376,18 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                     </div>
                     <div className="personal-doc-title-row">
                       <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : '原教程已不在索引中'}</h3>
-                      {record.favorite && <FavoriteButton id={id} learning={learning} compact />}
-                    </div>
-                    {record.tags.length > 0 && (
-                      <div className="personal-tags doc-legacy-tags">
-                        {record.tags.map((t) => (
-                          <button
-                            type="button"
-                            key={t}
-                            className={'tag-filter-btn ' + (tag === t ? 'is-active' : '')}
-                            onClick={() => setTag(tag === t ? '' : t)}
-                          >
-                            <IconTag size={11} />
-                            <span>{t}</span>
-                          </button>
-                        ))}
+                      <div className="personal-doc-head-actions">
+                        {clips.length > 0 && (
+                          <span className="personal-doc-count">
+                            {clips.length} 处原文
+                            {clips.filter((c) => !!c.note.trim()).length > 0
+                              ? ` · ${clips.filter((c) => !!c.note.trim()).length} 条笔记`
+                              : ''}
+                          </span>
+                        )}
+                        {record.favorite && <FavoriteButton id={id} learning={learning} compact />}
                       </div>
-                    )}
+                    </div>
                   </div>
 
                   {showLegacyNote && <LegacyNoteBlock docId={id} record={record} learning={learning} />}
@@ -604,16 +395,22 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                   {clips.length > 0 && (
                     <div className="personal-clip-list">
                       {clips.map((a) => (
-                        <CenterClipCard
+                        <ClipItemCard
                           key={a.id}
-                          docId={id}
-                          entry={entry}
-                          record={record}
                           annotation={a}
-                          learning={learning}
-                          allTags={allTags}
-                          activeTag={tag}
-                          onToggleTag={(t) => setTag(tag === t ? '' : t)}
+                          variant="center"
+                          disabled={!canEdit(learning)}
+                          locateTo={entry ? docRoute(entry.path) + '#annotation-' + a.id : undefined}
+                          onSave={(next) =>
+                            learning.updatePersonal(id, record, {
+                              annotations: record.annotations.map((x) => (x.id === a.id ? next : x)),
+                            })
+                          }
+                          onRemove={() =>
+                            learning.updatePersonal(id, record, {
+                              annotations: record.annotations.filter((x) => x.id !== a.id),
+                            })
+                          }
                         />
                       ))}
                     </div>

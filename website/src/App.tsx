@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import Reader from './components/Reader.tsx'
+import Reader, { LearningProgressControls } from './components/Reader.tsx'
 import PersonalCenter from './components/PersonalCenter.tsx'
 import Stats, { groups } from './components/Stats.tsx'
 import {
@@ -26,7 +26,7 @@ import { useLearning, type LearningController } from './lib/useLearning.ts'
 import { personalOf, progressOf } from './lib/progress.ts'
 import Select, { type SelectOption } from './components/Select.tsx'
 import Settings from './components/Settings.tsx'
-import { MASTERY, type Progress } from './lib/metadata.ts'
+import { MASTERY, today, type Progress } from './lib/metadata.ts'
 import { docRoute, GITHUB } from './lib/paths.ts'
 import type { Catalog, Entry } from './types.ts'
 
@@ -301,7 +301,7 @@ export default function App() {
               </div>
             ) : (
               <Routes>
-                <Route path="/" element={<Home entries={entries} known={known} learning={learning} />} />
+                <Route path="/" element={<Home entries={entries} learning={learning} />} />
                 <Route path="/personal/:view" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route path="/personal" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route
@@ -310,7 +310,7 @@ export default function App() {
                 />
                 <Route
                   path="/learning"
-                  element={<Home entries={entries} known={known} learning={learning} initialView="table" />}
+                  element={<Home entries={entries} learning={learning} initialView="table" />}
                 />
                 <Route path="/search" element={<SearchPage entries={entries} />} />
                 <Route path="/settings" element={<Settings learning={learning} />} />
@@ -379,12 +379,10 @@ function DocPage({
 
 function Home({
   entries,
-  known,
   learning,
   initialView = 'modules',
 }: {
   entries: Entry[]
-  known: ReadonlySet<string>
   learning: LearningController
   initialView?: 'modules' | 'table'
 }) {
@@ -494,7 +492,7 @@ function Home({
           })}
         </div>
       ) : (
-        <LearningTable entries={entries} known={known} learning={learning} />
+        <LearningTable entries={entries} learning={learning} />
       )}
     </div>
   )
@@ -502,11 +500,9 @@ function Home({
 
 function LearningTable({
   entries,
-  known,
   learning,
 }: {
   entries: Entry[]
-  known: ReadonlySet<string>
   learning: LearningController
 }) {
   const [module, setModule] = useState('')
@@ -526,7 +522,6 @@ function LearningTable({
       (!priority || e.priority === priority) &&
       (e.id + ' ' + e.title).toLowerCase().includes(filter.trim().toLowerCase()),
   )
-  const current = entries.find((e) => e.path === selected)
 
   const moduleOptions = useMemo<SelectOption[]>(
     () => [{ value: '', label: '全部模块' }, ...groups(entries).map((g) => ({ value: g.module, label: g.module }))],
@@ -592,20 +587,6 @@ function LearningTable({
           <Select ariaLabel="学习优先级" value={priority} options={priorityOptions} onChange={setPriority} />
         </div>
 
-        {current && (
-          <div className="inline-editor">
-            <div className="section-heading">
-              <h3>
-                编辑学习记录：{current.id} {current.title}
-              </h3>
-              <button type="button" className="quiet" onClick={() => setSelected('')}>
-                关闭
-              </button>
-            </div>
-            <Reader key={current.path} entry={current} known={known} learning={learning} compact />
-          </div>
-        )}
-
         <div className="table-scroll">
           <table className="data-table">
             <thead>
@@ -619,46 +600,108 @@ function LearningTable({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((e) => (
-                <tr key={e.path} className={selected === e.path ? 'is-selected' : ''}>
-                  <td>
-                    <span className="table-doc-meta">
-                      <span className="doc-id">{e.id}</span>
-                      <span className="table-module">{splitModuleLabel(e.module).label}</span>
-                    </span>
-                    <Link className="table-doc-title" to={docRoute(e.path)}>
-                      {e.title}
-                    </Link>
-                  </td>
-                  <td>
-                    <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
-                  </td>
-                  <td className="tabular">{e.progress.read_date ?? '—'}</td>
-                  <td>
-                    <span className={'status-pill ' + (e.progress.is_read ? 'done' : 'unread')}>
-                      <span className="status-pill-dot" />
-                      {e.progress.is_read ? '已读' : '未读'}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={masteryBadgeClass(e.progress.mastery)}>{e.progress.mastery ?? '尚未评估'}</span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="quiet table-action"
-                      onClick={() => {
-                        setSelected(e.path)
-                        requestAnimationFrame(() =>
-                          document.querySelector('.inline-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-                        )
-                      }}
-                    >
-                      编辑
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((e) => {
+                const isOpen = selected === e.path
+                const draft = learning.pending?.id === e.id ? learning.pending.value : e.progress
+                const rowDisabled = learning.busy || (!learning.connection && !!learning.localError)
+                return (
+                  <Fragment key={e.path}>
+                    <tr className={isOpen ? 'is-selected' : ''}>
+                      <td>
+                        <span className="table-doc-meta">
+                          <span className="doc-id">{e.id}</span>
+                          <span className="table-module">{splitModuleLabel(e.module).label}</span>
+                        </span>
+                        <Link className="table-doc-title" to={docRoute(e.path)}>
+                          {e.title}
+                        </Link>
+                      </td>
+                      <td>
+                        <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
+                      </td>
+                      <td className="tabular" title="打开文档后自动更新为当前日期，不可手动修改">
+                        {draft.read_date ?? '—'}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={'status-pill status-pill-btn ' + (draft.is_read ? 'done' : 'unread')}
+                          disabled={rowDisabled}
+                          title={draft.is_read ? '点击标记为未读' : '点击标记为已读'}
+                          onClick={() =>
+                            learning.update(e.id, e.progress, {
+                              ...e.progress,
+                              is_read: !draft.is_read,
+                              ...(!draft.is_read && !draft.read_date ? { read_date: today() } : {}),
+                            })
+                          }
+                        >
+                          <span className="status-pill-dot" />
+                          <span>{draft.is_read ? '已读' : '未读'}</span>
+                        </button>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="table-cell-btn"
+                          title="点击评估掌握程度"
+                          onClick={() => setSelected(isOpen ? '' : e.path)}
+                        >
+                          <span className={masteryBadgeClass(draft.mastery)}>{draft.mastery ?? '尚未评估'}</span>
+                        </button>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={'quiet table-action ' + (isOpen ? 'is-active' : '')}
+                          aria-expanded={isOpen}
+                          onClick={() => setSelected(isOpen ? '' : e.path)}
+                        >
+                          {isOpen ? '收起' : '编辑'}
+                        </button>
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="table-edit-row">
+                        <td colSpan={6}>
+                          <div className="row-inline-editor">
+                            <div className="row-inline-editor-head">
+                              <span className="row-inline-title">
+                                <span className="doc-id">{e.id}</span>
+                                <strong>{e.title}</strong>
+                              </span>
+                              <div className="row-inline-head-actions">
+                                {learning.busy && (
+                                  <span className="learning-saving-pill" role="status">
+                                    保存中…
+                                  </span>
+                                )}
+                                <Link className="quiet compact-btn link-button" to={docRoute(e.path)}>
+                                  打开教程
+                                </Link>
+                                <button type="button" className="quiet compact-btn" onClick={() => setSelected('')}>
+                                  收起
+                                </button>
+                              </div>
+                            </div>
+                            {learning.error && (
+                              <p className="notice error" role="alert">
+                                操作未确认：{learning.error}
+                              </p>
+                            )}
+                            {!learning.connection && learning.localError && (
+                              <p className="notice error" role="alert">
+                                {learning.localError}
+                              </p>
+                            )}
+                            <LearningProgressControls entryId={e.id} progress={e.progress} learning={learning} inline />
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
             </tbody>
           </table>
         </div>

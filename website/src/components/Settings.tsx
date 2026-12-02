@@ -309,16 +309,16 @@ export default function Settings({ learning }: { learning: LearningController })
                 </button>
               )}
             </div>
-            <p className="muted settings-note-plain">JSON 包含学习进度、收藏、标注、笔记、标签、阅读历史及复习计划，不含令牌。支持旧版备份；导入不删除未出现的记录，冲突策略分别应用于进度和个人知识记录。</p>
+            <p className="muted settings-note-plain">JSON 包含学习进度、收藏、标注、笔记、阅读历史及复习计划，不含令牌。支持旧版备份；导入不删除未出现的记录，冲突策略分别应用于进度和个人知识记录。</p>
           </div>
         </div>
 
         <div className="panel">
           <h2>记录说明</h2>
           <ul className="compact-list muted">
-            <li>勾选「已读」且日期为空时自动填入当天日期；掌握程度可独立设置，改动即自动保存。</li>
-            <li>多设备切换后，先点击「刷新同步」拉取最新进度和个人知识记录。V3 首次保存个人数据将自动升级 JSON 格式；旧版网站无法读取 V3 格式，请使用最新版。</li>
-            <li>笔记停顿后自动保存，高亮与批注通过原文与上下文定位，阅读历史及复习计划也可在个人知识中心查看。</li>
+            <li>打开文档后阅读日期自动更新为当前日期（不可手动修改）；标记「已读」若尚无日期也会自动填入当天，掌握程度可独立设置，改动即自动保存。</li>
+            <li>多设备切换后，先点击「刷新同步」获取最新记录。首次保存个人知识记录时，JSON 格式会升级至 schema_version 2。读取开发版记录时会略过标签字段。</li>
+            <li>编辑笔记后点击「保存笔记」。高亮与批注通过原文及上下文定位，最近阅读记录可在「阅读历史」查看。</li>
           </ul>
         </div>
       </section>

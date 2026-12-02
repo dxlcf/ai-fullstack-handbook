@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyPersonal, makeAnchor, resolveAnchor, nextReview, recordTags } from '../src/lib/personal.ts'
+import { emptyPersonal, makeAnchor, resolveAnchor, nextReview } from '../src/lib/personal.ts'
+import { computePopoverPosition } from '../src/lib/annotation-dom.ts'
 import { emptyStore, parseStore, serializeStore, personalOf, progressOf, updateRecord, updatePersonalRecord, mergeStores, assertImportBaseline } from '../src/lib/progress.ts'
 import { DEFAULT_PROGRESS } from '../src/lib/metadata.ts'
 import { connectRepository, savePersonalRecord, saveRecord } from '../src/lib/github.ts'
@@ -9,17 +10,17 @@ test('V1 记录原样读取，首次个人修改升级 V2，学习进度和个�
   const original = {schema_version:1,documents:{'RAG-07':{read_date:'2026-12-02',is_read:true,mastery:'熟悉'}}}
   const v1 = parseStore(JSON.stringify(original))
   assert.deepEqual(v1, original)
-  const v2 = updatePersonalRecord(v1,'RAG-07',emptyPersonal(),{note:'RRF',tags:['面试']})
+  const v2 = updatePersonalRecord(v1,'RAG-07',emptyPersonal(),{note:'RRF',favorite:true,favorite_at:'2026-12-02T00:00:00.000Z'})
   assert.equal(v2.schema_version,2)
   assert.deepEqual(parseStore(serializeStore(v2)),v2)
   assert.deepEqual(progressOf(v2,'RAG-07'),original.documents['RAG-07'])
   const updated = updateRecord(v2,'RAG-07',progressOf(v2,'RAG-07'),DEFAULT_PROGRESS)
   assert.equal(personalOf(updated,'RAG-07').note,'RRF')
-  assert.equal(personalOf(updated,'RAG-07').tags[0],'面试')
+  assert.equal(personalOf(updated,'RAG-07').favorite,true)
 })
 test('不同个人字段独立合并，同字段并发拒绝；其他教程和 V1 导入不丢失个人记录', () => {
   const a = updatePersonalRecord(emptyStore(),'RAG-07',emptyPersonal(),{note:'a'})
-  const b = updatePersonalRecord(a,'RAG-07',emptyPersonal(),{tags:['RAG']})
+  const b = updatePersonalRecord(a,'RAG-07',emptyPersonal(),{favorite:true,favorite_at:'2026-12-02T00:00:00.000Z'})
   assert.equal(personalOf(b,'RAG-07').note,'a')
   assert.throws(()=>updatePersonalRecord(b,'RAG-07',emptyPersonal(),{note:'b'}),/其他设备/)
   const c = updatePersonalRecord(emptyStore(),'RAG-07',emptyPersonal(),{note:'other'})
@@ -30,11 +31,10 @@ test('不同个人字段独立合并，同字段并发拒绝；其他教程和 V
   assert.throws(()=>assertImportBaseline(b,emptyStore(),c,'overwrite'),/其他设备/)
   assert.equal(personalOf(mergeStores(b,emptyStore(),'overwrite').store,'RAG-07').note,'a')
 })
-test('校验个人数据，禁止非法 ID、过长笔记、重复标签和坏锚点', () => {
+test('校验个人数据，禁止非法 ID、过长笔记和坏锚点，并清理历史笔记标签', () => {
   const a = emptyPersonal()
   assert.throws(()=>updatePersonalRecord(emptyStore(),'__proto__',a,{note:'x'}))
   assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{note:'x'.repeat(32001)}))
-  assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{tags:['a','a']}))
   assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{favorite:true}))
   assert.throws(()=>parseStore(JSON.stringify({schema_version:2,documents:{},personal:{'RAG-07':{...a,annotations:[{id:'bad',anchor:{quote:'',prefix:'',suffix:'',start:0}}]}}})))
   const validClip = {
@@ -42,14 +42,83 @@ test('校验个人数据，禁止非法 ID、过长笔记、重复标签和坏�
     anchor: makeAnchor('a'.repeat(50)+'核心内容'+'b'.repeat(50), 50, 54),
     color: 'yellow',
     note: '笔记内容',
-    tags: ['面试', '重点'],
     created_at: '2026-12-02T00:00:00.000Z',
     updated_at: '2026-12-02T01:00:00.000Z',
   }
   const withClip = updatePersonalRecord(emptyStore(), 'RAG-07', a, { annotations: [validClip] })
   assert.deepEqual(parseStore(serializeStore(withClip)), withClip)
-  assert.deepEqual(recordTags(personalOf(withClip, 'RAG-07')), ['面试', '重点'])
-  assert.throws(()=>updatePersonalRecord(emptyStore(),'RAG-07',a,{annotations:[{...validClip,tags:['dup','dup']}]}))
+
+  // 旧版 JSON 若包含文档级或片段级 tags，解析时兼容读取并彻底清除所有笔记标签
+  const legacyJson = JSON.stringify({
+    schema_version: 2,
+    documents: {},
+    personal: {
+      'RAG-07': {
+        ...a,
+        note: '整篇旧笔记',
+        tags: ['面试', 'RAG'],
+        annotations: [{ ...validClip, tags: ['重点', '高频'] }],
+      },
+    },
+  })
+  const parsedLegacy = parseStore(legacyJson)
+  const rec = personalOf(parsedLegacy, 'RAG-07')
+  assert.equal(Object.hasOwn(rec, 'tags'), false)
+  assert.equal(Object.hasOwn(rec.annotations[0], 'tags'), false)
+  assert.equal(rec.note, '整篇旧笔记')
+  assert.equal(rec.annotations[0].note, '笔记内容')
+})
+test('选中浮层定位贴近选区、贴边自动翻转与边界钳制', () => {
+  const vp = { width: 1280, height: 800, topSafe: 68 }
+  const bar = { width: 180, height: 38 }
+  const single = {
+    bounding: { left: 420, top: 300, right: 620, bottom: 324, width: 200, height: 24 },
+    first: { left: 420, top: 300, right: 620, bottom: 324, width: 200, height: 24 },
+    last: { left: 420, top: 300, right: 620, bottom: 324, width: 200, height: 24 },
+  }
+  const above = computePopoverPosition(single, bar, vp, { mode: 'bar', focusEdge: 'end' })
+  assert.equal(above.visible, true)
+  assert.equal(above.placement, 'top')
+  assert.equal(above.top, 300 - 38 - 10)
+  assert.equal(above.left, 430)
+
+  const nearTop = {
+    bounding: { left: 20, top: 75, right: 180, bottom: 99, width: 160, height: 24 },
+    first: { left: 20, top: 75, right: 180, bottom: 99, width: 160, height: 24 },
+    last: { left: 20, top: 75, right: 180, bottom: 99, width: 160, height: 24 },
+  }
+  const flipped = computePopoverPosition(nearTop, bar, vp, { mode: 'bar', focusEdge: 'end' })
+  assert.equal(flipped.placement, 'bottom')
+  assert.equal(flipped.top, 99 + 10)
+  assert.equal(flipped.left, 12)
+
+  const multi = {
+    bounding: { left: 300, top: 260, right: 900, bottom: 360, width: 600, height: 100 },
+    first: { left: 520, top: 260, right: 900, bottom: 284, width: 380, height: 24 },
+    last: { left: 300, top: 336, right: 560, bottom: 360, width: 260, height: 24 },
+  }
+  const multiDown = computePopoverPosition(multi, bar, vp, { mode: 'bar', focusEdge: 'end' })
+  assert.equal(multiDown.placement, 'bottom')
+  assert.equal(multiDown.top, 360 + 10)
+  assert.equal(multiDown.left, Math.round(430 - 90))
+
+  const multiUp = computePopoverPosition(multi, bar, vp, { mode: 'bar', focusEdge: 'start' })
+  assert.equal(multiUp.placement, 'top')
+  assert.equal(multiUp.top, 260 - 38 - 10)
+
+  const offscreen = {
+    bounding: { left: 300, top: -200, right: 700, bottom: -150, width: 400, height: 50 },
+    first: { left: 300, top: -200, right: 700, bottom: -176, width: 400, height: 24 },
+    last: { left: 300, top: -174, right: 700, bottom: -150, width: 400, height: 24 },
+  }
+  assert.equal(computePopoverPosition(offscreen, bar, vp, { mode: 'bar', keepVisibleWhenOffscreen: false }).visible, false)
+  const composer = { width: 430, height: 240 }
+  const kept = computePopoverPosition(offscreen, composer, vp, { mode: 'composer', keepVisibleWhenOffscreen: true })
+  assert.equal(kept.visible, true)
+  assert.equal(kept.placement, 'center')
+  const compNear = computePopoverPosition(multi, composer, vp, { mode: 'composer', keepVisibleWhenOffscreen: true })
+  assert.equal(compNear.placement, 'bottom')
+  assert.equal(compNear.top, 360 + 10)
 })
 test('文本锚点可随位置移动恢复；原文改变或上下文重复则不错误附着', () => {
   const text = 'a'.repeat(60)+'重要内容'+'b'.repeat(60)

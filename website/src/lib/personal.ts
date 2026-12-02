@@ -8,7 +8,6 @@ export type Annotation = {
   anchor: Anchor
   color: Color
   note: string
-  tags?: string[]
   created_at: string
   updated_at?: string
 }
@@ -16,7 +15,6 @@ export type Personal = {
   favorite: boolean
   favorite_at: string | null
   note: string
-  tags: string[]
   annotations: Annotation[]
   last_read: string | null
   resume: { heading: string; percent: number } | null
@@ -24,7 +22,7 @@ export type Personal = {
   review_stage: number
 }
 export const emptyPersonal = (): Personal => ({
-  favorite: false, favorite_at: null, note: '', tags: [], annotations: [],
+  favorite: false, favorite_at: null, note: '', annotations: [],
   last_read: null, resume: null, review_due: null, review_stage: 0,
 })
 export function object(value: unknown): value is Record<string, unknown> {
@@ -49,11 +47,11 @@ export function validateAnchor(value: unknown): Anchor {
 export function validatePersonal(value: unknown): Personal {
   if (!object(value) || typeof value.favorite !== 'boolean' || !timestamp(value.favorite_at) ||
       (!value.favorite && value.favorite_at !== null) || (value.favorite && value.favorite_at === null) ||
-      !str(value.note, 32000) || !Array.isArray(value.tags) || value.tags.length > 30 ||
-      !value.tags.every(t => str(t, 40, true) && t.trim() === t) || new Set(value.tags).size !== value.tags.length ||
+      !str(value.note, 32000) ||
+      (value.tags !== undefined && (!Array.isArray(value.tags) || !value.tags.every(t => typeof t === 'string'))) ||
       !Array.isArray(value.annotations) || value.annotations.length > 300 || !timestamp(value.last_read) ||
       (value.review_due !== null && !validDate(value.review_due)) || !integer(value.review_stage, 0, 5)) {
-    throw new Error('个人知识记录无效（收藏、笔记、标签、标注或复习字段）')
+    throw new Error('个人知识记录无效（收藏、笔记、标注或复习字段）')
   }
   let resume: Personal['resume'] = null
   if (value.resume !== null) {
@@ -66,11 +64,8 @@ export function validatePersonal(value: unknown): Personal {
         !COLORS.includes(a.color as Color) || !str(a.note, 4000) || !timestamp(a.created_at) || a.created_at === null) {
       throw new Error('个人标注记录无效')
     }
-    if (a.tags !== undefined) {
-      if (!Array.isArray(a.tags) || a.tags.length > 20 ||
-          !a.tags.every(t => str(t, 40, true) && t.trim() === t) || new Set(a.tags).size !== a.tags.length) {
-        throw new Error('个人标注标签无效')
-      }
+    if (a.tags !== undefined && (!Array.isArray(a.tags) || !a.tags.every(t => typeof t === 'string'))) {
+      throw new Error('个人标注记录无效')
     }
     if (a.updated_at !== undefined && (!timestamp(a.updated_at) || a.updated_at === null)) {
       throw new Error('个人标注更新时间无效')
@@ -83,12 +78,11 @@ export function validatePersonal(value: unknown): Personal {
       note: a.note,
       created_at: a.created_at,
     }
-    if (a.tags && a.tags.length > 0) item.tags = [...a.tags] as string[]
     if (typeof a.updated_at === 'string') item.updated_at = a.updated_at
     return item
   })
   return {
-    favorite: value.favorite, favorite_at: value.favorite_at, note: value.note, tags: [...value.tags] as string[],
+    favorite: value.favorite, favorite_at: value.favorite_at, note: value.note,
     annotations, last_read: value.last_read, resume, review_due: value.review_due as string | null, review_stage: value.review_stage,
   }
 }
@@ -120,13 +114,4 @@ export function nextReview(current: Personal, understood: boolean, now = new Dat
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
   const date = [String(d.getFullYear()).padStart(4,'0'), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
   return { review_due: date, review_stage: stage }
-}
-
-/** Collect all unique personal tags on a record (excerpt tags + legacy doc tags). */
-export function recordTags(record: Personal): string[] {
-  const set = new Set<string>(record.tags)
-  for (const a of record.annotations) {
-    for (const t of a.tags ?? []) set.add(t)
-  }
-  return Array.from(set)
 }

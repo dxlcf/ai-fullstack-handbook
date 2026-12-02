@@ -1,26 +1,29 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Link } from 'react-router-dom'
 import type { LearningController } from '../lib/useLearning.ts'
-import type { ProgressStore } from '../lib/progress.ts'
 import { personalOf } from '../lib/progress.ts'
-import { recordTags, type Anchor, type Annotation, type Color, type Personal } from '../lib/personal.ts'
-import { clearHighlights, drawHighlights, hitTestHighlight, scrollToRange, selectionAnchor, supportsHighlights } from '../lib/annotation-dom.ts'
-import { IconBookmark, IconCheck, IconClose, IconEdit, IconLocate, IconStar, IconTag, IconTrash } from './Icons.tsx'
+import type { Anchor, Annotation, Color, Personal } from '../lib/personal.ts'
+import {
+  clearHighlights,
+  computePopoverPosition,
+  drawHighlights,
+  hitTestHighlight,
+  rangeGeometry,
+  resolveAnchorRange,
+  scrollToRange,
+  selectionAnchor,
+  selectionFocusEdge,
+  supportsHighlights,
+  type PopoverPosition,
+} from '../lib/annotation-dom.ts'
+import { IconBookmark, IconCheck, IconClose, IconEdit, IconLocate, IconStar, IconTrash } from './Icons.tsx'
 
 export const COLOR_LABELS: Record<Color, string> = { yellow: '高亮', green: '绿色', blue: '蓝色', pink: '粉色', underline: '划线' }
 export const canEdit = (learning: LearningController) => !learning.busy && (!!learning.connection || !learning.localError)
 export const scopeOf = (learning: LearningController) => learning.connection
   ? learning.connection.login + '/' + learning.connection.repo + ':' + learning.connection.repoId : 'local'
-
-export function collectAllTags(store: ProgressStore): string[] {
-  const set = new Set<string>()
-  for (const record of Object.values(store.personal ?? {})) {
-    for (const tag of recordTags(record)) set.add(tag)
-  }
-  return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-CN'))
-}
 
 export function SafeNoteMarkdown({ text, emptyText }: { text: string; emptyText?: string }) {
   if (!text.trim() && emptyText) return <p className="muted">{emptyText}</p>
@@ -36,91 +39,6 @@ export function SafeNoteMarkdown({ text, emptyText }: { text: string; emptyText?
       >
         {text}
       </Markdown>
-    </div>
-  )
-}
-
-export function TagEditor({
-  tags,
-  suggestions = [],
-  disabled = false,
-  onChange,
-}: {
-  tags: string[]
-  suggestions?: string[]
-  disabled?: boolean
-  onChange: (next: string[]) => void
-}) {
-  const [input, setInput] = useState('')
-  const available = suggestions.filter((s) => !tags.includes(s)).slice(0, 8)
-  const trimmed = input.trim()
-  const canAdd = !disabled && !!trimmed && !tags.includes(trimmed) && tags.length < 20
-
-  function add(value: string) {
-    const clean = value.trim()
-    if (!clean || tags.includes(clean) || tags.length >= 20 || clean.length > 40) return
-    onChange([...tags, clean])
-    setInput('')
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      if (canAdd) add(input)
-    }
-  }
-
-  return (
-    <div className="tag-editor">
-      <div className="personal-tags">
-        {tags.map((t) => (
-          <span className="personal-tag" key={t}>
-            <IconTag size={11} />
-            <span>{t}</span>
-            <button
-              type="button"
-              disabled={disabled}
-              aria-label={'移除标签 ' + t}
-              onClick={() => onChange(tags.filter((x) => x !== t))}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-      </div>
-      <div className="tag-input-row">
-        <div className="tag-input-wrap">
-          <IconTag size={13} />
-          <input
-            aria-label="添加标签"
-            maxLength={40}
-            disabled={disabled || tags.length >= 20}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="输入标签后回车（如：面试重点）"
-          />
-        </div>
-        <button type="button" className="quiet compact-btn" disabled={!canAdd} onClick={() => add(input)}>
-          添加
-        </button>
-      </div>
-      {available.length > 0 && (
-        <div className="tag-suggestions" aria-label="常用标签">
-          <span className="tag-suggest-label">已有标签：</span>
-          {available.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="tag-suggest-chip"
-              disabled={disabled || tags.length >= 20}
-              onClick={() => add(s)}
-            >
-              + {s}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
@@ -154,50 +72,119 @@ export function FavoriteButton({
   )
 }
 
-export function useAnnotationLayer(article: RefObject<HTMLElement | null>, source: string, annotations: Annotation[]) {
-  const [selected, setSelected] = useState<Anchor | null>(null)
+type SelectionState = {
+  anchor: Anchor
+  range: Range
+  focusEdge: 'start' | 'end'
+}
+
+export function useAnnotationLayer(
+  article: RefObject<HTMLElement | null>,
+  source: string,
+  annotations: Annotation[],
+  draftAnchor: Anchor | null = null,
+) {
+  const [selectionState, setSelectionState] = useState<SelectionState | null>(null)
   const [missing, setMissing] = useState<string[]>([])
   const ranges = useRef(new Map<string, Range>())
+  const draftRangeRef = useRef<Range | null>(null)
   const suppress = useRef(false)
+  const dragging = useRef(false)
   const latestAnnotations = useRef(annotations)
   latestAnnotations.current = annotations
   const visualKey = useMemo(
     () => JSON.stringify(annotations.map((a) => [a.id, a.color, a.anchor])),
     [annotations],
   )
+  const draftKey = useMemo(() => (draftAnchor ? JSON.stringify(draftAnchor) : ''), [draftAnchor])
 
   useEffect(() => {
     if (!article.current) return
-    const result = drawHighlights(article.current, latestAnnotations.current)
+    const result = drawHighlights(article.current, latestAnnotations.current, draftAnchor)
     ranges.current = result.ranges
     setMissing(result.missing)
+    draftRangeRef.current = draftAnchor ? resolveAnchorRange(article.current, draftAnchor) : null
     return () => {
       clearHighlights()
       ranges.current.clear()
+      draftRangeRef.current = null
     }
-  }, [article, source, visualKey])
+  }, [article, source, visualKey, draftKey])
 
   useEffect(() => {
-    const onSelection = () => {
+    let debounceTimer = 0
+    let rafId = 0
+
+    const syncSelection = () => {
       if (suppress.current || !article.current) return
       const selection = window.getSelection()
+      if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+        setSelectionState(null)
+        return
+      }
       const anchor = selectionAnchor(article.current, selection)
-      if (anchor) setSelected(anchor)
-      else if (selection && !selection.isCollapsed) setSelected(null)
+      if (anchor) {
+        const range = selection.getRangeAt(0).cloneRange()
+        const focusEdge = selectionFocusEdge(selection, range)
+        setSelectionState({ anchor, range, focusEdge })
+      } else {
+        setSelectionState(null)
+      }
     }
-    document.addEventListener('selectionchange', onSelection)
-    return () => document.removeEventListener('selectionchange', onSelection)
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!article.current || !article.current.contains(e.target as Node | null)) return
+      if (e.pointerType === 'mouse' && e.button === 0) {
+        dragging.current = true
+        window.clearTimeout(debounceTimer)
+        setSelectionState(null)
+      }
+    }
+
+    const endDrag = () => {
+      if (!dragging.current) return
+      dragging.current = false
+      window.cancelAnimationFrame(rafId)
+      rafId = window.requestAnimationFrame(syncSelection)
+    }
+
+    const onSelectionChange = () => {
+      if (suppress.current || !article.current || dragging.current) return
+      const selection = window.getSelection()
+      if (!selection || selection.isCollapsed) {
+        window.clearTimeout(debounceTimer)
+        setSelectionState(null)
+        return
+      }
+      window.clearTimeout(debounceTimer)
+      debounceTimer = window.setTimeout(syncSelection, 80)
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointerup', endDrag)
+    window.addEventListener('pointercancel', endDrag)
+    window.addEventListener('blur', endDrag)
+    document.addEventListener('selectionchange', onSelectionChange)
+    return () => {
+      window.clearTimeout(debounceTimer)
+      window.cancelAnimationFrame(rafId)
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointerup', endDrag)
+      window.removeEventListener('pointercancel', endDrag)
+      window.removeEventListener('blur', endDrag)
+      document.removeEventListener('selectionchange', onSelectionChange)
+    }
   }, [article])
 
   function dismiss() {
-    setSelected(null)
+    setSelectionState(null)
     window.getSelection()?.removeAllRanges()
   }
 
   function locate(id: string) {
     const range = ranges.current.get(id)
     if (!range) return false
-    setSelected(null)
+    setSelectionState(null)
     suppress.current = true
     scrollToRange(range, !supportsHighlights())
     window.setTimeout(() => {
@@ -210,7 +197,30 @@ export function useAnnotationLayer(article: RefObject<HTMLElement | null>, sourc
     return hitTestHighlight(ranges.current, clientX, clientY)
   }
 
-  return { selected, missing, dismiss, locate, hitTest }
+  function getRange(id: string): Range | null {
+    return ranges.current.get(id) ?? null
+  }
+
+  function resolveRange(anchor: Anchor): Range | null {
+    return article.current ? resolveAnchorRange(article.current, anchor) : null
+  }
+
+  function getDraftRange(): Range | null {
+    return draftRangeRef.current
+  }
+
+  return {
+    selected: selectionState?.anchor ?? null,
+    selectedRange: selectionState?.range ?? null,
+    selectedFocusEdge: selectionState?.focusEdge ?? ('end' as const),
+    missing,
+    dismiss,
+    locate,
+    hitTest,
+    getRange,
+    resolveRange,
+    getDraftRange,
+  }
 }
 export type AnnotationLayer = ReturnType<typeof useAnnotationLayer>
 
@@ -220,12 +230,13 @@ export type PopoverMode =
   | { kind: 'view'; annotationId: string }
   | { kind: 'edit'; annotationId: string }
 
+const INITIAL_POSITION: PopoverPosition = { visible: false, left: 0, top: 0, placement: 'center', arrowX: null }
+
 export function SelectionPopover({
   layer,
   record,
   mode,
   setMode,
-  allTags,
   disabled,
   onSaveNew,
   onUpdate,
@@ -236,9 +247,8 @@ export function SelectionPopover({
   record: Personal
   mode: PopoverMode
   setMode: (mode: PopoverMode) => void
-  allTags: string[]
   disabled: boolean
-  onSaveNew: (anchor: Anchor, note: string, tags: string[]) => Promise<Annotation | null>
+  onSaveNew: (anchor: Anchor, note: string) => Promise<Annotation | null>
   onUpdate: (item: Annotation) => Promise<boolean>
   onRemove: (id: string) => Promise<boolean>
   onLocateInSidebar: () => void
@@ -249,23 +259,28 @@ export function SelectionPopover({
       : null
 
   const [note, setNote] = useState('')
-  const [tags, setTags] = useState<string[]>([])
   const [preview, setPreview] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [pos, setPos] = useState<PopoverPosition>(INITIAL_POSITION)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+
+  const isBar = mode.kind === 'idle' && !!layer.selected
+  const isComposer =
+    mode.kind === 'create' ||
+    (mode.kind === 'edit' && !!activeItem) ||
+    (mode.kind === 'view' && !!activeItem)
 
   useEffect(() => {
     setError('')
     setPreview(false)
     if (mode.kind === 'create') {
       setNote('')
-      setTags([])
-      requestAnimationFrame(() => textareaRef.current?.focus())
+      requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }))
     } else if (mode.kind === 'edit' && activeItem) {
       setNote(activeItem.note)
-      setTags(activeItem.tags ?? [])
-      requestAnimationFrame(() => textareaRef.current?.focus())
+      requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }))
     }
   }, [mode, activeItem?.id])
 
@@ -281,6 +296,124 @@ export function SelectionPopover({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mode.kind, layer.selected])
 
+  // Close composer cleanly when clicking outside unless user has unsaved edits.
+  useEffect(() => {
+    if (!isComposer) return
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null
+      if (target && popoverRef.current?.contains(target)) return
+      if (mode.kind === 'view') {
+        setMode({ kind: 'idle' })
+      } else if (mode.kind === 'create' && !note.trim()) {
+        setMode({ kind: 'idle' })
+      } else if (mode.kind === 'edit' && activeItem && note === activeItem.note) {
+        setMode({ kind: 'idle' })
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [isComposer, mode.kind, note, activeItem?.note])
+
+  useLayoutEffect(() => {
+    if (!isBar && !isComposer) {
+      setPos((prev) => (prev.visible ? INITIAL_POSITION : prev))
+      return
+    }
+
+    const compute = () => {
+      const el = popoverRef.current
+      if (!el) return
+      const box = el.getBoundingClientRect()
+      if (!box.width || !box.height) return
+
+      let targetRange: Range | null = null
+      if (isBar) {
+        targetRange = layer.selectedRange
+      } else if (mode.kind === 'create') {
+        targetRange = layer.getDraftRange() ?? layer.resolveRange(mode.anchor)
+      } else if (activeItem) {
+        targetRange = layer.getRange(activeItem.id) ?? layer.resolveRange(activeItem.anchor)
+      }
+
+      const topbar = document.querySelector<HTMLElement>('.topbar')
+      const topSafe = (topbar ? topbar.getBoundingClientRect().bottom : 60) + 8
+      const vw = document.documentElement.clientWidth || window.innerWidth
+      const vh = window.visualViewport?.height ?? window.innerHeight
+      const topOffset = window.visualViewport?.offsetTop ?? 0
+      const preferBelow = window.matchMedia?.('(pointer: coarse)').matches ?? false
+
+      const next = computePopoverPosition(
+        rangeGeometry(targetRange),
+        { width: box.width, height: box.height },
+        { width: vw, height: vh, topSafe, topOffset },
+        {
+          mode: isBar ? 'bar' : 'composer',
+          focusEdge: layer.selectedFocusEdge,
+          preferBelow,
+          keepVisibleWhenOffscreen: isComposer,
+        },
+      )
+
+      setPos((prev) =>
+        prev.visible === next.visible &&
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.placement === next.placement &&
+        prev.arrowX === next.arrowX
+          ? prev
+          : next,
+      )
+    }
+
+    compute()
+
+    let raf = 0
+    const schedule = () => {
+      if (raf) return
+      raf = window.requestAnimationFrame(() => {
+        raf = 0
+        compute()
+      })
+    }
+
+    const observer = typeof ResizeObserver !== 'undefined' && popoverRef.current ? new ResizeObserver(schedule) : null
+    if (observer && popoverRef.current) observer.observe(popoverRef.current)
+    window.addEventListener('scroll', schedule, { passive: true, capture: true })
+    window.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('resize', schedule, { passive: true })
+    window.visualViewport?.addEventListener('scroll', schedule, { passive: true })
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf)
+      observer?.disconnect()
+      window.removeEventListener('scroll', schedule, { capture: true })
+      window.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('resize', schedule)
+      window.visualViewport?.removeEventListener('scroll', schedule)
+    }
+  }, [
+    isBar,
+    isComposer,
+    mode,
+    layer.selected,
+    layer.selectedRange,
+    layer.selectedFocusEdge,
+    activeItem?.id,
+    activeItem?.note,
+    preview,
+    error,
+  ])
+
+  const posStyle = {
+    left: pos.left + 'px',
+    top: pos.top + 'px',
+    visibility: pos.visible ? ('visible' as const) : ('hidden' as const),
+  }
+
+  const arrowEl =
+    pos.arrowX !== null && (pos.placement === 'top' || pos.placement === 'bottom') ? (
+      <span className={'popover-arrow is-' + pos.placement} style={{ left: pos.arrowX + 'px' }} aria-hidden="true" />
+    ) : null
+
   if (mode.kind === 'edit' && activeItem) {
     const submitEdit = async () => {
       if (disabled || saving) return
@@ -290,9 +423,7 @@ export function SelectionPopover({
         ...activeItem,
         note,
         updated_at: new Date().toISOString(),
-        ...(tags.length ? { tags } : {}),
       }
-      if (!tags.length) delete next.tags
       const ok = await onUpdate(next)
       setSaving(false)
       if (ok) setMode({ kind: 'idle' })
@@ -300,69 +431,78 @@ export function SelectionPopover({
     }
 
     return (
-      <div className="selection-popover is-composer" role="dialog" aria-label="编辑收藏与笔记">
-        <div className="popover-head">
-          <span className="popover-title">
-            <IconEdit size={14} />
-            <span>编辑笔记</span>
-          </span>
-          <div className="popover-head-actions">
-            <button type="button" className="quiet compact-btn" onClick={() => setPreview((v) => !v)}>
-              {preview ? '编辑' : '预览'}
-            </button>
-            <button type="button" className="icon-btn compact-icon" aria-label="关闭" onClick={() => setMode({ kind: 'idle' })}>
-              <IconClose size={15} />
-            </button>
+      <div
+        ref={popoverRef}
+        className="selection-popover is-composer"
+        data-placement={pos.placement}
+        style={posStyle}
+        role="dialog"
+        aria-label="编辑收藏与笔记"
+      >
+        {arrowEl}
+        <div className="popover-inner">
+          <div className="popover-head">
+            <span className="popover-title">
+              <IconEdit size={14} />
+              <span>编辑笔记</span>
+            </span>
+            <div className="popover-head-actions">
+              <button type="button" className="quiet compact-btn" onClick={() => setPreview((v) => !v)}>
+                {preview ? '编辑' : '预览'}
+              </button>
+              <button type="button" className="icon-btn compact-icon" aria-label="关闭" onClick={() => setMode({ kind: 'idle' })}>
+                <IconClose size={15} />
+              </button>
+            </div>
           </div>
-        </div>
-        <blockquote className="popover-quote">{activeItem.anchor.quote}</blockquote>
-        {preview ? (
-          <div className="popover-preview">
-            <SafeNoteMarkdown text={note} emptyText="（暂无笔记）" />
-          </div>
-        ) : (
-          <textarea
-            ref={textareaRef}
-            aria-label="对应笔记"
-            rows={4}
-            maxLength={4000}
-            disabled={disabled || saving}
-            value={note}
-            placeholder="记录对这段内容的理解、要点或疑问…（Ctrl + Enter 保存）"
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                e.preventDefault()
-                void submitEdit()
-              }
-            }}
-          />
-        )}
-        <TagEditor tags={tags} suggestions={allTags} disabled={disabled || saving} onChange={setTags} />
-        {error && <p className="notice error">{error}</p>}
-        <div className="popover-foot">
-          <button
-            type="button"
-            className="quiet danger-quiet compact-btn"
-            disabled={disabled || saving}
-            onClick={() => {
-              if (window.confirm('取消收藏这段内容及其对应笔记？')) {
-                void onRemove(activeItem.id).then((ok) => {
-                  if (ok) setMode({ kind: 'idle' })
-                })
-              }
-            }}
-          >
-            <IconTrash size={13} />
-            <span>取消收藏</span>
-          </button>
-          <div className="popover-foot-right">
-            <button type="button" className="quiet" onClick={() => setMode({ kind: 'idle' })}>
-              取消
+          <blockquote className="popover-quote">{activeItem.anchor.quote}</blockquote>
+          {preview ? (
+            <div className="popover-preview">
+              <SafeNoteMarkdown text={note} emptyText="（暂无笔记）" />
+            </div>
+          ) : (
+            <textarea
+              ref={textareaRef}
+              aria-label="对应笔记"
+              rows={3}
+              maxLength={4000}
+              disabled={disabled || saving}
+              value={note}
+              placeholder="记录对这段内容的理解、要点或疑问…（Ctrl + Enter 保存）"
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                  e.preventDefault()
+                  void submitEdit()
+                }
+              }}
+            />
+          )}
+          {error && <p className="notice error">{error}</p>}
+          <div className="popover-foot">
+            <button
+              type="button"
+              className="quiet danger-quiet compact-btn"
+              disabled={disabled || saving}
+              onClick={() => {
+                if (window.confirm('取消收藏这段内容及其对应笔记？')) {
+                  void onRemove(activeItem.id).then((ok) => {
+                    if (ok) setMode({ kind: 'idle' })
+                  })
+                }
+              }}
+            >
+              <IconTrash size={13} />
+              <span>取消收藏</span>
             </button>
-            <button type="button" className="primary" disabled={disabled || saving} onClick={() => void submitEdit()}>
-              保存
-            </button>
+            <div className="popover-foot-right">
+              <button type="button" className="quiet compact-btn" onClick={() => setMode({ kind: 'idle' })}>
+                取消
+              </button>
+              <button type="button" className="primary compact-btn" disabled={disabled || saving} onClick={() => void submitEdit()}>
+                保存
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -371,70 +511,70 @@ export function SelectionPopover({
 
   if (mode.kind === 'view' && activeItem) {
     return (
-      <div className="selection-popover is-composer" role="dialog" aria-label="查看收藏与笔记">
-        <div className="popover-head">
-          <span className="popover-title">
-            <IconBookmark size={14} filled />
-            <span>已收藏片段</span>
-          </span>
-          <button type="button" className="icon-btn compact-icon" aria-label="关闭" onClick={() => setMode({ kind: 'idle' })}>
-            <IconClose size={15} />
-          </button>
-        </div>
-        <blockquote className="popover-quote">{activeItem.anchor.quote}</blockquote>
-        {activeItem.note.trim() ? (
-          <div className="popover-note-view">
-            <SafeNoteMarkdown text={activeItem.note} />
+      <div
+        ref={popoverRef}
+        className="selection-popover is-composer"
+        data-placement={pos.placement}
+        style={posStyle}
+        role="dialog"
+        aria-label="查看收藏与笔记"
+      >
+        {arrowEl}
+        <div className="popover-inner">
+          <div className="popover-head">
+            <span className="popover-title">
+              <IconBookmark size={14} filled />
+              <span>已收藏片段</span>
+            </span>
+            <button type="button" className="icon-btn compact-icon" aria-label="关闭" onClick={() => setMode({ kind: 'idle' })}>
+              <IconClose size={15} />
+            </button>
           </div>
-        ) : (
-          <p className="muted popover-empty-note">暂未填写笔记</p>
-        )}
-        {(activeItem.tags?.length ?? 0) > 0 && (
-          <div className="personal-tags">
-            {activeItem.tags!.map((t) => (
-              <span className="personal-tag" key={t}>
-                <IconTag size={11} />
-                <span>{t}</span>
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="popover-foot">
-          <button
-            type="button"
-            className="quiet danger-quiet compact-btn"
-            disabled={disabled}
-            onClick={() => {
-              if (window.confirm('取消收藏这段内容及其对应笔记？')) {
-                void onRemove(activeItem.id).then((ok) => {
-                  if (ok) setMode({ kind: 'idle' })
-                })
-              }
-            }}
-          >
-            <IconTrash size={13} />
-            <span>取消收藏</span>
-          </button>
-          <div className="popover-foot-right">
+          <blockquote className="popover-quote">{activeItem.anchor.quote}</blockquote>
+          {activeItem.note.trim() ? (
+            <div className="popover-note-view">
+              <SafeNoteMarkdown text={activeItem.note} />
+            </div>
+          ) : (
+            <p className="muted popover-empty-note">暂未填写笔记</p>
+          )}
+          <div className="popover-foot">
             <button
               type="button"
-              className="quiet compact-btn"
+              className="quiet danger-quiet compact-btn"
+              disabled={disabled}
               onClick={() => {
-                onLocateInSidebar()
-                setMode({ kind: 'idle' })
+                if (window.confirm('取消收藏这段内容及其对应笔记？')) {
+                  void onRemove(activeItem.id).then((ok) => {
+                    if (ok) setMode({ kind: 'idle' })
+                  })
+                }
               }}
             >
-              在侧栏查看
+              <IconTrash size={13} />
+              <span>取消收藏</span>
             </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={disabled}
-              onClick={() => setMode({ kind: 'edit', annotationId: activeItem.id })}
-            >
-              <IconEdit size={13} />
-              <span>{activeItem.note.trim() ? '编辑笔记' : '记笔记'}</span>
-            </button>
+            <div className="popover-foot-right">
+              <button
+                type="button"
+                className="quiet compact-btn"
+                onClick={() => {
+                  onLocateInSidebar()
+                  setMode({ kind: 'idle' })
+                }}
+              >
+                在侧栏查看
+              </button>
+              <button
+                type="button"
+                className="primary compact-btn"
+                disabled={disabled}
+                onClick={() => setMode({ kind: 'edit', annotationId: activeItem.id })}
+              >
+                <IconEdit size={13} />
+                <span>{activeItem.note.trim() ? '编辑笔记' : '记笔记'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -446,62 +586,71 @@ export function SelectionPopover({
       if (disabled || saving) return
       setSaving(true)
       setError('')
-      const created = await onSaveNew(mode.anchor, note, tags)
+      const created = await onSaveNew(mode.anchor, note)
       setSaving(false)
       if (created) setMode({ kind: 'idle' })
       else setError('保存未确认，请检查同步状态后重试。')
     }
 
     return (
-      <div className="selection-popover is-composer" role="dialog" aria-label="收藏并记笔记">
-        <div className="popover-head">
-          <span className="popover-title">
-            <IconEdit size={14} />
-            <span>收藏并记笔记</span>
-          </span>
-          <div className="popover-head-actions">
-            <button type="button" className="quiet compact-btn" onClick={() => setPreview((v) => !v)}>
-              {preview ? '编辑' : '预览'}
-            </button>
-            <button type="button" className="icon-btn compact-icon" aria-label="关闭" onClick={() => setMode({ kind: 'idle' })}>
-              <IconClose size={15} />
-            </button>
+      <div
+        ref={popoverRef}
+        className="selection-popover is-composer"
+        data-placement={pos.placement}
+        style={posStyle}
+        role="dialog"
+        aria-label="收藏并记笔记"
+      >
+        {arrowEl}
+        <div className="popover-inner">
+          <div className="popover-head">
+            <span className="popover-title">
+              <IconEdit size={14} />
+              <span>收藏并记笔记</span>
+            </span>
+            <div className="popover-head-actions">
+              <button type="button" className="quiet compact-btn" onClick={() => setPreview((v) => !v)}>
+                {preview ? '编辑' : '预览'}
+              </button>
+              <button type="button" className="icon-btn compact-icon" aria-label="关闭" onClick={() => setMode({ kind: 'idle' })}>
+                <IconClose size={15} />
+              </button>
+            </div>
           </div>
-        </div>
-        <blockquote className="popover-quote">{mode.anchor.quote}</blockquote>
-        {preview ? (
-          <div className="popover-preview">
-            <SafeNoteMarkdown text={note} emptyText="（暂未输入笔记，将作为纯收藏保存）" />
-          </div>
-        ) : (
-          <textarea
-            ref={textareaRef}
-            aria-label="对应笔记"
-            rows={4}
-            maxLength={4000}
-            disabled={disabled || saving}
-            value={note}
-            placeholder="记录对这段内容的理解、要点或疑问…（Ctrl + Enter 保存）"
-            onChange={(e) => setNote(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                e.preventDefault()
-                void submitCreate()
-              }
-            }}
-          />
-        )}
-        <TagEditor tags={tags} suggestions={allTags} disabled={disabled || saving} onChange={setTags} />
-        {error && <p className="notice error">{error}</p>}
-        <div className="popover-foot">
-          <span className="muted popover-hint">支持 Markdown</span>
-          <div className="popover-foot-right">
-            <button type="button" className="quiet" onClick={() => setMode({ kind: 'idle' })}>
-              取消
-            </button>
-            <button type="button" className="primary" disabled={disabled || saving} onClick={() => void submitCreate()}>
-              保存收藏与笔记
-            </button>
+          <blockquote className="popover-quote">{mode.anchor.quote}</blockquote>
+          {preview ? (
+            <div className="popover-preview">
+              <SafeNoteMarkdown text={note} emptyText="（暂未输入笔记，将作为纯收藏保存）" />
+            </div>
+          ) : (
+            <textarea
+              ref={textareaRef}
+              aria-label="对应笔记"
+              rows={3}
+              maxLength={4000}
+              disabled={disabled || saving}
+              value={note}
+              placeholder="记录对这段内容的理解、要点或疑问…（Ctrl + Enter 保存）"
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                  e.preventDefault()
+                  void submitCreate()
+                }
+              }}
+            />
+          )}
+          {error && <p className="notice error">{error}</p>}
+          <div className="popover-foot">
+            <span className="muted popover-hint">支持 Markdown</span>
+            <div className="popover-foot-right">
+              <button type="button" className="quiet compact-btn" onClick={() => setMode({ kind: 'idle' })}>
+                取消
+              </button>
+              <button type="button" className="primary compact-btn" disabled={disabled || saving} onClick={() => void submitCreate()}>
+                保存收藏
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -513,214 +662,304 @@ export function SelectionPopover({
   const existing = record.annotations.find((a) => JSON.stringify(a.anchor) === JSON.stringify(anchor))
 
   return (
-    <div className="selection-popover is-bar" role="region" aria-label="选中文字操作">
-      <div className="selection-quote-chip" title={anchor.quote}>
-        <IconBookmark size={13} filled={!!existing} />
-        <span>{anchor.quote}</span>
-      </div>
-      <div className="selection-bar-actions">
-        {existing ? (
+    <div
+      ref={popoverRef}
+      className="selection-popover is-bar"
+      data-placement={pos.placement}
+      style={posStyle}
+      role="region"
+      aria-label="选中文字操作"
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      {arrowEl}
+      {existing ? (
+        <>
           <button
             type="button"
-            className="primary compact-action"
-            onMouseDown={(e) => e.preventDefault()}
+            className="selection-bar-btn is-primary"
+            disabled={disabled}
             onClick={() => {
               layer.dismiss()
               setMode({ kind: 'edit', annotationId: existing.id })
             }}
           >
             <IconEdit size={13} />
-            <span>{existing.note.trim() ? '查看/编辑笔记' : '已收藏 · 记笔记'}</span>
+            <span>{existing.note.trim() ? '编辑笔记' : '记笔记'}</span>
           </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="compact-action clip-btn"
-              disabled={disabled}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                void onSaveNew(anchor, '', [])
-              }}
-            >
-              <IconBookmark size={13} />
-              <span>收藏</span>
-            </button>
-            <button
-              type="button"
-              className="primary compact-action"
-              disabled={disabled}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                const captured = anchor
-                layer.dismiss()
-                setMode({ kind: 'create', anchor: captured })
-              }}
-            >
-              <IconEdit size={13} />
-              <span>记笔记</span>
-            </button>
-          </>
-        )}
-        <button type="button" className="icon-btn compact-icon" onClick={() => layer.dismiss()} aria-label="关闭">
-          <IconClose size={14} />
-        </button>
-      </div>
+          <span className="selection-bar-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="selection-bar-btn is-danger"
+            disabled={disabled}
+            onClick={() => {
+              if (!existing.note.trim() || window.confirm('取消收藏这段内容及其对应笔记？')) {
+                void onRemove(existing.id).then((ok) => {
+                  if (ok) layer.dismiss()
+                })
+              }
+            }}
+          >
+            <IconTrash size={13} />
+            <span>取消收藏</span>
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="selection-bar-btn"
+            disabled={disabled}
+            onClick={() => {
+              void onSaveNew(anchor, '')
+            }}
+          >
+            <IconBookmark size={13} />
+            <span>收藏</span>
+          </button>
+          <span className="selection-bar-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="selection-bar-btn is-primary"
+            disabled={disabled}
+            onClick={() => {
+              const captured = anchor
+              layer.dismiss()
+              setMode({ kind: 'create', anchor: captured })
+            }}
+          >
+            <IconEdit size={13} />
+            <span>记笔记</span>
+          </button>
+        </>
+      )}
+      <button type="button" className="icon-btn selection-bar-close" onClick={() => layer.dismiss()} aria-label="关闭">
+        <IconClose size={13} />
+      </button>
     </div>
   )
 }
 
-function ClipCard({
+export function ClipItemCard({
   annotation,
-  missing,
+  variant,
   disabled,
-  allTags,
-  locate,
-  change,
-  remove,
-  autoEdit,
+  missing = false,
+  locateTo,
+  onLocate,
+  onSave,
+  onRemove,
+  confirmMessage = '取消收藏这段内容及其对应笔记？',
 }: {
   annotation: Annotation
-  missing: boolean
+  variant: 'sidebar' | 'center'
   disabled: boolean
-  allTags: string[]
-  locate: () => boolean
-  change: (item: Annotation) => Promise<boolean>
-  remove: () => Promise<boolean>
-  autoEdit: boolean
+  missing?: boolean
+  locateTo?: string
+  onLocate?: () => boolean
+  onSave: (next: Annotation) => Promise<boolean>
+  onRemove: () => Promise<boolean>
+  confirmMessage?: string
 }) {
-  const [editing, setEditing] = useState(autoEdit)
+  const [editing, setEditing] = useState(false)
   const [note, setNote] = useState(annotation.note)
-  const [tags, setTags] = useState<string[]>(annotation.tags ?? [])
+  const [preview, setPreview] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState('')
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  const quote = annotation.anchor.quote
+  const isLongQuote =
+    quote.length > (variant === 'center' ? 220 : 140) ||
+    quote.split(/\r?\n/).length > (variant === 'center' ? 4 : 3)
 
   useEffect(() => {
     if (!editing) {
       setNote(annotation.note)
-      setTags(annotation.tags ?? [])
+      setPreview(false)
     }
   }, [annotation, editing])
 
-  async function save() {
-    if (disabled) return
+  useEffect(() => {
+    if (editing && !preview) {
+      requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }))
+    }
+  }, [editing, preview])
+
+  async function handleSave() {
+    if (disabled || saving) return
+    setSaving(true)
+    setError('')
     const next: Annotation = {
       ...annotation,
       note,
       updated_at: new Date().toISOString(),
-      ...(tags.length ? { tags } : {}),
     }
-    if (!tags.length) delete next.tags
-    if (await change(next)) {
-      setEditing(false)
-      setError('')
-    } else {
-      setError('保存未确认，请刷新后重试。')
-    }
+    const ok = await onSave(next)
+    setSaving(false)
+    if (ok) setEditing(false)
+    else setError('保存未确认，请检查同步状态后重试。')
   }
 
   return (
-    <div className="clip-sidebar-card">
-      <blockquote className="clip-quote">{annotation.anchor.quote}</blockquote>
-      {missing && <p className="muted clip-missing-tip">原文已变更或定位不唯一，保留摘录内容。</p>}
-
-      {editing ? (
-        <div className="clip-inline-edit">
-          <textarea
-            aria-label="对应笔记"
-            placeholder="记录对这一段的理解或问题…"
-            rows={4}
-            maxLength={4000}
-            value={note}
-            disabled={disabled}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <TagEditor tags={tags} suggestions={allTags} disabled={disabled} onChange={setTags} />
-          <div className="clip-edit-actions">
-            <button type="button" className="primary compact-btn" disabled={disabled} onClick={() => void save()}>
-              保存
-            </button>
-            <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
-              取消
-            </button>
-          </div>
+    <article className={'clip-card ' + (variant === 'center' ? 'is-center' : 'is-sidebar')}>
+      <div className="clip-card-head">
+        <div className="clip-card-meta">
+          <span className="clip-kind-badge">
+            <IconBookmark size={11} filled />
+            <span>原文摘录</span>
+          </span>
+          {variant === 'center' && (
+            <span className="clip-card-date tabular">{(annotation.updated_at ?? annotation.created_at).slice(0, 10)}</span>
+          )}
         </div>
-      ) : (
-        <>
-          {annotation.note.trim() ? (
-            <div className="clip-note-body">
-              <SafeNoteMarkdown text={annotation.note} />
-            </div>
-          ) : (
+        {!editing && (
+          <div className="clip-card-tools">
+            {locateTo && (
+              <Link className="quiet compact-btn link-button" to={locateTo}>
+                <IconLocate size={13} />
+                <span>定位原文</span>
+              </Link>
+            )}
+            {!locateTo && onLocate && (
+              <button
+                type="button"
+                className="quiet compact-btn"
+                disabled={missing}
+                onClick={() => {
+                  if (!onLocate()) setError('无法准确定位原文')
+                }}
+              >
+                <IconLocate size={12} />
+                <span>定位</span>
+              </button>
+            )}
             <button
               type="button"
-              className="quiet clip-add-note-btn"
+              className="quiet compact-btn"
               disabled={disabled}
               onClick={() => {
-                setNote('')
-                setTags(annotation.tags ?? [])
+                setNote(annotation.note)
+                setPreview(false)
+                setError('')
                 setEditing(true)
               }}
             >
-              <IconEdit size={12} />
-              <span>补充笔记</span>
+              <IconEdit size={variant === 'center' ? 13 : 12} />
+              <span>编辑</span>
             </button>
-          )}
-          {(annotation.tags?.length ?? 0) > 0 && (
-            <div className="personal-tags">
-              {annotation.tags!.map((t) => (
-                <span className="personal-tag" key={t}>
-                  <IconTag size={11} />
-                  <span>{t}</span>
-                </span>
-              ))}
+            <button
+              type="button"
+              className="quiet danger-quiet compact-btn"
+              disabled={disabled}
+              onClick={() => {
+                if (window.confirm(confirmMessage)) void onRemove()
+              }}
+            >
+              <IconTrash size={variant === 'center' ? 13 : 12} />
+              <span>删除</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="clip-source-zone">
+        <blockquote className={'clip-source-quote' + (isLongQuote && !expanded ? ' is-collapsed' : '')}>
+          {quote}
+        </blockquote>
+        {isLongQuote && (
+          <button type="button" className="clip-expand-btn" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? '收起原文' : '展开完整原文'}
+          </button>
+        )}
+        {missing && <p className="muted clip-missing-tip">原文已变更或定位不唯一，保留摘录内容。</p>}
+      </div>
+
+      {editing ? (
+        <div className="clip-note-zone is-editing">
+          <div className="clip-note-zone-head">
+            <span className="clip-note-label">
+              <IconEdit size={12} />
+              <span>我的笔记</span>
+            </span>
+            <button type="button" className="quiet compact-btn" onClick={() => setPreview((v) => !v)}>
+              {preview ? '编辑' : '预览'}
+            </button>
+          </div>
+          {preview ? (
+            <div className="clip-note-preview">
+              <SafeNoteMarkdown text={note} emptyText="（暂未输入笔记）" />
             </div>
+          ) : (
+            <textarea
+              ref={textareaRef}
+              aria-label="对应笔记"
+              placeholder="记录对这段内容的理解、重点或疑问…（Ctrl + Enter 保存）"
+              rows={variant === 'center' ? 4 : 3}
+              maxLength={4000}
+              value={note}
+              disabled={disabled || saving}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                  e.preventDefault()
+                  void handleSave()
+                } else if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setEditing(false)
+                }
+              }}
+            />
           )}
-        </>
-      )}
-
-      {error && <p className="notice error">{error}</p>}
-
-      {!editing && (
-        <div className="clip-card-actions">
-          <button
-            type="button"
-            className="quiet compact-btn"
-            disabled={missing}
-            onClick={() => {
-              if (!locate()) setError('无法准确定位原文')
-            }}
-          >
-            <IconLocate size={12} />
-            <span>定位</span>
-          </button>
-          <button
-            type="button"
-            className="quiet compact-btn"
-            disabled={disabled}
-            onClick={() => {
-              setNote(annotation.note)
-              setTags(annotation.tags ?? [])
-              setError('')
-              setEditing(true)
-            }}
-          >
-            <IconEdit size={12} />
-            <span>编辑</span>
-          </button>
-          <button
-            type="button"
-            className="quiet danger-quiet compact-btn"
-            disabled={disabled}
-            onClick={() => {
-              if (window.confirm('删除这条收藏及其对应笔记？')) void remove()
-            }}
-          >
-            <IconTrash size={12} />
-            <span>删除</span>
-          </button>
+          {error && <p className="notice error">{error}</p>}
+          <div className="clip-edit-actions">
+            <span className="muted popover-hint">支持 Markdown</span>
+            <div className="clip-edit-btns">
+              <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="primary compact-btn"
+                disabled={disabled || saving}
+                onClick={() => void handleSave()}
+              >
+                保存笔记
+              </button>
+            </div>
+          </div>
         </div>
+      ) : annotation.note.trim() ? (
+        <div className="clip-note-zone">
+          <div className="clip-note-zone-head">
+            <span className="clip-note-label">
+              <IconEdit size={12} />
+              <span>我的笔记</span>
+            </span>
+          </div>
+          <div className="clip-note-body">
+            <SafeNoteMarkdown text={annotation.note} />
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="clip-note-prompt"
+          disabled={disabled}
+          onClick={() => {
+            setNote('')
+            setPreview(false)
+            setError('')
+            setEditing(true)
+          }}
+        >
+          <IconEdit size={13} />
+          <span>添加对这段原文的笔记（支持 Markdown）…</span>
+        </button>
       )}
-    </div>
+
+      {!editing && error && <p className="notice error">{error}</p>}
+    </article>
   )
 }
 
@@ -742,77 +981,62 @@ function LegacyDocNoteCard({
     if (!editing) setDraft(record.note)
   }, [record.note, editing])
 
-  if (!record.note.trim() && !record.tags.length) return null
+  if (!record.note.trim()) return null
 
   return (
-    <div className="clip-sidebar-card legacy-card">
-      <div className="legacy-card-head">
-        <span className="badge badge-neutral">历史整篇记录</span>
-      </div>
-      {record.tags.length > 0 && (
-        <div className="personal-tags">
-          {record.tags.map((t) => (
-            <span className="personal-tag" key={t}>
-              <IconTag size={11} />
-              <span>{t}</span>
-              <button
-                type="button"
-                disabled={disabled}
-                aria-label={'移除标签 ' + t}
-                onClick={() => void learning.updatePersonal(id, record, { tags: record.tags.filter((x) => x !== t) })}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      {editing ? (
-        <div className="clip-inline-edit">
-          <textarea value={draft} rows={4} maxLength={32000} disabled={disabled} onChange={(e) => setDraft(e.target.value)} />
-          <div className="clip-edit-actions">
+    <div className="clip-card is-sidebar legacy-card">
+      <div className="clip-card-head">
+        <span className="badge badge-neutral">历史整篇笔记</span>
+        {!editing && (
+          <div className="clip-card-tools">
+            <button type="button" className="quiet compact-btn" disabled={disabled} onClick={() => setEditing(true)}>
+              <IconEdit size={12} />
+              <span>编辑</span>
+            </button>
             <button
               type="button"
-              className="primary compact-btn"
+              className="quiet danger-quiet compact-btn"
               disabled={disabled}
-              onClick={() =>
-                void learning.updatePersonal(id, record, { note: draft }).then((ok) => {
-                  if (ok) setEditing(false)
-                })
-              }
+              onClick={() => {
+                if (window.confirm('删除这条整篇历史笔记？')) void learning.updatePersonal(id, record, { note: '' })
+              }}
             >
-              保存
+              <IconTrash size={12} />
+              <span>删除</span>
             </button>
-            <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
-              取消
-            </button>
+          </div>
+        )}
+      </div>
+      {editing ? (
+        <div className="clip-note-zone is-editing">
+          <textarea value={draft} rows={4} maxLength={32000} disabled={disabled} onChange={(e) => setDraft(e.target.value)} />
+          <div className="clip-edit-actions">
+            <span className="muted popover-hint">支持 Markdown</span>
+            <div className="clip-edit-btns">
+              <button type="button" className="quiet compact-btn" onClick={() => setEditing(false)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="primary compact-btn"
+                disabled={disabled}
+                onClick={() =>
+                  void learning.updatePersonal(id, record, { note: draft }).then((ok) => {
+                    if (ok) setEditing(false)
+                  })
+                }
+              >
+                保存
+              </button>
+            </div>
           </div>
         </div>
       ) : (
-        record.note.trim() && (
-          <>
-            <div className="clip-note-body">
-              <SafeNoteMarkdown text={record.note} />
-            </div>
-            <div className="clip-card-actions">
-              <button type="button" className="quiet compact-btn" disabled={disabled} onClick={() => setEditing(true)}>
-                <IconEdit size={12} />
-                <span>编辑</span>
-              </button>
-              <button
-                type="button"
-                className="quiet danger-quiet compact-btn"
-                disabled={disabled}
-                onClick={() => {
-                  if (window.confirm('删除这条整篇历史笔记？')) void learning.updatePersonal(id, record, { note: '' })
-                }}
-              >
-                <IconTrash size={12} />
-                <span>删除</span>
-              </button>
-            </div>
-          </>
-        )
+        <div className="clip-note-zone">
+          <div className="clip-note-body">
+            <SafeNoteMarkdown text={record.note} />
+          </div>
+        </div>
       )}
     </div>
   )
@@ -830,7 +1054,6 @@ export function ArticleCollections({
   layer: AnnotationLayer
 }) {
   const editable = canEdit(learning)
-  const allTags = useMemo(() => collectAllTags(learning.store), [learning.store])
 
   return (
     <section className="personal-pane">
@@ -853,20 +1076,20 @@ export function ArticleCollections({
         </div>
       )}
       {record.annotations.map((a) => (
-        <ClipCard
+        <ClipItemCard
           key={a.id}
           annotation={a}
+          variant="sidebar"
           missing={layer.missing.includes(a.id)}
           disabled={!editable}
-          allTags={allTags}
-          locate={() => layer.locate(a.id)}
-          autoEdit={false}
-          change={(item) =>
+          onLocate={() => layer.locate(a.id)}
+          confirmMessage="删除这条收藏及其对应笔记？"
+          onSave={(item) =>
             learning.updatePersonal(id, record, {
               annotations: record.annotations.map((x) => (x.id === item.id ? item : x)),
             })
           }
-          remove={() =>
+          onRemove={() =>
             learning.updatePersonal(id, record, {
               annotations: record.annotations.filter((x) => x.id !== a.id),
             })

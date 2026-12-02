@@ -1,4 +1,4 @@
-import { isValidElement, memo, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { isValidElement, memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -15,7 +15,6 @@ import {
   IconExternal,
   IconRefresh,
 } from './Icons.tsx'
-import Select, { type SelectOption } from './Select.tsx'
 import {
   ArticleCollections,
   FavoriteButton,
@@ -23,7 +22,6 @@ import {
   ResumeBanner,
   SelectionPopover,
   canEdit,
-  collectAllTags,
   restorePosition,
   scopeOf,
   useAnnotationLayer,
@@ -42,8 +40,8 @@ const MASTERY_DOT: Record<Mastery, string> = {
   熟悉: 'dot-mid',
   精通: 'dot-high',
 }
-const MASTERY_OPTIONS: SelectOption[] = [
-  { value: '', label: '尚未评估', muted: true },
+const MASTERY_PILLS: { value: Mastery | null; label: string; dotClass: string }[] = [
+  { value: null, label: '未评估', dotClass: 'dot-muted' },
   ...MASTERY.map((m) => ({ value: m, label: m, dotClass: MASTERY_DOT[m] })),
 ]
 
@@ -114,7 +112,6 @@ type Props = {
   nextEntry?: Entry | null
   learning: LearningController
   known: ReadonlySet<string>
-  compact?: boolean
 }
 const message = (error: unknown) => (error instanceof Error ? error.message : '操作失败')
 
@@ -202,25 +199,106 @@ function ReadingProgressBar() {
   )
 }
 
+export function LearningProgressControls({
+  entryId,
+  progress,
+  learning,
+  inline = false,
+}: {
+  entryId: string
+  progress: Progress
+  learning: LearningController
+  inline?: boolean
+}) {
+  const draft = learning.pending?.id === entryId ? learning.pending.value : progress
+  const disabled = learning.busy || (!learning.connection && !!learning.localError)
+
+  function edit(patch: Partial<Progress>) {
+    learning.update(entryId, progress, { ...progress, ...patch })
+  }
+
+  return (
+    <fieldset className={'learning-controls' + (inline ? ' is-inline' : '')} disabled={disabled}>
+      <div className="learning-control-group">
+        <span className="learning-control-label">阅读状态</span>
+        <div className="segmented-control learning-read-toggle" role="group" aria-label="阅读状态">
+          <button
+            type="button"
+            aria-pressed={!draft.is_read}
+            onClick={() => edit({ is_read: false })}
+          >
+            未读
+          </button>
+          <button
+            type="button"
+            className="is-read-option"
+            aria-pressed={draft.is_read}
+            onClick={() =>
+              edit({
+                is_read: true,
+                ...(!draft.read_date ? { read_date: today() } : {}),
+              })
+            }
+          >
+            {draft.is_read && <IconCheck size={12} />}
+            <span>已读</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="learning-control-group">
+        <span className="learning-control-label">掌握程度</span>
+        <div className="learning-mastery-pills" role="group" aria-label="掌握程度">
+          {MASTERY_PILLS.map((opt) => {
+            const active = draft.mastery === opt.value
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                className={'mastery-pill-btn' + (active ? ' is-active' : '')}
+                aria-pressed={active}
+                onClick={() => edit({ mastery: opt.value })}
+              >
+                <span className={'custom-select-dot ' + opt.dotClass} aria-hidden="true" />
+                <span>{opt.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="learning-control-group">
+        <span className="learning-control-label">阅读日期</span>
+        <div
+          className={'learning-date-readonly' + (draft.read_date ? ' is-recorded' : '')}
+          title="打开文档后自动更新为当前日期，不可手动修改"
+          aria-label={draft.read_date ? `阅读日期 ${draft.read_date}，打开文档自动更新，不可修改` : '阅读日期尚未记录，打开文档后自动更新，不可修改'}
+        >
+          <span className="tabular learning-date-value">{draft.read_date ?? '未记录'}</span>
+          <span className="learning-date-note">自动更新 · 不可修改</span>
+        </div>
+      </div>
+    </fieldset>
+  )
+}
+
 export default function Reader({
   entry,
   prevEntry = null,
   nextEntry = null,
   learning,
   known,
-  compact = false,
 }: Props) {
   const path = entry.path
   const [loaded, setLoaded] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
-  const [loading, setLoading] = useState(!compact)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const masteryId = useId()
   const draft = learning.pending?.id === entry.id ? learning.pending.value : entry.progress
   const personal = usePersonalRecord(learning, entry.id)
+  const autoDatedRef = useRef('')
 
   useEffect(() => {
-    if (compact) { setLoading(false); return }
     const controller = new AbortController()
     setLoading(true); setError(''); setLoaded(null)
     async function load() {
@@ -235,10 +313,18 @@ export default function Reader({
     }
     void load()
     return () => controller.abort()
-  }, [path, revision, compact])
-  function edit(patch: Partial<Progress>) {
-    learning.update(entry.id, entry.progress, { ...entry.progress, ...patch })
-  }
+  }, [path, revision])
+
+  useEffect(() => {
+    if (!loaded || (!learning.connection && learning.localError) || learning.busy) return
+    const day = today()
+    const scopeKey = learning.connection ? `${learning.connection.login}/${learning.connection.repo}` : 'local'
+    const key = `${scopeKey}:${entry.id}:${day}`
+    if (autoDatedRef.current === key) return
+    autoDatedRef.current = key
+    if (entry.progress.read_date === day) return
+    learning.update(entry.id, entry.progress, { ...entry.progress, read_date: day })
+  }, [loaded, entry.id, entry.progress, learning.connection, learning.localError, learning.busy])
   function reload() { setRevision(n => n + 1) }
   const body = useMemo(() => loaded ? splitFrontMatter(loaded).body : '', [loaded])
   const readMinutes = useMemo(() => {
@@ -247,7 +333,7 @@ export default function Reader({
   }, [body])
 
   const learningCard = (
-    <div className="learning-card">
+    <section className="learning-card" aria-label="学习记录">
       <div className="learning-card-head">
         <div className="learning-card-title">
           <h2>学习记录</h2>
@@ -255,75 +341,36 @@ export default function Reader({
             <span className="status-pill-dot" />
             {draft.is_read ? '已读' : '未读'}
           </span>
+          <span className="learning-mode-meta">
+            {learning.connection
+              ? `${learning.connection.login}/${learning.connection.repo}`
+              : '本地自动保存'}
+            {' · '}
+            <Link to="/settings">{learning.connection ? '管理同步' : '跨设备同步'}</Link>
+          </span>
         </div>
-        <button className="quiet compact-btn" type="button" onClick={() => void learning.refresh()} disabled={learning.busy}>
-          <IconRefresh size={14} />
-          <span>刷新记录</span>
-        </button>
+        <div className="learning-card-actions">
+          {learning.busy && (
+            <span className="learning-saving-pill" role="status">
+              保存中…
+            </span>
+          )}
+          <button
+            className="quiet compact-btn"
+            type="button"
+            onClick={() => void learning.refresh()}
+            disabled={learning.busy}
+          >
+            <IconRefresh size={14} />
+            <span>刷新</span>
+          </button>
+        </div>
       </div>
-      <p className="muted learning-hint-row">{learning.connection ? '个人 GitHub 私有仓库 · ' + learning.connection.login + '/' + learning.connection.repo : '本地学习模式 · 修改自动保存在当前浏览器。'} <Link to="/settings">{learning.connection ? '管理同步' : '启用跨设备同步'}</Link></p>
       {learning.error && <p className="notice error" role="alert">操作未确认：{learning.error}</p>}
       {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
-      <fieldset disabled={learning.busy || (!learning.connection && !!learning.localError)}>
-        <div className="fields">
-          <label className="field">
-            <span>阅读日期</span>
-            <input
-              type="date"
-              value={draft.read_date ?? ''}
-              onChange={(e) => edit({ read_date: e.target.value || null })}
-            />
-          </label>
-          <div className="field">
-            <span>阅读状态</span>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.is_read}
-                onChange={(e) =>
-                  edit({
-                    is_read: e.target.checked,
-                    ...(e.target.checked && !draft.read_date ? { read_date: today() } : {}),
-                  })
-                }
-              />
-              <span>{draft.is_read ? '已完成阅读' : '尚未阅读'}</span>
-            </label>
-          </div>
-          <div className="field">
-            <label htmlFor={masteryId}>掌握程度</label>
-            <Select
-              id={masteryId}
-              ariaLabel="掌握程度"
-              value={draft.mastery ?? ''}
-              options={MASTERY_OPTIONS}
-              onChange={(val) => edit({ mastery: (val || null) as Mastery | null })}
-            />
-          </div>
-        </div>
-
-      </fieldset>
-      {learning.busy ? <p className="muted" role="status">正在保存或同步……</p> : <p className="muted">修改即自动保存，无需提交公共知识文档。</p>}
-    </div>
+      <LearningProgressControls entryId={entry.id} progress={entry.progress} learning={learning} />
+    </section>
   )
-
-  if (compact) {
-    return (
-      <section className="reader compact-reader">
-        {loading && (
-          <p className="notice" role="status">
-            正在读取教程……
-          </p>
-        )}
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
-          </p>
-        )}
-        {learningCard}
-      </section>
-    )
-  }
 
   return (
     <section className="reader reader-shell fade-in">
@@ -425,12 +472,18 @@ function DocumentBody({
   const [initialResume] = useState(() => personal.resume)
   const [resumeDismissed, setResumeDismissed] = useState(false)
   const scope = scopeOf(learning)
-  const allTags = useMemo(() => collectAllTags(learning.store), [learning.store])
   // The first title is already shown in the reader header; preserve remaining Markdown.
   const text = source.replace(/^\s*# [^\r\n]+\r?\n/, '')
 
-  const layer = useAnnotationLayer(article, text, personal.annotations)
+  const draftAnchor = popoverMode.kind === 'create' ? popoverMode.anchor : null
+  const layer = useAnnotationLayer(article, text, personal.annotations, draftAnchor)
   useReadingHistory(entryId, article, learning)
+
+  useEffect(() => {
+    if (layer.selected && popoverMode.kind === 'view') {
+      setPopoverMode({ kind: 'idle' })
+    }
+  }, [layer.selected, popoverMode.kind])
 
   useEffect(() => {
     if (!toast) return
@@ -438,7 +491,7 @@ function DocumentBody({
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  async function saveNewClip(anchor: Anchor, note: string, tags: string[]): Promise<Annotation | null> {
+  async function saveNewClip(anchor: Anchor, note: string): Promise<Annotation | null> {
     if (!canEdit(learning)) return null
     setAnnotationError('')
     const match = personal.annotations.find((a) => JSON.stringify(a.anchor) === JSON.stringify(anchor))
@@ -453,11 +506,10 @@ function DocumentBody({
       color: 'yellow',
       note,
       created_at: new Date().toISOString(),
-      ...(tags.length ? { tags } : {}),
     }
     if (await learning.updatePersonal(entryId, personal, { annotations: [...personal.annotations, item] })) {
       layer.dismiss()
-      const hasNote = !!note.trim() || tags.length > 0
+      const hasNote = !!note.trim()
       setToast({
         text: hasNote ? '已收藏并保存笔记' : '已收藏选中内容',
         actionLabel: hasNote ? undefined : '记笔记',
@@ -654,7 +706,6 @@ function DocumentBody({
         record={personal}
         mode={popoverMode}
         setMode={setPopoverMode}
-        allTags={allTags}
         disabled={!canEdit(learning)}
         onSaveNew={saveNewClip}
         onUpdate={updateClip}

@@ -158,15 +158,6 @@ export function IconEdit(props: IconProps) {
   )
 }
 
-export function IconTag(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M12 2H4a2 2 0 0 0-2 2v8l9.29 9.29a2 2 0 0 0 2.83 0l6.58-6.58a2 2 0 0 0 0-2.83L12 2Z" />
-      <circle cx="7" cy="7" r="1" fill="currentColor" stroke="none" />
-    </Icon>
-  )
-}
-
 export function IconTrash(props: IconProps) {
   return (
     <Icon {...props}>
