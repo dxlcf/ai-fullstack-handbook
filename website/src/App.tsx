@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Reader from './components/Reader.tsx'
 import Stats, { groups } from './components/Stats.tsx'
@@ -18,13 +18,14 @@ import {
   IconPanelLeft,
   IconSearch,
   IconSettings,
-  IconShield,
   IconSun,
 } from './components/Icons.tsx'
-import { verifyToken } from './lib/github.ts'
+import { useLearning, type LearningController } from './lib/useLearning.ts'
+import { progressOf } from './lib/progress.ts'
+import Settings from './components/Settings.tsx'
 import { MASTERY, type Progress } from './lib/metadata.ts'
 import { docRoute, GITHUB } from './lib/paths.ts'
-import type { Auth, Catalog, Entry } from './types.ts'
+import type { Catalog, Entry } from './types.ts'
 
 const BASE = import.meta.env.BASE_URL
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : '请求失败')
@@ -48,9 +49,11 @@ function splitModuleLabel(name: string) {
 }
 
 export default function App() {
-  const [entries, setEntries] = useState<Entry[] | null>(null)
+  const [catalog, setCatalog] = useState<Entry[] | null>(null)
+  const learning = useLearning()
+  const auth = learning.connection
+  const entries = useMemo(() => catalog?.map(e => ({ ...e, progress: progressOf(learning.store, e.id) })) ?? null, [catalog, learning.store])
   const [loadError, setLoadError] = useState('')
-  const [auth, setAuth] = useState<Auth | null>(null)
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('handbook-theme') === 'dark' ? 'dark' : 'light'
@@ -72,7 +75,7 @@ export default function App() {
         if (!r.ok) throw new Error('无法读取知识索引')
         return r.json() as Promise<Catalog>
       })
-      .then((data) => setEntries(data.documents))
+      .then((data) => setCatalog(data.documents))
       .catch((e) => {
         if (!c.signal.aborted) setLoadError(errorMessage(e))
       })
@@ -109,10 +112,6 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileNav])
-
-  const onProgress = useCallback((path: string, progress: Progress) => {
-    setEntries((old) => old?.map((e) => (e.path === path ? { ...e, progress } : e)) ?? null)
-  }, [])
 
   const known = useMemo(() => new Set(entries?.map((e) => e.path) ?? []), [entries])
   const grouped = useMemo(() => (entries ? groups(entries) : []), [entries])
@@ -183,7 +182,7 @@ export default function App() {
           </NavLink>
           <NavLink className={'conn-pill ' + (auth ? 'connected' : '')} to="/settings">
             <span className="status-dot" aria-hidden="true" />
-            <span>{auth ? auth.login : 'GitHub 授权'}</span>
+            <span>{auth ? auth.login : '本地学习'}</span>
           </NavLink>
           <button
             type="button"
@@ -300,19 +299,19 @@ export default function App() {
                 <Route path="/" element={<Home entries={entries} />} />
                 <Route
                   path="/doc/:module/:file"
-                  element={<DocPage entries={entries} known={known} auth={auth} onProgress={onProgress} />}
+                  element={<DocPage entries={entries} known={known} learning={learning} />}
                 />
                 <Route
                   path="/learning"
-                  element={<Dashboard entries={entries} known={known} auth={auth} onProgress={onProgress} />}
+                  element={<Dashboard entries={entries} known={known} learning={learning} />}
                 />
                 <Route path="/search" element={<SearchPage entries={entries} />} />
-                <Route path="/settings" element={<Settings auth={auth} sample={entries[0]?.path} setAuth={setAuth} />} />
+                <Route path="/settings" element={<Settings learning={learning} />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             )}
             <footer className="site-footer">
-              <span>AI Fullstack Handbook · GitHub 仓库为唯一正式数据源</span>
+              <span>AI Fullstack Handbook · 公共知识与个人学习记录分离</span>
               <a href={GITHUB} target="_blank" rel="noreferrer">
                 查看 GitHub 仓库 <IconExternal size={13} />
               </a>
@@ -345,13 +344,11 @@ function NotFound() {
 function DocPage({
   entries,
   known,
-  auth,
-  onProgress,
+  learning,
 }: {
   entries: Entry[]
   known: ReadonlySet<string>
-  auth: Auth | null
-  onProgress: (path: string, p: Progress) => void
+  learning: LearningController
 }) {
   const params = useParams()
   const path = 'docs/' + params.module + '/' + params.file
@@ -366,8 +363,7 @@ function DocPage({
       prevEntry={prev}
       nextEntry={next}
       known={known}
-      auth={auth}
-      onProgress={onProgress}
+      learning={learning}
     />
   ) : (
     <NotFound />
@@ -390,7 +386,7 @@ function Home({ entries }: { entries: Entry[] }) {
         </div>
         <h1>AI 全栈开发知识库</h1>
         <p>
-          面向 AI 全栈开发、大模型应用、RAG、Agent 与工业 AI 岗位。按模块体系化精读，支持全文检索、掌握度追踪与 GitHub 原文同步。
+          面向 AI 全栈开发、大模型应用、RAG、Agent 与工业 AI 岗位。按模块体系化精读，支持全文检索、掌握度追踪与个人学习记录同步。
         </p>
         <div className="actions">
           {nextUnread && (
@@ -460,13 +456,11 @@ function Home({ entries }: { entries: Entry[] }) {
 function Dashboard({
   entries,
   known,
-  auth,
-  onProgress,
+  learning,
 }: {
   entries: Entry[]
   known: ReadonlySet<string>
-  auth: Auth | null
-  onProgress: (path: string, p: Progress) => void
+  learning: LearningController
 }) {
   const [module, setModule] = useState('')
   const [read, setRead] = useState('')
@@ -500,7 +494,7 @@ function Dashboard({
       <div className="page-title">
         <div className="eyebrow">LEARNING ANALYTICS</div>
         <h1>学习中心</h1>
-        <p>统计和管理全部教程的学习记录。已连接 GitHub 时，编辑单篇会读取仓库最新版本并直接提交。</p>
+        <p>统计和管理你的独立学习记录。默认自动保存在本地；连接个人私有仓库后自动同步。</p>
       </div>
 
       <Stats entries={entries} />
@@ -510,7 +504,7 @@ function Dashboard({
           <div>
             <h2>知识记录明细</h2>
             <p className="muted">
-              显示 {filtered.length} / {entries.length} 项 · 其他设备的修改将在网站重新构建发布后同步到公开索引
+              显示 {filtered.length} / {entries.length} 项 · {learning.connection ? 'GitHub 私有仓库模式 · 刷新同步获取其他设备记录' : '本地学习模式 · 仅当前浏览器配置文件'}
             </p>
           </div>
           {hasFilters && (
@@ -567,7 +561,7 @@ function Dashboard({
                 关闭
               </button>
             </div>
-            <Reader key={current.path} entry={current} known={known} auth={auth} onProgress={onProgress} compact />
+            <Reader key={current.path} entry={current} known={known} learning={learning} compact />
           </div>
         )}
 
@@ -787,138 +781,3 @@ function SearchPage({ entries }: { entries: Entry[] }) {
   )
 }
 
-function Settings({
-  auth,
-  sample,
-  setAuth,
-}: {
-  auth: Auth | null
-  sample: string | undefined
-  setAuth: (a: Auth | null) => void
-}) {
-  const [token, setToken] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  async function connect(e: FormEvent) {
-    e.preventDefault()
-    if (!sample || busy) return
-    const value = token.trim()
-    setError('')
-    setBusy(true)
-    try {
-      const login = await verifyToken(value, sample)
-      setAuth({ token: value, login })
-      setToken('')
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="page-container fade-in">
-      <section className="settings">
-        <div className="page-title">
-          <div className="eyebrow">WORKSPACE SETTINGS</div>
-          <h1>系统设置</h1>
-          <p>配置 GitHub 细粒度访问令牌，以在浏览器端直接保存阅读日期、状态与掌握程度。</p>
-        </div>
-
-        <div className="panel">
-          <div className="section-heading">
-            <h2>GitHub 写入授权</h2>
-            <span className={'conn-pill ' + (auth ? 'connected' : '')}>
-              <span className="status-dot" />
-              {auth ? `已连接 · ${auth.login}` : '未连接（只读）'}
-            </span>
-          </div>
-          <p>普通访客可直接阅读全部教程；保存学习记录需要拥有 dxlcf/ai-fullstack-handbook 仓库写入权限。</p>
-
-          <div className="notice info-notice">
-            <IconShield size={17} />
-            <div>
-              此仓库为公开仓库。保存的学习记录及提交历史也公开，所有访客共享同一份记录。请勿将私人信息写入学习元数据。
-            </div>
-          </div>
-
-          {auth ? (
-            <div className="auth-connected-box">
-              <p className="notice success">
-                已验证 GitHub 用户：<strong>{auth.login}</strong>，已确认读取权限。实际写入权限将在保存时由 GitHub 校验。
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuth(null)
-                  setToken('')
-                }}
-              >
-                断开连接
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={(e) => void connect(e)} className="auth-form">
-              <label className="field">
-                Fine-grained personal access token
-                <input
-                  type="password"
-                  required
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  placeholder="github_pat_…"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                />
-              </label>
-              <button className="primary" type="submit" disabled={busy || !sample}>
-                {busy ? '正在验证…' : '连接 GitHub'}
-              </button>
-            </form>
-          )}
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="settings-sub">
-            <h3>令牌创建步骤</h3>
-            <ol className="steps-list">
-              <li>
-                打开{' '}
-                <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">
-                  GitHub 细粒度令牌设置 <IconExternal size={13} />
-                </a>
-                。
-              </li>
-              <li>
-                <strong>Resource owner</strong> 选择 <code>dxlcf</code>；有效期建议设为 30 天。
-              </li>
-              <li>
-                <strong>Repository access</strong> 选择 <code>Only select repositories</code>，仅勾选{' '}
-                <code>ai-fullstack-handbook</code>。
-              </li>
-              <li>
-                <strong>Repository permissions</strong>：<code>Contents</code> 选择 <code>Read and write</code>；
-                <code>Metadata</code> 保持 <code>Read-only</code>；其余权限不授予。
-              </li>
-              <li>复制令牌粘贴到上方密码输入框，切勿将令牌发送给聊天工具或提交到仓库。</li>
-            </ol>
-            <p className="muted">
-              安全说明：令牌仅保存在当前页面内存，不写入浏览器持久存储或构建产物，不发送至 GitHub API 以外的服务。刷新或关闭标签页后需要重新连接。
-            </p>
-          </div>
-        </div>
-
-        <div className="panel">
-          <h2>学习属性规范</h2>
-          <p className="muted">
-            阅读日期可手动修改或清空；勾选「已读」且日期为空时会自动记录浏览器当地日期。掌握程度（了解 / 熟悉 / 精通 / 尚未评估）独立于阅读状态。所有修改只有点击「保存学习记录」后才会向 GitHub 发起提交。
-          </p>
-        </div>
-      </section>
-    </div>
-  )
-}

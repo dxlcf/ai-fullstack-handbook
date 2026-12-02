@@ -1,6 +1,6 @@
 {
   "name": "ai-fullstack-handbook-web",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,7 +12,8 @@
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "npm run index && tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "export:legacy": "node --experimental-strip-types scripts/export-legacy-progress.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

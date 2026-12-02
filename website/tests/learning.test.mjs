@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_PROGRESS, readProgress, splitFrontMatter, writeProgress, validDate } from '../src/lib/metadata.ts'
 import { docRoute, resolveDocLink, resolveImage, assertDocPath } from '../src/lib/paths.ts'
-import { saveProgress } from '../src/lib/github.ts'
 const path = 'docs/07-rag/07-advanced-rag.md'
 const body = '\n# 高级 RAG\n\n正文和公式 $x^2$。\n'
 const before = '---\nread_date: null\nis_read: false\nmastery: null\nother: keep # comment\n---\n' + body
@@ -33,26 +32,4 @@ test('内部链接与图片相对路径', () => {
   assert.equal(resolveImage('assets/07-advanced-rag/01.svg', path, '/ai-fullstack-handbook/'), '/ai-fullstack-handbook/docs/07-rag/assets/07-advanced-rag/01.svg')
   assert.equal(resolveImage('https://example.org/a.png', path, '/'), undefined)
   assert.equal(resolveDocLink('javascript:alert(1)', path, new Set()), null)
-})
-test('提交使用最新 SHA、保留服务器正文并拒绝并发记录覆盖', async () => {
-  const originalFetch = globalThis.fetch
-  const latest = before + '服务器新增正文\n'
-  let writes = 0
-  globalThis.fetch = async (_url, opts) => {
-    if (opts.method === 'PUT') {
-      writes++
-      const req = JSON.parse(opts.body)
-      assert.equal(req.sha, 'fresh-sha')
-      const decoded = Buffer.from(req.content, 'base64').toString('utf8')
-      assert.equal(splitFrontMatter(decoded).body, splitFrontMatter(latest).body)
-      return Response.json({ commit: { sha: 'commit-sha' } })
-    }
-    return Response.json({type:'file',encoding:'base64',sha:'fresh-sha',content:Buffer.from(latest).toString('base64')})
-  }
-  try {
-    const result = await saveProgress(path, 'github_pat_test_only', DEFAULT_PROGRESS, changed)
-    assert.equal(result.commit, 'commit-sha')
-    await assert.rejects(() => saveProgress(path, 'github_pat_test_only', changed, DEFAULT_PROGRESS), /已经在其他位置更新/)
-    assert.equal(writes, 1)
-  } finally { globalThis.fetch = originalFetch }
 })

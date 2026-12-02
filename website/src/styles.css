@@ -2356,3 +2356,11 @@ tbody tr:last-child td {
     scroll-margin-top: 120px;
   }
 }
+
+/* V2 personal learning settings */
+.personal-auth-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: 12px; align-items: end; margin: 16px 0; }
+.personal-auth-form button { justify-self: start; }
+.personal-auth-form .field { min-width: 0; }
+.backup-file { margin-top: 16px; }
+.backup-file input { max-width: 100%; }
+@media (max-width: 760px) { .personal-auth-form { grid-template-columns: 1fr; } }

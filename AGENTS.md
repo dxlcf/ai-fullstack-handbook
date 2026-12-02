@@ -36,13 +36,13 @@
 - 插图存放于所属模块的 `assets/<教程文件名去掉.md>/` 目录，使用相对路径引用；架构图、流程图等采用独立 SVG，照片与截图使用适合的原始格式。
 - 参考资料使用可独立访问的链接，仓库不得依赖聊天记录或平台专用组件。
 
-### 学习元数据
+### 学习元数据与个人学习记录
 
-- `docs/<模块>/` 中的正式教程必须以 YAML Front Matter 开头，至少包含 `read_date: null`、`is_read: false`、`mastery: null` 三个字段；新文档按该默认值初始化。README.md、AGENTS.md 等管理文件不需要这些字段。
-- `read_date` 为 `YYYY-MM-DD` 或 `null`，表示最近阅读日期；`is_read` 为布尔值；`mastery` 为 `了解`、`熟悉`、`精通` 或 `null`（尚未评估）。阅读状态和掌握程度独立。
-- 修订、重新导出或覆盖已有教程前，读取目标文件最新版本，保留已有学习字段的值及其他 YAML 属性，不得重置或覆盖用户学习记录。
-- 在线站点位于 `website/`，只从现有 Markdown、README 索引及图示资源构建，不另建知识副本。新增教程必须同步 README 的专题索引；不得在教程正文内插入站点专用交互语法。
-- 学习记录由站点通过 GitHub API 提交；令牌不得进入仓库、构建产物或持久化浏览器存储。公开仓库中的学习记录为共享公开数据。详细维护方法见 [website/README.md](website/README.md)。
+- `docs/<模块>/` 中的正式教程必须以 YAML Front Matter 开头，三个学习属性固定为默认模板：`read_date: null`、`is_read: false`、`mastery: null`。README.md、AGENTS.md 等管理文件不需要这些字段。保留其他 YAML 属性，不改动正文。
+- V2.0 起，公共知识内容与实际个人学习数据分离。不得将真实阅读记录写入公开 Markdown、公共索引、网站构建产物或其他公共文件。发现旧版非默认记录时，先提供导出迁移方案并经用户确认，再恢复默认模板；不擅自覆盖旧数据。
+- 以稳定教程 ID 为个人记录的唯一标识，调整目录或文件名时不得随意修改已有 ID。学习记录结构为 schema_version: 1 的 progress.json，read_date 为 YYYY-MM-DD 或 null、is_read 为布尔值、mastery 为 了解、熟悉、精通 或 null。
+- 网站位于 `website/`，从 Markdown、README 索引与原始图示构建，不另建知识副本。新增教程必须同步 README 专题索引；不得向正文插入站点专用交互语法。
+- 默认 LocalStorage 本地学习模式；可选用户本人拥有的 Private GitHub 仓库同步模式。用户必须主动确认导入或迁移；默认保留目标冲突记录。个人仓库与公共知识仓库严格分离，令牌仅存当前页面内存，不能进入持久化存储、备份或构建产物。详见 [website/README.md](website/README.md)。
 
 ## 4. 仓库维护
 

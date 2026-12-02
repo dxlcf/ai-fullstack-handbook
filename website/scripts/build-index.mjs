@@ -1,7 +1,7 @@
 import { readFile, writeFile, readdir, mkdir, cp, rm } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readProgress, splitFrontMatter } from '../src/lib/metadata.ts'
+import { DEFAULT_PROGRESS, readProgress, sameProgress, splitFrontMatter } from '../src/lib/metadata.ts'
 import { DOC_PATH } from '../src/lib/paths.ts'
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -26,7 +26,8 @@ for (const dir of (await readdir(resolve(root, 'docs'), { withFileTypes: true })
     const source = await readFile(resolve(root, path), 'utf8')
     const { body } = splitFrontMatter(source)
     if (splitFrontMatter(source).yaml === null) throw new Error('正式教程缺少 YAML 元数据: ' + path)
-    documents.push({ ...row, path, module: modules.get(dir.name) ?? dir.name, progress: readProgress(source) })
+    if (!sameProgress(readProgress(source), DEFAULT_PROGRESS)) throw new Error('公共教程包含实际学习数据，请先迁移旧记录并将三个字段恢复默认值: ' + path)
+    documents.push({ ...row, path, module: modules.get(dir.name) ?? dir.name, progress: { ...DEFAULT_PROGRESS } })
     search[path] = body.toLowerCase()
     rows.delete(path)
   }

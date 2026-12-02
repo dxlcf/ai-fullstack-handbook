@@ -15,22 +15,20 @@ import {
   IconExternal,
   IconRefresh,
 } from './Icons.tsx'
-import { fetchRemoteFile, saveProgress } from '../lib/github.ts'
-import { MASTERY, readProgress, sameProgress, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
+import type { LearningController } from '../lib/useLearning.ts'
+import { MASTERY, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
 import { BRANCH, docRoute, encodePath, GITHUB, resolveDocLink, resolveImage } from '../lib/paths.ts'
-import type { Auth, Entry } from '../types.ts'
+import type { Entry } from '../types.ts'
 
 const BASE = import.meta.env.BASE_URL
 type Props = {
   entry: Entry
   prevEntry?: Entry | null
   nextEntry?: Entry | null
-  auth: Auth | null
+  learning: LearningController
   known: ReadonlySet<string>
-  onProgress: (path: string, progress: Progress) => void
   compact?: boolean
 }
-type Loaded = { content: string; baseline: Progress; editable: boolean }
 const message = (error: unknown) => (error instanceof Error ? error.message : '操作失败')
 
 const PRIORITY_CLASS: Record<string, string> = {
@@ -121,127 +119,45 @@ export default function Reader({
   entry,
   prevEntry = null,
   nextEntry = null,
-  auth,
+  learning,
   known,
-  onProgress,
   compact = false,
 }: Props) {
   const path = entry.path
-  const token = auth?.token
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [draft, setDraft] = useState<Progress | null>(null)
+  const [loaded, setLoaded] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(!compact)
   const [error, setError] = useState('')
-  const [status, setStatus] = useState('')
-  const [commit, setCommit] = useState<string | null>(null)
-  const generation = useRef(0)
-  const dirty = !!(loaded && draft && !sameProgress(loaded.baseline, draft))
+  const draft = learning.pending?.id === entry.id ? learning.pending.value : entry.progress
 
   useEffect(() => {
+    if (compact) { setLoading(false); return }
     const controller = new AbortController()
-    const run = ++generation.current
-    setLoading(true)
-    setError('')
-    setStatus('')
-    setCommit(null)
-    setSaving(false)
-    setLoaded(null)
-    setDraft(null)
+    setLoading(true); setError(''); setLoaded(null)
     async function load() {
       try {
-        let content: string
-        let editable = false
-        let warning = ''
-        if (token) {
-          try {
-            content = (await fetchRemoteFile(path, token, controller.signal)).content
-            editable = true
-          } catch (e) {
-            if (controller.signal.aborted) return
-            warning = '无法获取 GitHub 最新文件，当前仅可阅读已发布版本。' + message(e)
-            content = await published()
-          }
-        } else {
-          content = await published()
-        }
-        const baseline = readProgress(content)
-        if (controller.signal.aborted || run !== generation.current) return
-        setLoaded({ content, baseline, editable })
-        setDraft({ ...baseline })
-        setError(warning)
-        if (editable) onProgress(path, baseline)
-      } catch (e) {
-        if (!controller.signal.aborted) setError(message(e))
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }
-    async function published() {
-      const response = await fetch(BASE + encodePath(path), { signal: controller.signal, cache: 'no-cache' })
-      if (!response.ok) throw new Error('无法读取已发布教程（HTTP ' + response.status + '）')
-      return response.text()
+        const response = await fetch(BASE + encodePath(path), { signal: controller.signal, cache: 'no-cache' })
+        if (!response.ok) throw new Error('无法读取已发布教程（HTTP ' + response.status + '）')
+        const content = await response.text()
+        splitFrontMatter(content)
+        if (!controller.signal.aborted) setLoaded(content)
+      } catch (e) { if (!controller.signal.aborted) setError(message(e)) }
+      finally { if (!controller.signal.aborted) setLoading(false) }
     }
     void load()
-    return () => {
-      controller.abort()
-      generation.current++
-    }
-  }, [path, token, revision, onProgress])
-
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
-
+    return () => controller.abort()
+  }, [path, revision, compact])
   function edit(patch: Partial<Progress>) {
-    setDraft((old) => (old ? { ...old, ...patch } : old))
-    setStatus('')
-    setCommit(null)
+    learning.update(entry.id, entry.progress, { ...entry.progress, ...patch })
   }
-
-  async function save() {
-    if (!loaded?.editable || !draft || !token || !dirty || saving) return
-    const run = generation.current
-    const value = { ...draft }
-    setSaving(true)
-    setError('')
-    setStatus('')
-    setCommit(null)
-    try {
-      const result = await saveProgress(path, token, loaded.baseline, value)
-      const progress = readProgress(result.content)
-      onProgress(path, progress)
-      if (run !== generation.current) return
-      setLoaded({ content: result.content, baseline: progress, editable: true })
-      setDraft({ ...progress })
-      setCommit(result.commit)
-      setStatus(result.commit ? '已提交到 GitHub，网站发布由 Actions 自动更新。' : '没有需要提交的修改。')
-    } catch (e) {
-      if (run === generation.current) setError(message(e))
-    } finally {
-      if (run === generation.current) setSaving(false)
-    }
-  }
-
-  function reload() {
-    if (dirty && !window.confirm('重新加载将丢弃未保存的学习记录，是否继续？')) return
-    setRevision((n) => n + 1)
-  }
-
-  const body = useMemo(() => (loaded ? splitFrontMatter(loaded.content).body : ''), [loaded])
+  function reload() { setRevision(n => n + 1) }
+  const body = useMemo(() => loaded ? splitFrontMatter(loaded).body : '', [loaded])
   const readMinutes = useMemo(() => {
     const cleanLen = body.replace(/```[\s\S]*?```/g, ' ').replace(/\s+/g, '').length
     return cleanLen ? Math.max(2, Math.round(cleanLen / 420)) : null
   }, [body])
 
-  const learningCard = draft && loaded && (
+  const learningCard = (
     <div className="learning-card">
       <div className="learning-card-head">
         <div className="learning-card-title">
@@ -251,21 +167,15 @@ export default function Reader({
             {draft.is_read ? '已读' : '未读'}
           </span>
         </div>
-        <button className="quiet compact-btn" type="button" onClick={reload} disabled={saving}>
+        <button className="quiet compact-btn" type="button" onClick={() => void learning.refresh()} disabled={learning.busy}>
           <IconRefresh size={14} />
-          <span>重新加载</span>
+          <span>刷新记录</span>
         </button>
       </div>
-      {!auth && (
-        <p className="muted learning-hint-row">
-          当前为只读模式，<Link to="/settings">连接 GitHub</Link> 后可保存学习记录。
-        </p>
-      )}
-      {auth && !loaded.editable && (
-        <p className="muted learning-hint-row">请检查 GitHub 授权并重新加载。</p>
-      )}
-
-      <fieldset disabled={!loaded.editable || saving}>
+      <p className="muted learning-hint-row">{learning.connection ? '个人 GitHub 私有仓库 · ' + learning.connection.login + '/' + learning.connection.repo : '本地学习模式 · 修改自动保存在当前浏览器。'} <Link to="/settings">{learning.connection ? '管理同步' : '启用跨设备同步'}</Link></p>
+      {learning.error && <p className="notice error" role="alert">操作未确认：{learning.error}</p>}
+      {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
+      <fieldset disabled={learning.busy || (!learning.connection && !!learning.localError)}>
         <div className="fields">
           <label className="field">
             <span>阅读日期</span>
@@ -307,37 +217,8 @@ export default function Reader({
           </label>
         </div>
 
-        {(loaded.editable || dirty) && (
-          <div className="actions learning-actions">
-            <button type="button" className="primary" disabled={!dirty || saving} onClick={() => void save()}>
-              {saving ? '正在提交…' : '保存学习记录'}
-            </button>
-            <button
-              type="button"
-              className="quiet"
-              disabled={!dirty}
-              onClick={() => {
-                setDraft({ ...loaded.baseline })
-                setStatus('')
-                setCommit(null)
-              }}
-            >
-              撤销修改
-            </button>
-            {dirty && <span className="dirty-pill">有未保存更改</span>}
-          </div>
-        )}
       </fieldset>
-      {status && (
-        <p className="notice success" role="status">
-          {status}{' '}
-          {commit && (
-            <a href={GITHUB + '/commit/' + encodeURIComponent(commit)} target="_blank" rel="noreferrer">
-              查看 Commit <IconExternal size={13} />
-            </a>
-          )}
-        </p>
-      )}
+      {learning.busy ? <p className="muted" role="status">正在保存或同步……</p> : learning.status ? <p className="notice success" role="status">{learning.status}</p> : <p className="muted">修改即自动保存，无需提交公共知识文档。</p>}
     </div>
   )
 
@@ -355,11 +236,6 @@ export default function Reader({
           </p>
         )}
         {learningCard}
-        {!loading && !loaded && (
-          <button type="button" onClick={reload}>
-            重试
-          </button>
-        )}
       </section>
     )
   }
