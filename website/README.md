@@ -2,6 +2,8 @@
 
 网站使用 React、TypeScript、Vite、React Router、React Markdown、KaTeX、ECharts 与 YAML，使用 GitHub Pages 托管。原始知识文档仍保存在仓库 `docs/` 目录，README 是正式教程索引。前端仅在构建时复制文档和图示到发布目录，不维护第二份源文档。
 
+读者可参阅[用户使用指南](user-guide.md)，了解教程阅读、笔记、进度与跨设备同步的操作步骤。
+
 ## 1. 首次部署
 
 1. 进入 [仓库 Pages 设置](https://github.com/dxlcf/ai-fullstack-handbook/settings/pages)，在 **Build and deployment → Source** 选择 **GitHub Actions**。
