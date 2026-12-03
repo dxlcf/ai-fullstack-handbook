@@ -199,8 +199,11 @@ export default function Settings({ learning }: { learning: LearningController })
           {connection ? (
             <div className="auth-connected-box">
               <p className="notice success">
-                已连接 {connection.login}/{connection.repo}（{connection.branch}），本地与云端记录将自动双向同步至{' '}
-                <code>progress.json</code>。
+                <span className="sync-connection-title">已连接 · {connection.branch} 分支</span>
+                <span className="sync-connection-detail">
+                  本地与云端学习记录将自动双向同步至{' '}
+                  <code>progress.json</code>。
+                </span>
               </p>
               <div className="actions">
                 <button type="button" disabled={busy} onClick={() => learning.disconnect()}>
