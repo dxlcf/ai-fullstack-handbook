@@ -15,7 +15,10 @@ import {
 import tokenGuideImg from '../assets/github-token-guide.jpg'
 
 function downloadStore(store: ProgressStore, name: string) {
-  const url = URL.createObjectURL(new Blob([serializeStore(store)], { type: 'application/json' }))
+  downloadJson(serializeStore(store), name)
+}
+function downloadJson(text: string, name: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
   link.download = name
@@ -60,6 +63,7 @@ function StorePills({ summary }: { summary: StoreSummary }) {
 export default function Settings({ learning }: { learning: LearningController }) {
   const { connection, busy, syncing } = learning
   const [token, setToken] = useState('')
+  const [renewing, setRenewing] = useState(false)
   const [repo, setRepo] = useState(() => learning.savedRepo || DEFAULT_REPOSITORY)
   const [importPolicy, setImportPolicy] = useState<MergePolicy>('keep')
   const [fileData, setFileData] = useState<ProgressStore | null>(null)
@@ -104,7 +108,7 @@ export default function Settings({ learning }: { learning: LearningController })
 
   async function connect(e: FormEvent) {
     e.preventDefault()
-    if (await learning.connect(token.trim(), repo.trim())) setToken('')
+    if (await learning.connect(token.trim(), repo.trim())) { setToken(''); setRenewing(false) }
   }
 
   async function chooseFile(file: File | undefined) {
@@ -161,6 +165,7 @@ export default function Settings({ learning }: { learning: LearningController })
   const fileResult = filePreview?.result
   const importDisabled =
     busy ||
+    learning.pendingCount > 0 ||
     readingFile ||
     !fileData ||
     !fileSummary?.hasData ||
@@ -182,9 +187,9 @@ export default function Settings({ learning }: { learning: LearningController })
           <div className="section-heading">
             <h2>个人仓库同步</h2>
             <div className="section-heading-actions">
-              <span className={'conn-pill ' + (connection ? 'connected' : '')}>
+              <span className={'conn-pill ' + (connection ? 'connected ' : '') + (learning.conflictCount || learning.error ? 'sync-problem' : syncing || learning.pendingCount ? 'sync-pending' : '')}>
                 <span className="status-dot" />
-                {connection ? 'GitHub 自动同步' : '本地学习'}
+                {connection ? 'GitHub · ' + learning.syncLabel : learning.syncLabel}
               </span>
             </div>
           </div>
@@ -196,17 +201,24 @@ export default function Settings({ learning }: { learning: LearningController })
             <StorePills summary={currentSummary} />
           </div>
 
-          {connection ? (
+          {connection && !renewing ? (
             <div className="auth-connected-box">
               <p className="notice success">
                 <span className="sync-connection-title">已连接 · {connection.branch} 分支</span>
                 <span className="sync-connection-detail">
-                  本地与云端学习记录将自动双向同步至{' '}
+                  收藏、笔记和进度先保存至本地，再自动批量同步至{' '}
                   <code>progress.json</code>。
                 </span>
               </p>
               <div className="actions">
-                <button type="button" disabled={busy} onClick={() => learning.disconnect()}>
+                <button type="button" disabled={busy || syncing} onClick={() => void learning.refresh()}>
+                  立即同步
+                </button>
+                <button type="button" disabled={busy} onClick={() => { setRepo(connection.repo); setToken(''); setRenewing(true) }}>
+                  更新令牌
+                </button>
+                <button type="button" disabled={busy || syncing || learning.pendingCount > 0}
+                  title={learning.pendingCount ? '请先同步或处理待同步修改' : undefined} onClick={() => learning.disconnect()}>
                   断开连接
                 </button>
                 <a
@@ -227,6 +239,7 @@ export default function Settings({ learning }: { learning: LearningController })
                 <input
                   required
                   maxLength={100}
+                  disabled={!!connection}
                   value={repo}
                   onChange={(e) => setRepo(e.target.value)}
                   placeholder="ai-handbook-progress"
@@ -247,8 +260,9 @@ export default function Settings({ learning }: { learning: LearningController })
                 />
               </label>
               <button className="primary" type="submit" disabled={busy}>
-                {busy ? '连接并同步中…' : '连接并自动同步'}
+                {busy ? '连接并同步中…' : renewing ? '更新令牌并连接' : '连接并自动同步'}
               </button>
+              {renewing && <button type="button" disabled={busy} onClick={() => { setToken(''); setRenewing(false) }}>取消更新</button>}
             </form>
           )}
 
@@ -260,12 +274,38 @@ export default function Settings({ learning }: { learning: LearningController })
             </div>
           )}
 
+          {connection && learning.pendingCount > 0 && (
+            <div className="auth-connected-box">
+              <p className="notice" role="status">
+                {learning.pendingCount} 次修改已保存到当前浏览器，尚未完成跨设备同步。
+                {learning.conflictCount > 0 && ' 其中有 ' + learning.conflictCount + ' 处冲突，云端版本未被覆盖。'}
+                {' '}可以继续阅读和编辑。请勿清理站点数据。
+              </p>
+              <div className="actions actions-tight">
+                <button type="button" disabled={busy} onClick={() => {
+                  const json = learning.exportPending()
+                  if (json) downloadJson(json, 'ai-handbook-pending-' + dateTag + '.json')
+                }}>导出待同步明细</button>
+                {learning.conflictCount > 0 && (
+                  <button type="button" disabled={busy || syncing} onClick={() => {
+                    if (window.confirm('请先导出待同步明细。确认仅放弃有冲突的本地修改、保留云端版本？其他待同步修改不会被清除。'))
+                      void learning.discardPending(true)
+                  }}>保留云端冲突版本</button>
+                )}
+                <button type="button" className="quiet danger-quiet" disabled={busy || syncing} onClick={() => {
+                  if (window.confirm('请先导出待同步明细与当前备份。确认放弃全部未同步的本地修改？此操作不可撤销。'))
+                    void learning.discardPending()
+                }}>放弃全部待同步修改</button>
+              </div>
+              <p className="muted">待同步明细用于保留冲突原文和编辑前后的值，不是可直接导入的 progress.json 备份。</p>
+            </div>
+          )}
           {learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
           {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
           {learning.status && <p className="notice success" role="status">{learning.status}</p>}
           {(busy || syncing) && (
             <p className="muted" role="status">
-              {busy ? '正在连接并同步，请勿关闭页面。' : '正在后台同步云端最新记录…'}
+              {busy ? '正在处理连接、导入或手动同步，请勿关闭页面。' : '正在后台同步，不影响继续阅读和编辑。'}
             </p>
           )}
 

@@ -1,211 +1,278 @@
 import type { Personal } from './personal.ts'
 import { useEffect, useRef, useState } from 'react'
 import {
-  clearSavedConnection,
-  connectAndSync,
-  importRecords,
-  loadSavedConnection,
-  refreshRepository,
-  savePersonalRecord,
-  saveRecord,
-  saveSavedConnection,
-  type Connection,
-  type Snapshot,
+  clearSavedConnection, connectRepository, importRecords, isWriteConflict, loadSavedConnection,
+  refreshRepository, saveSavedConnection, writeSnapshot, SYNC_CONFIG_KEY,
+  type Connection, type Snapshot,
 } from './github.ts'
 import {
-  assertImportBaseline,
-  emptyStore,
-  loadLocal,
-  LOCAL_KEY,
-  mergeStores,
-  persistLocal,
-  updatePersonalRecord,
-  updateRecord,
-  type MergePolicy,
-  type ProgressStore,
+  assertImportBaseline, emptyStore, loadLocal, LOCAL_KEY, mergeStores, persistLocal,
+  updatePersonalRecord, updateRecord, type MergePolicy, type ProgressStore,
 } from './progress.ts'
-import { SYNC_CONFIG_KEY } from './github.ts'
+import {
+  acknowledge, assertStoreSize, CACHE_PREFIX, clearConfirmed, enqueueMutation, optimisticView, OUTBOX_PREFIX,
+  personalChanges, persistConfirmed, planSync, progressChanges, readConfirmed, readQueue, syncScope, type Change,
+} from './syncQueue.ts'
 import type { Progress } from './metadata.ts'
 
-type Session = { connection: Connection; snapshot: Snapshot }
-const AUTO_SYNC_COOLDOWN_MS = 15000
-const AUTO_SYNC_INTERVAL_MS = 120000
-
-const message = (e: unknown) => (e instanceof Error ? e.message : '学习记录操作失败')
-
-function isNetworkFailure(e: unknown) {
-  return (typeof navigator !== 'undefined' && navigator.onLine === false) || e instanceof TypeError
-}
+type Session = { connection: Connection; snapshot: Snapshot; view: ProgressStore }
+const AUTO_SYNC_COOLDOWN_MS = 8000
+const AUTO_SYNC_INTERVAL_MS = 45000
+const BATCH_DELAY_MS = 600
+const MAX_RETRY_MS = 60000
+const message = (e: unknown) => e instanceof Error ? e.message : '学习记录操作失败'
 
 function initialLocal() {
-  try {
-    return { store: loadLocal(window.localStorage), error: '' }
-  } catch (e) {
-    return { store: emptyStore(), error: '无法读取本地学习记录：' + message(e) + '。原数据未被覆盖。' }
-  }
+  try { return { store: loadLocal(window.localStorage), error: '' } }
+  catch (e) { return { store: emptyStore(), error: '无法读取本地学习记录：' + message(e) + '。原数据未被覆盖。' } }
 }
-
 function safeSavedConnection() {
-  try {
-    return loadSavedConnection(window.localStorage)
-  } catch {
-    return null
-  }
+  try { return loadSavedConnection(window.localStorage) }
+  catch { return null }
 }
-
+function cachedSession(): Session | null {
+  try {
+    const saved = safeSavedConnection()
+    if (!saved?.identity) return null
+    const connection: Connection = { repo: saved.repo, token: saved.token, ...saved.identity }
+    const snapshot = readConfirmed(window.localStorage, connection)
+    if (!snapshot) return null
+    return { connection, snapshot, view: optimisticView(snapshot.store, readQueue(window.localStorage, connection)) }
+  } catch { return null }
+}
+function countQueued(session: Session | null) {
+  try { return session ? readQueue(window.localStorage, session.connection).length : 0 }
+  catch { return 0 }
+}
+function sameSession(a: Connection, b: Connection) {
+  return syncScope(a) === syncScope(b) && a.token === b.token && a.repo === b.repo && a.login === b.login
+}
+// Serialize remote writes across tabs when Web Locks is available. GitHub SHA
+// checks still protect against writes from other browsers and devices.
+async function withSyncLock<T>(c: Connection, work: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request('ai-handbook-sync:' + syncScope(c), () => work())
+  }
+  return work()
+}
 export function useLearning() {
   const [localState, setLocalState] = useState(initialLocal)
-  const [session, setSession] = useState<Session | null>(null)
-  const [bootstrapping, setBootstrapping] = useState(() => safeSavedConnection() !== null)
+  const [session, setSession] = useState<Session | null>(cachedSession)
+  const [bootstrapping, setBootstrapping] = useState(() => !session && safeSavedConnection() !== null)
   const [fgBusy, setFgBusy] = useState(false)
   const [syncing, setSyncing] = useState(false)
+  const [verified, setVerified] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  const [pending, setPending] = useState<{ id: string; value: Progress } | null>(null)
+  const [pendingCount, setPendingCount] = useState(() => countQueued(session))
+  const [conflictCount, setConflictCount] = useState(0)
   const [savedRepo, setSavedRepo] = useState(() => safeSavedConnection()?.repo ?? '')
 
-  const sessionRef = useRef<Session | null>(null)
+  const sessionRef = useRef<Session | null>(session)
   const localErrorRef = useRef(localState.error)
   localErrorRef.current = localState.error
   const queueRef = useRef(Promise.resolve())
   const fgCountRef = useRef(0)
   const bgActiveRef = useRef(false)
   const lastSyncAtRef = useRef(0)
+  const timerRef = useRef(0)
+  const retryRef = useRef(0)
   const bootedRef = useRef(false)
-
   const busy = fgBusy || bootstrapping
-  const store = session?.snapshot.store ?? localState.store
+  const store = session?.view ?? localState.store
 
   function updateSession(next: Session | null) {
     sessionRef.current = next
     setSession(next)
   }
-
-  function mirrorToLocal(nextStore: ProgressStore) {
+  function isCurrent(c: Connection) {
+    const current = sessionRef.current?.connection
+    const saved = safeSavedConnection()
+    return !!current && sameSession(current, c) && saved?.token === c.token && saved.repo === c.repo &&
+      saved.identity?.repoId === c.repoId && saved.identity.userId === c.userId && saved.identity.branch === c.branch
+  }
+  function mirrorToLocal(next: ProgressStore) {
     if (localErrorRef.current) return
     try {
-      persistLocal(window.localStorage, nextStore)
-      localErrorRef.current = ''
-      setLocalState({ store: nextStore, error: '' })
-    } catch {
-      /* ignore localStorage quota errors when syncing remotely */
-    }
+      persistLocal(window.localStorage, next)
+      setLocalState({ store: next, error: '' })
+    } catch { /* scoped confirmed cache and outbox remain the durable source */ }
   }
-
-  function runForeground(work: () => Promise<void>, refreshOnConflict = false): Promise<boolean> {
+  function showSnapshot(c: Connection, snapshot: Snapshot, mirror = false) {
+    const entries = readQueue(window.localStorage, c)
+    const view = optimisticView(snapshot.store, entries)
+    updateSession({ connection: c, snapshot, view })
+    setPendingCount(entries.length)
+    setConflictCount(planSync(snapshot.store, entries).conflicts.size)
+    if (mirror) mirrorToLocal(snapshot.store)
+  }
+  function syncStatus(conflicts: number, remaining: number) {
+    setConflictCount(conflicts)
+    setVerified(true)
+    setError(conflicts ? '发现其他设备对同一内容的冲突修改。云端内容未被覆盖，本地修改仍保存在待同步队列中；请在学习设置中核对或导出备份。' : '')
+    setStatus(conflicts ? '非冲突记录已同步；冲突修改仍保留在本地' :
+      remaining ? '已保存至本地，等待下一批同步' : '本地与个人 GitHub 私有仓库已同步')
+  }
+  function runForeground(work: () => Promise<void>): Promise<boolean> {
     fgCountRef.current++
     setFgBusy(true)
     setError('')
-    setStatus('')
     const task = queueRef.current.then(async () => {
-      try {
-        await work()
-        return true
-      } catch (e) {
-        if (refreshOnConflict && sessionRef.current && e instanceof Error && /其他设备|并发修改/.test(e.message)) {
-          try {
-            const latest = await refreshRepository(sessionRef.current.connection)
-            updateSession({ connection: sessionRef.current.connection, snapshot: latest })
-            mirrorToLocal(latest.store)
-            setError('检测到其他设备刚更新了该记录，已自动同步最新内容，请确认后再修改')
-            return false
-          } catch {
-            /* keep original error */
-          }
-        }
-        setError(message(e))
-        return false
-      } finally {
+      try { await work(); return true }
+      catch (e) { setError(message(e)); return false }
+      finally {
         fgCountRef.current--
-        if (fgCountRef.current === 0) {
-          setFgBusy(false)
-          setPending(null)
-        }
+        if (!fgCountRef.current) setFgBusy(false)
       }
     })
-    queueRef.current = task.then(
-      () => undefined,
-      () => undefined,
-    )
+    queueRef.current = task.then(() => undefined, () => undefined)
     return task
+  }
+  function scheduleSync(delay = BATCH_DELAY_MS) {
+    window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => {
+      if (!safeSavedConnection()) return
+      if (fgCountRef.current || bgActiveRef.current) {
+        scheduleSync(BATCH_DELAY_MS)
+        return
+      }
+      void syncInBackground()
+    }, Math.max(delay, retryRef.current))
+  }
+
+  async function attach(token: string, name: string, automatic = false) {
+    const original = safeSavedConnection()
+    const { connection: c, snapshot: remote } = await connectRepository(token, name)
+    const previous = sessionRef.current
+    if (automatic && (!original || safeSavedConnection()?.token !== original.token ||
+        safeSavedConnection()?.repo !== original.repo)) return
+    if (previous && syncScope(previous.connection) !== syncScope(c) &&
+        readQueue(window.localStorage, previous.connection).length)
+      throw new Error('旧仓库仍有未同步修改，请先同步或导出并处理待同步记录')
+    if (automatic && original?.identity &&
+        (original.identity.repoId !== c.repoId || original.identity.userId !== c.userId || original.identity.branch !== c.branch))
+      throw new Error('个人仓库或默认分支已变化，请在学习设置中重新连接')
+    await withSyncLock(c, async () => {
+      const cached = readConfirmed(window.localStorage, c)
+      const entries = readQueue(window.localStorage, c)
+      let snapshot = remote
+      // First connection imports the independent local records. On subsequent
+      // boots only replay the journal: merging an old cache could resurrect deletions.
+      if (!cached && !entries.length) {
+        const currentLocal = initialLocal()
+        const input = currentLocal.error ? emptyStore() : currentLocal.store
+        const latest = await refreshRepository(c)
+        const merged = mergeStores(latest.store, input, 'keep')
+        if (merged.added || merged.merged) {
+          assertStoreSize(merged.store)
+          snapshot = await writeSnapshot(c, latest, merged.store)
+        } else snapshot = latest
+      } else snapshot = await refreshRepository(c)
+      if (automatic && (!original || safeSavedConnection()?.token !== original.token ||
+          safeSavedConnection()?.repo !== original.repo)) return
+      persistConfirmed(window.localStorage, c, snapshot)
+      saveSavedConnection(window.localStorage, {
+        repo: c.repo, token: c.token,
+        identity: { login: c.login, userId: c.userId, repoId: c.repoId, branch: c.branch },
+      })
+      setSavedRepo(c.repo)
+      showSnapshot(c, snapshot, true)
+      syncStatus(0, readQueue(window.localStorage, c).length)
+    })
+    retryRef.current = 0
+    if (isCurrent(c) && readQueue(window.localStorage, c).length) scheduleSync(0)
+  }
+
+  async function flushActive(c: Connection) {
+    await withSyncLock(c, async () => {
+      if (!isCurrent(c)) return
+      // Always read the latest SHA before merging. Retry a racing GitHub
+      // commit once, then use the background backoff without losing the outbox.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const latest = await refreshRepository(c)
+        if (!isCurrent(c)) return
+        const entries = readQueue(window.localStorage, c)
+        const plan = planSync(latest.store, entries)
+        let snapshot = latest
+        if (plan.store !== latest.store) {
+          assertStoreSize(plan.store)
+          try { snapshot = await writeSnapshot(c, latest, plan.store) }
+          catch (e) { if (!attempt && isWriteConflict(e)) continue; throw e }
+        }
+        if (!isCurrent(c)) return
+        // Cache the acknowledged remote snapshot before removing journal entries.
+        // A crash or a lost HTTP response can safely replay the same desired values.
+        persistConfirmed(window.localStorage, c, snapshot)
+        acknowledge(window.localStorage, entries, plan.settled)
+        showSnapshot(c, snapshot, true)
+        const remaining = readQueue(window.localStorage, c)
+        syncStatus(plan.conflicts.size, remaining.length)
+        retryRef.current = 0
+        const captured = new Set(entries.map(e => e.key))
+        if (remaining.some(e => !captured.has(e.key))) scheduleSync()
+        return
+      }
+    })
+    lastSyncAtRef.current = Date.now()
   }
 
   function syncInBackground(isBootstrap = false) {
-    if (bgActiveRef.current || (!isBootstrap && fgCountRef.current > 0)) return Promise.resolve()
+    if (bgActiveRef.current || fgCountRef.current) {
+      if (isBootstrap) scheduleSync()
+      return Promise.resolve()
+    }
     bgActiveRef.current = true
     setSyncing(true)
     const task = queueRef.current.then(async () => {
       try {
         const active = sessionRef.current
-        if (active) {
-          const snapshot = await refreshRepository(active.connection)
-          updateSession({ connection: active.connection, snapshot })
-          mirrorToLocal(snapshot.store)
-          setError('')
-          return
-        }
         const saved = safeSavedConnection()
         if (!saved) return
-        setSavedRepo(saved.repo)
-        const currentLocal = initialLocal()
-        localErrorRef.current = currentLocal.error
-        setLocalState(currentLocal)
-        const localInput = currentLocal.error ? emptyStore() : currentLocal.store
-        const { connection, snapshot } = await connectAndSync(saved.token, saved.repo, localInput)
-        updateSession({ connection, snapshot })
-        mirrorToLocal(snapshot.store)
-        setError('')
+        if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('当前离线')
+        if (active) await flushActive(active.connection)
+        else await attach(saved.token, saved.repo, true)
+        retryRef.current = 0
       } catch (e) {
-        if (isNetworkFailure(e)) {
-          setError('当前处于离线或网络不可用状态，学习记录已暂存本地，恢复联网后将自动同步。')
-        } else {
-          setError(message(e))
-        }
+        setVerified(false)
+        setError('云端同步未完成：' + message(e) + '。已接受的本地修改仍保留，恢复联网后自动重试。')
+        retryRef.current = Math.min(MAX_RETRY_MS, retryRef.current ? retryRef.current * 2 : 2000)
+        scheduleSync(retryRef.current)
       } finally {
         bgActiveRef.current = false
         lastSyncAtRef.current = Date.now()
         setSyncing(false)
-        if (isBootstrap) setBootstrapping(false)
+        setBootstrapping(false)
       }
     })
-    queueRef.current = task.then(
-      () => undefined,
-      () => undefined,
-    )
+    queueRef.current = task.then(() => undefined, () => undefined)
     return task
   }
 
   useEffect(() => {
     if (bootedRef.current) return
     bootedRef.current = true
-    if (safeSavedConnection()) {
-      void syncInBackground(true)
-    } else {
-      setBootstrapping(false)
-    }
+    if (safeSavedConnection()) void syncInBackground(true)
+    else setBootstrapping(false)
   }, [])
 
   useEffect(() => {
-    const triggerAutoSync = (force = false) => {
-      if (document.visibilityState === 'hidden') return
-      if (!sessionRef.current && !safeSavedConnection()) return
-      if (!force && Date.now() - lastSyncAtRef.current < AUTO_SYNC_COOLDOWN_MS) return
-      void syncInBackground()
+    const trigger = (force = false) => {
+      if (document.visibilityState === 'hidden' || !safeSavedConnection()) return
+      if (!force && (retryRef.current || Date.now() - lastSyncAtRef.current < AUTO_SYNC_COOLDOWN_MS)) return
+      if (force) { retryRef.current = 0; window.clearTimeout(timerRef.current) }
+      if (bgActiveRef.current || fgCountRef.current) scheduleSync(0)
+      else void syncInBackground()
     }
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') triggerAutoSync()
-    }
-    const onFocus = () => triggerAutoSync()
-    const onOnline = () => triggerAutoSync(true)
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && sessionRef.current) triggerAutoSync()
-    }, AUTO_SYNC_INTERVAL_MS)
-
+    const onVisibility = () => { if (document.visibilityState === 'visible') trigger() }
+    const onFocus = () => trigger()
+    const onOnline = () => trigger(true)
+    const timer = window.setInterval(() => trigger(), AUTO_SYNC_INTERVAL_MS)
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', onFocus)
     window.addEventListener('online', onOnline)
     return () => {
       window.clearInterval(timer)
+      window.clearTimeout(timerRef.current)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', onFocus)
       window.removeEventListener('online', onOnline)
@@ -214,15 +281,36 @@ export function useLearning() {
 
   useEffect(() => {
     const handle = (e: StorageEvent) => {
-      if (e.key === LOCAL_KEY || e.key === null) setLocalState(initialLocal())
+      if (e.key === LOCAL_KEY || e.key === null) {
+        if (!sessionRef.current) setLocalState(initialLocal())
+      }
       if (e.key === SYNC_CONFIG_KEY || e.key === null) {
         const saved = safeSavedConnection()
         setSavedRepo(saved?.repo ?? '')
-        if (!saved && sessionRef.current) {
-          updateSession(null)
+        const active = sessionRef.current
+        if (!saved) {
+          window.clearTimeout(timerRef.current)
+          updateSession(null); setPendingCount(0); setConflictCount(0); setVerified(false)
+          setLocalState(initialLocal()); setBootstrapping(false)
           setStatus('已在其他标签页断开 GitHub 同步')
-        } else if (saved && !sessionRef.current) {
-          void syncInBackground()
+        } else if (!active || saved.token !== active.connection.token || saved.repo !== active.connection.repo ||
+            saved.identity?.repoId !== active.connection.repoId || saved.identity?.branch !== active.connection.branch ||
+            saved.identity?.userId !== active.connection.userId) {
+          const cached = cachedSession()
+          updateSession(cached); setPendingCount(countQueued(cached)); setConflictCount(0); setVerified(false)
+          setBootstrapping(!cached)
+          retryRef.current = 0
+          scheduleSync(0)
+        }
+      }
+      if (e.key === null || e.key.startsWith(OUTBOX_PREFIX) || e.key.startsWith(CACHE_PREFIX)) {
+        const active = sessionRef.current
+        if (active) {
+          try {
+            const snapshot = readConfirmed(window.localStorage, active.connection) ?? active.snapshot
+            showSnapshot(active.connection, snapshot)
+            if (e.key?.startsWith(OUTBOX_PREFIX) && e.oldValue === null && e.newValue !== null) scheduleSync()
+          } catch (err) { setError(message(err)) }
         }
       }
     }
@@ -232,120 +320,147 @@ export function useLearning() {
 
   useEffect(() => {
     if (!fgBusy) return
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [fgBusy])
 
+  function enqueue(c: Connection, changes: Change[]) {
+    if (!isCurrent(c)) throw new Error('同步配置已变化，请重新操作')
+    if (!changes.length) return
+    const base = readConfirmed(window.localStorage, c) ?? sessionRef.current!.snapshot
+    // Persist first, then update React. Returning success means a durable
+    // local save, not a completed GitHub write.
+    const entries = enqueueMutation(window.localStorage, c, base.store, changes)
+    updateSession({ connection: c, snapshot: base, view: optimisticView(base.store, entries) })
+    setPendingCount(entries.length)
+    setConflictCount(planSync(base.store, entries).conflicts.size)
+    setStatus('已保存至本地，正在等待后台同步')
+    scheduleSync()
+  }
   function update(id: string, baseline: Progress, value: Progress) {
-    setPending({ id, value })
-    void runForeground(async () => {
+    try {
       const active = sessionRef.current
-      if (active) {
-        const snapshot = await saveRecord(active.connection, id, baseline, value)
-        updateSession({ connection: active.connection, snapshot })
-        mirrorToLocal(snapshot.store)
-        lastSyncAtRef.current = Date.now()
-        setStatus('已自动同步至个人私有 GitHub 仓库')
-      } else {
-        const latest = loadLocal(window.localStorage)
-        const next = updateRecord(latest, id, baseline, value)
-        persistLocal(window.localStorage, next)
-        setLocalState({ store: next, error: '' })
+      if (active) enqueue(active.connection, progressChanges(id, baseline, value))
+      else {
+        const next = updateRecord(loadLocal(window.localStorage), id, baseline, value)
+        assertStoreSize(next); persistLocal(window.localStorage, next)
+        setLocalState({ store: next, error: '' }); setError('')
         setStatus('已自动保存到本地浏览器')
       }
-    }, true)
+    } catch (e) { setError(message(e)) }
   }
-
-  function updatePersonal(id: string, baseline: Personal, patch: Partial<Personal>) {
-    return runForeground(async () => {
+  async function updatePersonal(id: string, baseline: Personal, patch: Partial<Personal>) {
+    try {
       const active = sessionRef.current
-      if (active) {
-        const snapshot = await savePersonalRecord(active.connection, id, baseline, patch)
-        updateSession({ connection: active.connection, snapshot })
-        mirrorToLocal(snapshot.store)
-        lastSyncAtRef.current = Date.now()
-        setStatus('个人知识记录已同步至私有仓库')
-      } else {
-        const latest = loadLocal(window.localStorage)
-        const next = updatePersonalRecord(latest, id, baseline, patch)
-        persistLocal(window.localStorage, next)
-        setLocalState({ store: next, error: '' })
+      if (active) enqueue(active.connection, personalChanges(id, baseline, patch))
+      else {
+        const next = updatePersonalRecord(loadLocal(window.localStorage), id, baseline, patch)
+        assertStoreSize(next); persistLocal(window.localStorage, next)
+        setLocalState({ store: next, error: '' }); setError('')
         setStatus('个人知识记录已保存在本地浏览器')
       }
-    }, true)
+      return true
+    } catch (e) { setError(message(e)); return false }
   }
 
   function connect(token: string, name: string) {
-    return runForeground(async () => {
-      const currentLocal = initialLocal()
-      localErrorRef.current = currentLocal.error
-      setLocalState(currentLocal)
-      const localInput = currentLocal.error ? emptyStore() : currentLocal.store
-      const { connection, snapshot, merged } = await connectAndSync(token, name, localInput)
-      saveSavedConnection(window.localStorage, { repo: connection.repo, token: connection.token })
-      setSavedRepo(connection.repo)
-      updateSession({ connection, snapshot })
-      mirrorToLocal(snapshot.store)
-      lastSyncAtRef.current = Date.now()
-      const parts: string[] = []
-      if (merged.added) parts.push('新增 ' + merged.added + ' 项')
-      if (merged.merged) parts.push('补充合并 ' + merged.merged + ' 项')
-      if (merged.skipped) parts.push('保留云端冲突 ' + merged.skipped + ' 项')
-      setStatus(
-        parts.length
-          ? '已连接个人私有仓库并自动完成双向同步：' + parts.join('，') + '。'
-          : '已连接个人私有仓库，本地与云端记录已自动同步一致。',
-      )
-    })
+    return runForeground(async () => { await attach(token, name); setBootstrapping(false) })
   }
-
   function disconnect() {
-    if (fgCountRef.current > 0) return
-    clearSavedConnection(window.localStorage)
-    setSavedRepo('')
-    updateSession(null)
-    setLocalState(initialLocal())
-    setPending(null)
-    setError('')
-    setStatus('已断开 GitHub，已清除本地保存的令牌并恢复独立本地学习模式')
+    if (fgCountRef.current || bgActiveRef.current) {
+      setError('当前正在同步，请在同步完成后断开连接'); return
+    }
+    try {
+      const active = sessionRef.current
+      if (!active) {
+        const saved = safeSavedConnection()
+        if (saved?.identity && readQueue(window.localStorage, { repo: saved.repo, token: saved.token, ...saved.identity }).length)
+          throw new Error('已保存的仓库仍有未同步修改，请重新连接后处理')
+      }
+      if (active) {
+        if (readQueue(window.localStorage, active.connection).length)
+          throw new Error('仍有未同步修改，请先同步，或导出备份后明确放弃待同步修改')
+        persistLocal(window.localStorage, active.snapshot.store)
+        clearConfirmed(window.localStorage, active.connection)
+      }
+      clearSavedConnection(window.localStorage)
+      window.clearTimeout(timerRef.current)
+      retryRef.current = 0
+      setSavedRepo(''); updateSession(null); setLocalState(initialLocal())
+      setPendingCount(0); setConflictCount(0); setVerified(false); setError('')
+      setStatus('已断开 GitHub，已清除本地保存的令牌并恢复独立本地学习模式')
+    } catch (e) { setError(message(e)) }
   }
-
   function refresh() {
+    retryRef.current = 0
+    window.clearTimeout(timerRef.current)
     return runForeground(async () => {
       const active = sessionRef.current
-      if (active) {
-        const snapshot = await refreshRepository(active.connection)
-        updateSession({ connection: active.connection, snapshot })
-        mirrorToLocal(snapshot.store)
-        lastSyncAtRef.current = Date.now()
-      } else {
-        const latest = loadLocal(window.localStorage)
-        setLocalState({ store: latest, error: '' })
+      const saved = safeSavedConnection()
+      try {
+        if (active) await flushActive(active.connection)
+        else if (saved) await attach(saved.token, saved.repo, true)
+        else setLocalState(initialLocal())
+      } catch (e) {
+        if (saved) { retryRef.current = 2000; scheduleSync() }
+        setVerified(false)
+        throw e
       }
     })
   }
-
+  function exportPending() {
+    try {
+      const active = sessionRef.current
+      if (!active) return null
+      const entries = readQueue(window.localStorage, active.connection)
+      const snapshot = readConfirmed(window.localStorage, active.connection) ?? active.snapshot
+      return JSON.stringify({ format: 'ai-handbook-pending-v1', confirmed: snapshot.store,
+        pending: entries.map(({ order, changes }) => ({ order, changes })) }, null, 2) + '\n'
+    } catch (e) { setError(message(e)); return null }
+  }
+  // Explicit user decision only; never automatically remove conflicting or
+  // unsynced local edits. The settings UI asks the user to export a backup.
+  function discardPending(onlyConflicts = false) {
+    return runForeground(async () => {
+      const active = sessionRef.current
+      if (!active) return
+      await withSyncLock(active.connection, async () => {
+        const c = active.connection
+        if (!isCurrent(c)) return
+        const entries = readQueue(window.localStorage, c)
+        const snapshot = readConfirmed(window.localStorage, c) ?? active.snapshot
+        if (onlyConflicts) acknowledge(window.localStorage, entries, planSync(snapshot.store, entries).conflicts)
+        else for (const entry of entries) window.localStorage.removeItem(entry.key)
+        showSnapshot(c, snapshot, true)
+        setError(''); setVerified(false); retryRef.current = 0
+        setStatus(onlyConflicts ? '已按你的确认保留云端冲突版本，其他待同步修改不受影响' : '已按你的确认放弃待同步修改，保留最后确认的云端记录')
+      })
+      scheduleSync(0)
+    })
+  }
   function importData(incoming: ProgressStore, policy: MergePolicy) {
     return runForeground(async () => {
       let result: { added: number; merged: number; overwritten: number; skipped: number }
       const active = sessionRef.current
       if (active) {
-        const merged = await importRecords(active.connection, active.snapshot.store, incoming, policy)
-        updateSession({ connection: active.connection, snapshot: merged.snapshot })
-        mirrorToLocal(merged.snapshot.store)
-        lastSyncAtRef.current = Date.now()
-        result = merged
+        result = await withSyncLock(active.connection, async () => {
+          if (readQueue(window.localStorage, active.connection).length)
+            throw new Error('请先完成待同步修改或处理冲突，再导入备份')
+          const merged = await importRecords(active.connection, active.view, incoming, policy)
+          if (isCurrent(active.connection)) {
+            persistConfirmed(window.localStorage, active.connection, merged.snapshot)
+            showSnapshot(active.connection, merged.snapshot, true)
+            setVerified(true)
+          }
+          return merged
+        })
       } else {
         const latest = loadLocal(window.localStorage)
         assertImportBaseline(latest, localState.store, incoming, policy)
         const merged = mergeStores(latest, incoming, policy)
-        persistLocal(window.localStorage, merged.store)
-        setLocalState({ store: merged.store, error: '' })
-        result = merged
+        assertStoreSize(merged.store); persistLocal(window.localStorage, merged.store)
+        setLocalState({ store: merged.store, error: '' }); result = merged
       }
       const parts: string[] = []
       if (result.added) parts.push('新增 ' + result.added + ' 项')
@@ -356,23 +471,16 @@ export function useLearning() {
     })
   }
 
+  const syncLabel = !session ? (bootstrapping ? '连接中' : savedRepo ? '待连接' : '本地学习') :
+    conflictCount ? '同步冲突' : syncing ? '同步中' : pendingCount ? '待同步' :
+    error || !verified ? '待确认' : '已同步'
   return {
-    store,
-    localError: localState.error,
-    connection: session?.connection ?? null,
-    savedRepo,
-    busy,
-    syncing,
-    status,
-    error,
-    pending,
-    update,
-    updatePersonal,
-    connect,
-    disconnect,
-    refresh,
-    importData,
+    store, localError: localState.error, connection: session?.connection ?? null, savedRepo,
+    busy, syncing, status, error, pendingCount, conflictCount, syncLabel,
+    // Existing progress controls can keep their draft API; the store now
+    // updates immediately, so there is no separate single-record pending draft.
+    pending: null as { id: string; value: Progress } | null,
+    update, updatePersonal, connect, disconnect, refresh, importData, discardPending, exportPending,
   }
 }
-
 export type LearningController = ReturnType<typeof useLearning>

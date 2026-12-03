@@ -341,14 +341,14 @@ export default function Reader({
           </span>
         </div>
         <div className="learning-card-actions">
-          {(learning.busy || learning.syncing) && (
+          {(learning.busy || learning.syncing || learning.pendingCount > 0) && (
             <span className="learning-saving-pill" role="status">
-              {learning.busy ? '保存中…' : '同步中…'}
+              {learning.busy ? '处理中…' : learning.syncing ? '同步中…' : '已保存本地 · ' + learning.syncLabel}
             </span>
           )}
         </div>
       </div>
-      {learning.error && <p className="notice error" role="alert">操作未确认：{learning.error}</p>}
+      {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
       {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
       <LearningProgressControls entryId={entry.id} progress={entry.progress} learning={learning} />
     </section>

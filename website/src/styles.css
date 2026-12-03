@@ -556,6 +556,24 @@ p {
   background: var(--teal);
   box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
 }
+.conn-pill.sync-pending {
+  background: var(--accent-soft);
+  border-color: var(--line);
+  color: var(--accent);
+}
+.conn-pill.sync-pending .status-dot {
+  background: var(--accent);
+  box-shadow: none;
+}
+.conn-pill.sync-problem {
+  background: var(--amber-soft);
+  border-color: var(--line);
+  color: var(--amber);
+}
+.conn-pill.sync-problem .status-dot {
+  background: var(--amber);
+  box-shadow: none;
+}
 
 /* Main App Layout (Anchored Left Sidebar + Centered Fluid Workspace) */
 .layout {

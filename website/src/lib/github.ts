@@ -5,7 +5,7 @@ import { sameProgress, type Progress } from './metadata.ts'
 const API = 'https://api.github.com'
 export const DEFAULT_REPOSITORY = 'ai-handbook-progress'
 export const SYNC_CONFIG_KEY = 'ai-handbook-github-sync-v1'
-export type SavedConnection = { repo: string; token: string }
+export type SavedConnection = { repo: string; token: string; identity?: Omit<Connection, 'token' | 'repo'> }
 export type Connection = { token: string; login: string; userId: number; repo: string; repoId: number; branch: string }
 export type Snapshot = { store: ProgressStore; sha: string | null }
 type RepoInfo = { id: number; private: boolean; visibility?: string; name: string; owner: { id: number; login: string }; default_branch: string; archived?: boolean; disabled?: boolean; permissions?: { push?: boolean } }
@@ -18,16 +18,24 @@ class ApiError extends Error {
     this.status = status
   }
 }
+export function isWriteConflict(e: unknown) { return e instanceof ApiError && (e.status === 409 || e.status === 422) }
 const TOKEN_PATTERN = /^github_pat_[A-Za-z0-9_]+$/
 async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
   if (!TOKEN_PATTERN.test(token)) throw new Error('请使用 GitHub 细粒度访问令牌')
-  const response = await fetch(API + path, {
-    ...options, cache: 'no-store', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
-    headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token,
-      'X-GitHub-Api-Version': '2022-11-28', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
-  })
-  if (!response.ok) throw new ApiError(response.status)
-  return response.json() as Promise<T>
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 20000)
+  try {
+    const response = await fetch(API + path, {
+      ...options, signal: controller.signal, cache: 'no-store', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
+      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+    })
+    if (!response.ok) throw new ApiError(response.status)
+    return await response.json() as T
+  } catch (e) {
+    if (controller.signal.aborted) throw new Error('GitHub 请求超时')
+    throw e
+  } finally { clearTimeout(timer) }
 }
 function repoPath(login: string, repo: string) {
   return '/repos/' + encodeURIComponent(login) + '/' + encodeURIComponent(repo)
@@ -83,13 +91,22 @@ export function loadSavedConnection(storage: Pick<Storage, 'getItem'>): SavedCon
     if (!raw) return null
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
-    const { repo, token } = parsed as { repo?: unknown; token?: unknown }
+    const { repo, token, identity } = parsed as { repo?: unknown; token?: unknown; identity?: unknown }
     if (typeof repo !== 'string' || typeof token !== 'string') return null
     const trimmedRepo = repo.trim()
     const trimmedToken = token.trim()
     validateRepoName(trimmedRepo)
     if (!TOKEN_PATTERN.test(trimmedToken)) return null
-    return { repo: trimmedRepo, token: trimmedToken }
+    const config: SavedConnection = { repo: trimmedRepo, token: trimmedToken }
+    if (identity !== undefined) {
+      if (!identity || typeof identity !== 'object' || Array.isArray(identity)) return null
+      const i = identity as SavedConnection['identity']
+      if (!i || typeof i.login !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(i.login) ||
+          !Number.isSafeInteger(i.userId) || i.userId <= 0 || !Number.isSafeInteger(i.repoId) || i.repoId <= 0 ||
+          typeof i.branch !== 'string' || !i.branch || i.branch.length > 255) return null
+      config.identity = { login: i.login, userId: i.userId, repoId: i.repoId, branch: i.branch }
+    }
+    return config
   } catch {
     return null
   }
@@ -99,7 +116,10 @@ export function saveSavedConnection(storage: Pick<Storage, 'setItem'>, config: S
   const token = config.token.trim()
   validateRepoName(repo)
   if (!TOKEN_PATTERN.test(token)) throw new Error('请使用 GitHub 细粒度访问令牌')
-  storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo, token }))
+  const identity = config.identity
+  storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo, token, ...(identity ? {
+    identity: { login: identity.login, userId: identity.userId, repoId: identity.repoId, branch: identity.branch },
+  } : {}) }))
 }
 export function clearSavedConnection(storage: Pick<Storage, 'removeItem'>) {
   storage.removeItem(SYNC_CONFIG_KEY)
@@ -125,10 +145,11 @@ export async function refreshRepository(c: Connection) {
   await checkConnection(c)
   return readSnapshot(c)
 }
-async function writeSnapshot(c: Connection, latest: Snapshot, store: ProgressStore) {
+export async function writeSnapshot(c: Connection, latest: Snapshot, store: ProgressStore) {
   // Check visibility/identity again immediately before writing.
   await checkConnection(c)
   const text = serializeStore(store)
+  if (new TextEncoder().encode(text).length > 512 * 1024) throw new Error('学习记录超过 512 KiB 上限，原数据未被覆盖')
   const result = await request<{ content: { sha: string } }>(endpoint(c), c.token, { method: 'PUT',
     body: JSON.stringify({ message: 'Update personal learning progress', content: encode(text), branch: c.branch, ...(latest.sha ? { sha: latest.sha } : {}) }),
   })

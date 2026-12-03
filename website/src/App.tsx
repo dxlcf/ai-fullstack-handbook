@@ -180,13 +180,13 @@ export default function App() {
 
         <nav className="top-nav" aria-label="顶部导航">
           <NavLink
-            className={'conn-pill ' + (auth ? 'connected' : '')}
+            className={'conn-pill ' + (auth ? 'connected ' : '') + (learning.conflictCount || learning.error ? 'sync-problem' : learning.syncing || learning.pendingCount ? 'sync-pending' : '')}
             to="/settings"
-            title="学习设置与跨设备同步"
-            aria-label="学习设置与跨设备同步"
+            title={(auth ? auth.login + ' · ' : '') + learning.syncLabel + (learning.pendingCount ? ' · ' + learning.pendingCount + ' 次修改待同步' : '') + (learning.error ? ' · ' + learning.error : '') + ' · 学习设置'}
+            aria-label={'学习设置与跨设备同步：' + learning.syncLabel}
           >
             <span className="status-dot" aria-hidden="true" />
-            <span>{auth ? auth.login : '本地学习'}</span>
+            <span aria-live="polite">{learning.syncLabel}</span>
             <IconSettings size={13} className="conn-pill-settings" />
           </NavLink>
           <button
@@ -686,7 +686,7 @@ function LearningTable({
                             </div>
                             {learning.error && (
                               <p className="notice error" role="alert">
-                                操作未确认：{learning.error}
+                                {learning.error}
                               </p>
                             )}
                             {!learning.connection && learning.localError && (
