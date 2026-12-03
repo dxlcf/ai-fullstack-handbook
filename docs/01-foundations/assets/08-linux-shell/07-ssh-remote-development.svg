@@ -1,1 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 142" width="680" height="284" role="img"><title>基于 SSH 的远程开发环境</title><rect width="340" height="142" rx="6" fill="#ffffff"/><rect x="5" y="13" width="108" height="105" rx="7" stroke="#2563eb" fill="#2563eb" fill-opacity=".09"/><text x="59" y="33" font-size="12" font-weight="600" text-anchor="middle" fill="#26364a" font-family="sans-serif">本地计算机</text><rect x="15" y="45" width="88" height="58" rx="6" stroke="#64748b" fill="#64748b" fill-opacity=".09"/><text x="59" y="65" font-size="11" font-weight="400" text-anchor="middle" fill="#26364a" font-family="sans-serif">VS Code</text><text x="59" y="83" font-size="11" font-weight="400" text-anchor="middle" fill="#26364a" font-family="sans-serif">Terminal</text><rect x="227" y="13" width="108" height="105" rx="7" stroke="#0d9488" fill="#0d9488" fill-opacity=".09"/><text x="281" y="33" font-size="12" font-weight="600" text-anchor="middle" fill="#26364a" font-family="sans-serif">Linux 服务器</text><rect x="237" y="45" width="88" height="58" rx="6" stroke="#64748b" fill="#64748b" fill-opacity=".09"/><text x="281" y="62" font-size="10" font-weight="400" text-anchor="middle" fill="#26364a" font-family="sans-serif">Python / API</text><text x="281" y="77" font-size="10" font-weight="400" text-anchor="middle" fill="#26364a" font-family="sans-serif">模型 / 数据集</text><text x="281" y="92" font-size="10" font-weight="400" text-anchor="middle" fill="#26364a" font-family="sans-serif">GPU</text><path d="M113 65 H227 M119 60 L113 65 L119 70 M221 60 L227 65 L221 70" stroke="#94a3b8" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><text x="170" y="54" font-size="13" font-weight="600" text-anchor="middle" fill="#26364a" font-family="sans-serif">SSH</text><text x="170" y="83" font-size="11" font-weight="400" text-anchor="middle" fill="#26364a" font-family="sans-serif">加密通信</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1017" height="575" viewBox="0 0 1017 575" role="img" aria-labelledby="title desc">
+  <title id="title">基于 SSH 的远程开发环境</title>
+  <desc id="desc">本地终端或 VS Code 通过 SSH Client 与远程 SSH Server 建立双向加密通道，默认 TCP 22 端口；远程 Shell、项目文件及 CPU、GPU 和内存位于服务器。</desc>
+  <rect x="33" y="15" width="960" height="545" rx="17" fill="#fafafa" stroke="#e1e1e1"/>
+  <g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" fill="#111827" text-anchor="middle">
+    <rect x="62" y="52" width="350" height="477" rx="24" fill="#f1f3f5" stroke="#94a3b8" stroke-width="2.8"/>
+    <rect x="614" y="52" width="350" height="477" rx="24" fill="#f1f3f5" stroke="#94a3b8" stroke-width="2.8"/>
+    <text x="237" y="111" font-size="33" font-weight="700">本地计算机</text>
+    <text x="789" y="111" font-size="32" font-weight="700">远程 Linux 服务器</text>
+    <rect x="95" y="148" width="284" height="99" rx="13" fill="#dce6f7" stroke="#3b82f6" stroke-width="2.8"/>
+    <text x="237" y="189" font-size="29">终端 / VS Code</text>
+    <text x="237" y="224" font-size="26">操作界面</text>
+    <path d="M237 247 V287 M789 247 V287" fill="none" stroke="#94a3b8" stroke-width="3.2"/>
+    <rect x="95" y="287" width="284" height="85" rx="13" fill="#dce6f7" stroke="#3b82f6" stroke-width="2.8"/>
+    <text x="237" y="340" font-size="32">SSH Client</text>
+    <rect x="647" y="148" width="284" height="99" rx="13" fill="#d8eae6" stroke="#059669" stroke-width="2.8"/>
+    <text x="789" y="189" font-size="29">Shell / 开发环境</text>
+    <text x="789" y="224" font-size="26">Python / AI 应用</text>
+    <rect x="647" y="287" width="284" height="85" rx="13" fill="#d8eae6" stroke="#059669" stroke-width="2.8"/>
+    <text x="789" y="339" font-size="29">SSH Server (sshd)</text>
+    <g stroke="#3b82f6" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M395 317 H634 M621 307 L634 317 L621 327"/>
+      <path d="M631 348 H393 M406 338 L393 348 L406 358"/>
+    </g>
+    <text x="513" y="282" font-size="27" fill="#3b82f6">加密通道</text>
+    <text x="513" y="401" font-size="28">TCP 22</text>
+    <text x="237" y="446" font-size="27">输入命令</text>
+    <text x="237" y="484" font-size="27">查看执行结果</text>
+    <text x="789" y="446" font-size="27">远程文件系统</text>
+    <text x="789" y="484" font-size="27">CPU / GPU / 内存</text>
+  </g>
+</svg>

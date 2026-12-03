@@ -608,21 +608,101 @@ curl http://localhost:8000/chat \
 
 ### 8.4 SSH 与远程开发
 
-SSH（Secure Shell）是一种用于安全远程登录和通信的协议。
+SSH（Secure Shell）是一种用于安全远程登录和通信的协议，默认使用 TCP 22 端口。SSH 通过身份认证和加密通信，使开发人员能够在本地操作远程服务器。
+
+**（1）建立 SSH 连接**
 
 ```bash
-ssh developer@server.example.com
+# 使用用户名和服务器 IP 地址建立连接
+ssh developer@192.168.1.100
+
+# 指定 SSH 端口
+ssh -p 2222 developer@192.168.1.100
 ```
 
-SSH 建立连接后，用户可以在本地终端中操作远程服务器。
+其中，`developer` 为远程服务器用户名。首次连接时，应核对服务器主机密钥指纹。连接成功后，命令将在远程服务器上执行，使用 `exit` 可以退出连接。
 
 ![图 7　基于 SSH 的远程开发环境。](assets/08-linux-shell/07-ssh-remote-development.svg)
 
 *图 7　基于 SSH 的远程开发环境。*
 
-SSH 支持密码认证、公钥认证等方式。开发中通常使用 SSH 密钥实现远程服务器身份认证，并通过 VS Code Remote SSH 等工具直接编辑远程项目、运行程序和调试代码。
+**（2）SSH 密钥认证**
 
-这种模式尤其适合本地计算机资源有限，而 AI 应用需要使用远程 GPU 服务器的场景。
+SSH 支持密码认证和公钥认证。实际开发中，通常使用公钥认证，以提高安全性并减少重复输入服务器密码的操作。
+
+```bash
+# 在本地生成密钥对
+ssh-keygen -t ed25519
+
+# 将公钥添加到远程服务器
+ssh-copy-id -i ~/.ssh/id_ed25519.pub developer@192.168.1.100
+
+# 使用私钥登录
+ssh -i ~/.ssh/id_ed25519 developer@192.168.1.100
+```
+
+常见的 SSH 相关文件如下。
+
+| 文件 | 所在位置 | 作用 |
+|---|---|---|
+| `id_ed25519` | 本地 | 用户私钥 |
+| `id_ed25519.pub` | 本地 | 用户公钥 |
+| `authorized_keys` | 远程 | 保存允许登录的用户公钥 |
+| `known_hosts` | 本地 | 保存已信任的服务器主机密钥 |
+| `config` | 本地 | 保存 SSH 连接配置 |
+
+![图 8　SSH 公钥认证机制（简化）。](assets/08-linux-shell/08-ssh-public-key-authentication.svg)
+
+*图 8　SSH 公钥认证机制（简化）。*
+
+公钥认证通过数字签名验证用户身份，私钥无需通过网络传输，也不应泄露或提交到 Git 仓库。
+
+**（3）SSH 连接配置**
+
+通过本地的 `~/.ssh/config` 文件，可以简化服务器连接操作。
+
+```sshconfig
+Host gpu-server
+    HostName 192.168.1.100
+    User developer
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+```
+
+配置完成后，可以直接使用服务器别名进行连接：
+
+```bash
+ssh gpu-server
+```
+
+**（4）文件传输与端口转发**
+
+SSH 不仅支持远程登录，还支持文件传输和端口转发。
+
+```bash
+# 上传文件
+scp main.py gpu-server:~/
+
+# 下载文件
+scp gpu-server:~/app.log ./
+
+# 本地端口转发
+ssh -N -L 127.0.0.1:8000:127.0.0.1:8000 gpu-server
+```
+
+端口转发建立后，通过本地浏览器访问 `http://localhost:8000`，即可访问远程服务器上监听 8000 端口的服务，无需将该服务直接暴露到公网。
+
+**（5）VS Code 远程开发**
+
+通过 VS Code 的 [Remote - SSH 扩展](https://code.visualstudio.com/docs/remote/ssh)，可以直接打开远程服务器上的项目目录，编辑代码、运行程序及进行调试。
+
+| 本地计算机 | 远程服务器 |
+|---|---|
+| VS Code 图形界面 | VS Code Server |
+| 键盘、鼠标及显示设备 | 项目文件与开发环境 |
+| 操作与结果展示 | 程序执行与 GPU 计算 |
+
+这种模式尤其适合本地计算机资源有限，而 AI 应用需要使用远程 GPU 服务器的场景。对于长时间运行的计算任务，可以结合 `tmux` 或 `nohup` 使用。
 
 ## 9. Shell 脚本与自动化
 
