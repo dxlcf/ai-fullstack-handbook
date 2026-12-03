@@ -21,7 +21,7 @@ Python 对象模型（Object Model）解释对象、类、属性、方法和语�
 
 学习完成后，应能够解释类与实例的关系、属性查找与方法绑定、继承和组合的取舍、对象可变性与复制、数据类的机制，以及名义类型与结构化类型、泛型、类型收窄和静态检查等核心知识。
 
-本篇以语言原理和工程设计为主。赋值、内置类型、容器、函数与作用域的基础语义已由 PY-01 讲解。迭代器、生成器、装饰器及上下文管理器的完整机制归 PY-03，项目级类型检查器配置与工具链归 PY-05；Pydantic 运行时数据验证归 BE-02，FastAPI 依赖注入归 BE-03，模型结构化输出归 LM-06。尚未建设的教程以 ID 指代，待建成后补齐引用。
+本篇以语言原理和工程设计为主。赋值、内置类型、容器、函数与作用域的基础语义已由 [PY-01《Python 语言基础》](01-python-fundamentals.md) 讲解。迭代器、生成器、装饰器及上下文管理器的完整机制归 [PY-03《Python 进阶机制》](03-advanced-python.md)，项目级类型检查器配置与工具链归 [PY-05《Python 项目工程化》](05-python-engineering.md)；Pydantic 运行时数据验证归 [BE-02《Pydantic 与数据验证》](../04-backend/02-pydantic.md)，FastAPI 依赖注入归 [BE-03《FastAPI 与 Web 服务》](../04-backend/03-fastapi.md)，模型结构化输出归 [LM-06《结构化输出与 Function Calling》](../06-llm/06-structured-output-and-tool-calling.md)。
 
 ## 2. Python 的对象模型
 

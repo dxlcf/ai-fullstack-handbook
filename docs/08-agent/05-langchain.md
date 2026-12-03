@@ -28,7 +28,7 @@ LangChain 是面向大语言模型应用与 Agent 开发的开源框架，通过
 - Agent 构建、Middleware 与 Callback。
 - LangChain 在 AI 全栈系统中的应用及技术选型。
 
-本篇不重复介绍大语言模型、RAG、工具设计及 Agent 的通用原理。复杂工作流编排、状态持久化、中断恢复等机制由 AG-06《LangGraph 有状态智能体》负责（待补齐）。
+本篇不重复介绍大语言模型、RAG、工具设计及 Agent 的通用原理。复杂工作流编排、状态持久化、中断恢复等机制由 [AG-06《LangGraph 有状态智能体》](06-langgraph.md)负责。
 
 ## 2. LangChain 概述
 

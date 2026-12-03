@@ -30,7 +30,7 @@ mastery: null
 
 本篇重点关注**如何组织数据、如何表达数据之间的关系，以及如何使用 SQL 操作数据**。
 
-PostgreSQL 的存储机制、索引、查询执行计划、事务 ACID、MVCC、隔离级别、数据库锁等内容归 DB-02《PostgreSQL 与数据库原理》（待补齐）；Python 中的数据库访问、SQLAlchemy、ORM 和数据库迁移归 BE-04《SQLAlchemy 与数据库访问》（待补齐）。
+PostgreSQL 的存储机制、索引、查询执行计划、事务 ACID、MVCC、隔离级别、数据库锁等内容归 [DB-02《PostgreSQL 与数据库原理》](02-postgresql.md)；Python 中的数据库访问、SQLAlchemy、ORM 和数据库迁移归 [BE-04《SQLAlchemy 与数据库访问》](../04-backend/04-orm-and-migrations.md)。
 
 ## 2. 数据库基础概念
 
@@ -1005,7 +1005,7 @@ SQL 具有国际标准，但不同关系数据库对标准的支持程度、扩�
 
 这些实现差异通常称为 SQL 方言（SQL Dialect）。
 
-学习时应优先掌握通用 SQL 思想，再熟悉主力数据库的特定功能。本篇采用 PostgreSQL 兼容的语法，数据库选型及实现差异将在 DB-07《MySQL 与关系型数据库选型》（待补齐）中介绍。
+学习时应优先掌握通用 SQL 思想，再熟悉主力数据库的特定功能。本篇采用 PostgreSQL 兼容的语法，数据库选型及实现差异在 [DB-07《MySQL 与关系型数据库选型》](07-mysql.md)中介绍。
 
 ### 7.3 基础语法约定
 
@@ -1677,7 +1677,7 @@ LIMIT 2;
 
 无论采用哪种分页方式，都应该具有明确、稳定的排序规则。
 
-API 层的分页契约归 BE-01《RESTful API 与接口设计》（待补齐），相关查询性能归 DB-02。
+API 层的分页契约归 [BE-01《RESTful API 与接口设计》](../04-backend/01-api-design.md)，相关查询性能归 [DB-02《PostgreSQL 与数据库原理》](02-postgresql.md)。
 
 ## 10. 聚合查询
 
@@ -3167,7 +3167,7 @@ processing_status
 
 数据库保存的可以是文件的位置及管理信息，而不一定是完整文件内容。
 
-原始文件的存储方式归 DB-04《文件与对象存储》（待补齐）；Embedding 向量及向量索引归 DB-05《向量索引与 pgvector》（待补齐）。
+原始文件的存储方式归 [DB-04《文件与对象存储》](04-file-and-object-storage.md)；Embedding 向量及向量索引归 [DB-05《向量索引与 pgvector》](05-vector-storage-and-pgvector.md)。
 
 ### 16.4 AI Agent 系统
 
@@ -3433,7 +3433,7 @@ EXECUTE find_user(1);
 
 参数化查询主要用于安全传递数据值，并不意味着任意表名、列名或 SQL 语法片段都可以作为普通参数传递。需要动态指定这些内容时，应采用受控映射或允许列表等机制。
 
-Python 数据库访问归 BE-04，SQL 注入的完整安全机制归 EN-03《Web 应用安全》（待补齐）。
+Python 数据库访问归 [BE-04《SQLAlchemy 与数据库访问》](../04-backend/04-orm-and-migrations.md)，SQL 注入的完整安全机制归 [EN-03《Web 与应用安全》](../09-engineering/03-application-security.md)。
 
 ### 17.8 数据库约束与应用层验证
 

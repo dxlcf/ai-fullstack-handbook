@@ -658,7 +658,7 @@ AI 模型生成的文本、网页检索结果和用户上传文档都应视为�
 
 `react-markdown` 的默认行为具有安全设计，但不安全的插件、自定义组件和 URL 转换逻辑仍可能引入 XSS 风险。参见 [react-markdown — Security](https://github.com/remarkjs/react-markdown#security)。
 
-完整的 Web 安全机制由 EN-03《Web 与应用安全》负责，待补齐。
+完整的 Web 安全机制由 [EN-03《Web 与应用安全》](../09-engineering/03-application-security.md)负责。
 
 ## 8. 停止生成、重新生成与断线恢复
 
@@ -876,7 +876,7 @@ interface Citation {
 
 因此，界面应根据后端能够提供的真实证据关系进行标注。如果没有句子级引用关系，只能展示检索来源，不能伪造精确引用。
 
-引用的生成、证据选择与正确性验证由 RAG-05《上下文构建与可信回答》和 RAG-06《RAG 评测与故障分析》负责，待补齐。
+引用的生成、证据选择与正确性验证由 [RAG-05《上下文构建与可信回答》](../07-rag/05-grounded-generation.md)和 [RAG-06《RAG 评测与故障分析》](../07-rag/06-rag-evaluation.md)负责。
 
 ## 11. Agent 执行状态与人机协同界面
 
@@ -942,7 +942,7 @@ interface ToolExecution {
 
 前端隐藏按钮或设置确认弹窗，并不能替代真正的权限控制和运行时安全机制。
 
-HITL 的运行机制与安全约束由 AG-07《Agent Harness 与人机协同》负责，待补齐。
+HITL 的运行机制与安全约束由 [AG-07《Agent Harness 与人机协同》](../08-agent/07-agent-harness.md)负责。
 
 ## 12. 生成式 UI
 

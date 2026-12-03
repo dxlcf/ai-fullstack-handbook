@@ -117,7 +117,7 @@ Token Embedding 的具体原理参见 [LM-02《Transformer 与大语言模型原
 | 语义理解能力 | 相对有限 | 相对较强 |
 | 典型技术 | BM25 | 稠密向量检索 |
 
-二者并非替代关系，而是具有互补性。完整的混合检索策略将在 RAG-03《检索策略与查询改写》（待补齐）中介绍。
+二者并非替代关系，而是具有互补性。完整的混合检索策略在 [RAG-03《检索策略与查询改写》](../07-rag/03-retrieval-and-query.md)中介绍。
 
 ## 3. Embedding 模型的基本原理
 
@@ -457,7 +457,7 @@ MTEB（Massive Text Embedding Benchmark）是常见的 Embedding 模型评测基
 
 Embedding 模型不负责回答用户问题，向量数据库也不负责学习文本语义。
 
-向量存储与索引将在 DB-05《向量索引与 pgvector》（待补齐）中介绍，完整的 RAG 系统将在 RAG-01《RAG 原理与系统架构》（待补齐）中介绍。
+向量存储与索引在 [DB-05《向量索引与 pgvector》](../03-data/05-vector-storage-and-pgvector.md)中介绍，完整的 RAG 系统在 [RAG-01《RAG 原理与系统架构》](../07-rag/01-rag-architecture.md)中介绍。
 
 ## 7. 工程应用中的关键问题
 
@@ -537,7 +537,7 @@ Embedding 相似度通常是用于衡量匹配程度的分数，而不是经过�
 
 对于需要区分精确编号、否定关系、数值条件等内容的应用，不能完全依赖 Embedding。
 
-完整的检索质量指标与评测方法将在 RAG-06《RAG 评测与故障分析》（待补齐）中介绍。
+完整的检索质量指标与评测方法在 [RAG-06《RAG 评测与故障分析》](../07-rag/06-rag-evaluation.md)中介绍。
 
 ### 7.5 常见工程问题与解决思路
 

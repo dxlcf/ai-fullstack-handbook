@@ -2470,18 +2470,18 @@ SSE 主要提供服务器向客户端的持续文本事件流；WebSocket 提供
 
 *图 33　本篇知识与后续应用教程的衔接关系，非严格直接依赖图*
 
-各后续教程的知识职责如下，尚未建设的内部引用待相应教程入库后补齐。
+各后续教程的知识职责及对应链接如下。
 
 | 教程 | 知识衔接 |
 |---|---|
-| BE-01《RESTful API 与接口设计》 | 将 HTTP 方法、状态码与首部语义应用于资源接口设计 |
-| BE-05《认证、授权与会话管理》 | 基于 Cookie、认证凭据与 HTTP 安全通信实现身份管理 |
-| BE-07《流式响应与实时通信》 | 实现服务端流式响应、事件契约及连接管理 |
-| FE-04《浏览器与 Web API》 | 理解 Fetch、同源策略、CORS 与浏览器缓存 |
-| FE-08《AI 产品交互与流式界面》 | 消费流式事件并实现增量界面呈现 |
-| LM-04《模型 API 与 SDK》 | 理解大模型服务的 HTTP 请求与流式响应事件 |
-| AG-08《Model Context Protocol（MCP）》 | 理解 MCP 消息在相关传输机制上的交换方式 |
-| EN-06《云服务与反向代理》 | 理解 HTTPS 部署、TLS 终止及代理通信 |
+| [BE-01《RESTful API 与接口设计》](../04-backend/01-api-design.md) | 将 HTTP 方法、状态码与首部语义应用于资源接口设计 |
+| [BE-05《认证、授权与会话管理》](../04-backend/05-authentication-and-authorization.md) | 基于 Cookie、认证凭据与 HTTP 安全通信实现身份管理 |
+| [BE-07《流式响应与实时通信》](../04-backend/07-streaming-apis.md) | 实现服务端流式响应、事件契约及连接管理 |
+| [FE-04《浏览器与 Web API》](../05-frontend/04-browser-and-web-api.md) | 理解 Fetch、同源策略、CORS 与浏览器缓存 |
+| [FE-08《AI 产品交互与流式界面》](../05-frontend/08-ai-product-ui.md) | 消费流式事件并实现增量界面呈现 |
+| [LM-04《模型 API 与 SDK》](../06-llm/04-model-apis-and-sdks.md) | 理解大模型服务的 HTTP 请求与流式响应事件 |
+| [AG-08《Model Context Protocol（MCP）》](../08-agent/08-mcp.md) | 理解 MCP 消息在相关传输机制上的交换方式 |
+| [EN-06《云服务与反向代理》](../09-engineering/06-cloud-and-reverse-proxy.md) | 理解 HTTPS 部署、TLS 终止及代理通信 |
 
 对于 AI 全栈开发工程师而言，学习 Web 通信协议的目的不是记忆所有 HTTP 首部字段或实现一个完整 HTTP 服务器，而是建立准确的通信模型。
 

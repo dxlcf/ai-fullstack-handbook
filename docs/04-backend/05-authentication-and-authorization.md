@@ -33,7 +33,7 @@ mastery: null
 
 HTTP 协议、Cookie 首部及 HTTPS 的基础机制见 CS-04 [Web 通信协议](../01-foundations/04-web-protocols.md)。本篇关注这些机制在用户身份与访问控制中的应用。
 
-XSS、CSRF、SQL 注入等通用 Web 安全问题由 EN-03《Web 与应用安全》（待补齐）系统介绍；AI 工具调用权限、智能体执行约束及工业操作审批由相应的 AI 安全与行业专题负责。
+XSS、CSRF、SQL 注入等通用 Web 安全问题由 [EN-03《Web 与应用安全》](../09-engineering/03-application-security.md)系统介绍；AI 工具调用权限、智能体执行约束及工业操作审批由相应的 AI 安全与行业专题负责。
 
 ## 2. 认证、授权与会话管理概述
 

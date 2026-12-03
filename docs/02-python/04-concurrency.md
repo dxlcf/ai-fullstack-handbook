@@ -31,7 +31,7 @@ Python 并发编程主要解决以下问题：如何组织多个任务的执行�
 
 学习完成后，应能够理解 Python 的全局解释器锁（GIL）、线程与进程的执行机制、协程和事件循环、任务调度、并发同步、超时和取消机制，并根据实际工作负载选择合适的并发方案。
 
-操作系统中的进程调度、内存隔离、死锁及 I/O 模型已由 CS-02 系统讲解，本篇重点讨论这些机制在 Python 中的具体实现。FastAPI 请求生命周期归 BE-03，后台任务与消息队列归 BE-06，流式 API 归 BE-07，JavaScript 异步机制归 FE-02，上述规划中的教程待建设后补齐引用。
+操作系统中的进程调度、内存隔离、死锁及 I/O 模型已由 [CS-02《操作系统原理》](../01-foundations/02-operating-systems.md) 系统讲解，本篇重点讨论这些机制在 Python 中的具体实现。FastAPI 请求生命周期归 [BE-03《FastAPI 与 Web 服务》](../04-backend/03-fastapi.md)，后台任务与消息队列归 [BE-06《异步任务与消息队列》](../04-backend/06-background-jobs.md)，流式 API 归 [BE-07《流式响应与实时通信》](../04-backend/07-streaming-apis.md)，JavaScript 异步机制归 [FE-02《JavaScript 语言与异步机制》](../05-frontend/02-javascript.md)。
 
 ## 2. 并发编程的核心概念
 

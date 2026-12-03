@@ -232,7 +232,7 @@ Agent 的每轮决策都需要利用之前的执行结果，因此必须区分�
 
 状态不必全部放入上下文。对于较长的任务，系统可以仅提供当前决策所需的信息，以减少 Token 消耗和无关信息干扰。
 
-上下文管理机制参见 [LM-08《Context Engineering》](../06-llm/08-context-engineering.md)。状态持久化和记忆管理将在 AG-04《状态、检查点与记忆》中详细介绍（待补齐）。
+上下文管理机制参见 [LM-08《Context Engineering》](../06-llm/08-context-engineering.md)。状态持久化和记忆管理在 [AG-04《状态、检查点与记忆》](04-state-and-memory.md)中详细介绍。
 
 ## 6. ReAct：推理与行动相结合
 
@@ -309,7 +309,7 @@ Agent Loop 不能无限执行。系统必须设置明确的终止条件，以控
 
 **模型负责提出行动与完成判断，运行程序负责实施最终的执行控制和业务约束。**
 
-更完整的运行时控制机制将在 AG-07《Agent Harness 与人机协同》中介绍（待补齐）。
+更完整的运行时控制机制在 [AG-07《Agent Harness 与人机协同》](07-agent-harness.md)中介绍。
 
 ## 8. Agent 在 AI 全栈系统中的应用
 

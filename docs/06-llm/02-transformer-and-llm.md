@@ -153,7 +153,7 @@ $$
 
 同一个 Token 在不同句子中通常具有相同的初始 Token Embedding，但经过 Transformer 处理后，其隐藏状态可以不同。
 
-面向语义检索的 Embedding 模型及相似度计算将在 LM-07《Embedding 与语义相似度》（待补齐）中介绍。
+面向语义检索的 Embedding 模型及相似度计算在 [LM-07《Embedding 与语义相似度》](07-embeddings.md)中介绍。
 
 ### 3.3 位置编码
 
@@ -456,7 +456,7 @@ $$
 | 监督微调（SFT） | 提高指令遵循、问答及特定任务能力 |
 | 偏好对齐（Preference Alignment） | 使模型输出更符合预期偏好与行为要求 |
 
-具体训练流程因模型而异。模型训练和微调方法将在 LM-12《模型训练与微调概览》（待补齐）中进一步介绍。
+具体训练流程因模型而异。模型训练和微调方法在 [LM-12《模型训练与微调概览》](12-training-and-finetuning.md)中进一步介绍。
 
 ### 6.3 自回归生成
 
@@ -470,7 +470,7 @@ $$
 
 训练时已有完整目标序列，因此可以并行计算多个位置的预测；推理时未来 Token 尚未确定，因此普通自回归生成必须按照依赖顺序逐步进行。
 
-生成策略、Temperature、Top-k、Top-p、KV Cache 和终止条件将在 LM-03《文本生成与模型推理》（待补齐）中系统介绍。
+生成策略、Temperature、Top-k、Top-p、KV Cache 和终止条件在 [LM-03《文本生成与模型推理》](03-generation-and-inference.md)中系统介绍。
 
 ## 7. 上下文窗口与模型能力边界
 
@@ -525,7 +525,7 @@ $$
 
 在 RAG、Agent 和长文档分析系统中，除了关注模型能够接收多少 Token，还需要关注输入信息的相关性、质量及组织方式。
 
-具体的上下文选择、压缩与预算管理将在 LM-08《Context Engineering》（待补齐）中介绍。
+具体的上下文选择、压缩与预算管理在 [LM-08《Context Engineering》](08-context-engineering.md)中介绍。
 
 ### 7.4 模型参数、上下文与外部知识
 

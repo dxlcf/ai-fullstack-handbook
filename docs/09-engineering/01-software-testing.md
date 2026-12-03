@@ -754,7 +754,7 @@ SQLite 虽然适合部分轻量测试，但它与 PostgreSQL 在数据类型、S
 | 响应字段缺失 | 正确处理不符合预期的结果 |
 | 流式连接中断 | 正确结束、标记失败或恢复 |
 
-涉及超时、重试、限流和故障隔离的设计原理，由 SYS-02《系统可靠性与性能设计》专题负责（待补齐）。
+涉及超时、重试、限流和故障隔离的设计原理，由 [SYS-02《系统可靠性与性能设计》](../10-system-design/02-reliability-and-performance.md)专题负责。
 
 ## 9. 前端自动化测试
 
@@ -991,7 +991,7 @@ project/
 
 对于 Python 后端项目，Ruff、mypy 和 pytest 分别负责代码规范检查、静态类型检查和运行行为验证。三者相互补充，而不能互相替代。
 
-GitHub Actions 的流水线配置、构建及自动化发布机制由 EN-07《CI/CD 与 GitHub Actions》专题负责（待补齐）。
+GitHub Actions 的流水线配置、构建及自动化发布机制由 [EN-07《CI/CD 与 GitHub Actions》](07-ci-cd.md)专题负责。
 
 ### 12.5 不稳定测试（Flaky Test）
 

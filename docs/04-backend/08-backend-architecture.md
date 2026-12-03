@@ -429,7 +429,7 @@ HTTP API 和后台 Worker 应当作为不同的业务执行入口，根据需要
 
 对于中小规模 AI 应用，建议优先采用模块化单体，根据实际业务复杂度、资源需求和团队规模逐步拆分。这与 Monolith First 的架构演进思想一致。参见 [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html)。
 
-分布式系统和微服务的进一步原理归 SYS-03《分布式系统与微服务》（待建设）。
+分布式系统和微服务的进一步原理归 [SYS-03《分布式系统与微服务》](../10-system-design/03-distributed-systems.md)。
 
 ## 8. 面向 AI 全栈开发的推荐后端架构
 

@@ -440,14 +440,14 @@ RAG 的最终效果取决于整个系统，而不仅仅取决于生成模型。
 | 教程 | 核心知识 |
 |---|---|
 | RAG-01 RAG 原理与系统架构 | 整体架构、数据流及技术选型 |
-| RAG-02 文档解析、切分与索引构建 | Parsing、Chunking、Metadata |
-| RAG-03 检索策略与查询改写 | BM25、Top-k、混合检索 |
-| RAG-04 重排序与相关性优化 | Reranker、相关性判断 |
-| RAG-05 上下文构建与可信回答 | 证据组织、引用、拒答 |
-| RAG-06 RAG 评测与故障分析 | 检索指标、忠实度、失败归因 |
-| RAG-07 高级 RAG 架构 | 多跳检索、GraphRAG、Agentic RAG |
+| [RAG-02《文档解析、切分与索引构建》](02-document-ingestion.md) | Parsing、Chunking、Metadata |
+| [RAG-03《检索策略与查询改写》](03-retrieval-and-query.md) | BM25、Top-k、混合检索 |
+| [RAG-04《重排序与相关性优化》](04-reranking.md) | Reranker、相关性判断 |
+| [RAG-05《上下文构建与可信回答》](05-grounded-generation.md) | 证据组织、引用、拒答 |
+| [RAG-06《RAG 评测与故障分析》](06-rag-evaluation.md) | 检索指标、忠实度、失败归因 |
+| [RAG-07《高级 RAG 架构》](07-advanced-rag.md) | 多跳检索、GraphRAG、Agentic RAG |
 
-其中，RAG-01 至 RAG-06 属于 P0 核心学习内容，RAG-07 属于 P2 拓展内容。后续专题尚待建设。
+其中，RAG-01 至 RAG-06 属于 P0 核心学习内容，RAG-07 属于 P2 拓展内容。
 
 对于 AI 全栈开发岗位，应优先掌握标准 RAG 架构及各阶段的优化方法，再根据业务需求引入更加复杂的高级 RAG 技术。
 

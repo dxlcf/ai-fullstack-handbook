@@ -1051,7 +1051,7 @@ const reader = response.body.getReader();
 
 四者不存在固定的一一对应关系。一次 `reader.read()` 可能包含多个事件，也可能只包含一个事件的一部分。
 
-具体 SSE 解析、流式消息渲染、重连和状态管理将在 FE-08《AI 产品交互与流式界面》（待补齐）中介绍。
+具体 SSE 解析、流式消息渲染、重连和状态管理在 [FE-08《AI 产品交互与流式界面》](08-ai-product-ui.md)中介绍。
 
 ### 11.3 EventSource 与 WebSocket API
 

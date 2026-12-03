@@ -27,7 +27,7 @@ mastery: null
 - FastAPI BackgroundTasks、Celery 与不同消息中间件的适用范围。
 - 长时间运行的 AI 任务如何设计提交接口、状态查询及结果存储。
 
-Python 的线程、进程、协程与事件循环机制见 [PY-04《Python 并发与异步编程》](../02-python/04-concurrency.md)；Redis 数据结构及持久化原理见 DB-03。本篇不重复这些基础，不展开通用分布式可靠性总论（SYS-02，待补齐），也不讲 SSE/WebSocket 的服务端实现（BE-07，待补齐）或 Agent 的工作流编排（AG-02、AG-06，待补齐）。
+Python 的线程、进程、协程与事件循环机制见 [PY-04《Python 并发与异步编程》](../02-python/04-concurrency.md)；Redis 数据结构及持久化原理见 [DB-03《Redis 与缓存》](../03-data/03-redis.md)。本篇不重复这些基础，不展开通用分布式可靠性总论（[SYS-02《系统可靠性与性能设计》](../10-system-design/02-reliability-and-performance.md)），也不讲 SSE/WebSocket 的服务端实现（[BE-07《流式响应与实时通信》](07-streaming-apis.md)）或 Agent 的工作流编排（[AG-02《任务规划与工作流编排》](../08-agent/02-planning-and-workflows.md)、[AG-06《LangGraph 有状态智能体》](../08-agent/06-langgraph.md)）。
 
 ## 2. 为什么需要后台任务
 
@@ -579,7 +579,7 @@ Location: /jobs/job-001
 }
 ```
 
-状态可定期查询或通过 SSE 等方式推送。推送改善交互，不应是唯一状态来源；断线或刷新后仍应能查询持久状态。服务端实时通信归 BE-07（待补齐）。
+状态可定期查询或通过 SSE 等方式推送。推送改善交互，不应是唯一状态来源；断线或刷新后仍应能查询持久状态。服务端实时通信归 [BE-07《流式响应与实时通信》](07-streaming-apis.md)。
 
 所有状态、结果和取消操作都必须检查用户是否有权操作对应租户任务。Worker 也应验证资源归属、输入版本及必要的当前授权，不能因为消息来自内部 Broker 就默认可信。参见 [BE-05《认证、授权与会话管理》](05-authentication-and-authorization.md)。
 
@@ -589,7 +589,7 @@ Location: /jobs/job-001
 
 各阶段保存可复用的中间结果，失败后仅重做无法验证的阶段；索引写入采用稳定分块标识与受控版本发布。如果用户在执行期间上传新版或删除文件，旧 Worker 不得覆盖更新版本的索引指针。对外可见的索引就绪状态应建立在完整业务结果提交之上，而非某条消息已 ACK。
 
-这里只说明后台执行与可靠性边界，文档解析和向量检索将在 RAG-02、DB-05 等教程介绍（待补齐）。
+这里只说明后台执行与可靠性边界，文档解析和向量检索在 [RAG-02《文档解析、切分与索引构建》](../07-rag/02-document-ingestion.md)、[DB-05《向量索引与 pgvector》](../03-data/05-vector-storage-and-pgvector.md) 等教程介绍。
 
 ### 12.3 长时间运行的 Agent
 
@@ -633,7 +633,7 @@ Location: /jobs/job-001
 | 框架显示 PENDING，业务已有结果 | Result Backend 配置、结果过期、ID 映射及业务状态 |
 | 取消后仍发生外部操作 | 取消安全点、租约及已经发出的远程请求 |
 
-测试应覆盖正常成功之外的失败窗口：消息重复发布、Worker 在数据库提交后但 ACK 前退出、外部服务超时、输入版本变更、取消与成功竞争、发布器在 Broker 确认后退出。测试框架及通用监控归 EN-01、EN-02（待补齐）。
+测试应覆盖正常成功之外的失败窗口：消息重复发布、Worker 在数据库提交后但 ACK 前退出、外部服务超时、输入版本变更、取消与成功竞争、发布器在 Broker 确认后退出。测试框架及通用监控归 [EN-01《软件测试与质量保障》](../09-engineering/01-software-testing.md)、[EN-02《日志、监控与可观测性》](../09-engineering/02-observability.md)。
 
 ## 14. 知识自检
 

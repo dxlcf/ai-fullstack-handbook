@@ -464,7 +464,7 @@ return build_final_result(state)
 
 对于包含条件分支、人机协同和长时间执行的工作流，还可能需要 Skipped（已跳过）、Paused（已暂停）、Waiting for Approval（等待审批）等状态。
 
-状态持久化、检查点及恢复机制将在 AG-04《状态、检查点与记忆》中详细介绍（待补齐）。
+状态持久化、检查点及恢复机制在 [AG-04《状态、检查点与记忆》](04-state-and-memory.md)中详细介绍。
 
 ## 8. 工作流的可靠性与常见问题
 
@@ -498,7 +498,7 @@ return build_final_result(state)
 
 系统应区分成功、部分完成、执行失败、取消等结果，并在证据不足时明确说明限制。
 
-详细的执行约束及人工审批机制将在 AG-07《Agent Harness 与人机协同》中介绍（待补齐）。
+详细的执行约束及人工审批机制在 [AG-07《Agent Harness 与人机协同》](07-agent-harness.md)中介绍。
 
 ### 8.3 常见工程问题
 
@@ -585,7 +585,7 @@ return build_final_result(state)
 
 对于 AI 全栈开发岗位，建议重点掌握原生 Python 工作流的设计原理和 LangGraph 的有状态图编排机制，其他框架了解其主要定位即可。
 
-LangGraph 的具体实现将在 AG-06《LangGraph 有状态智能体》中详细介绍（待补齐）。
+LangGraph 的具体实现在 [AG-06《LangGraph 有状态智能体》](06-langgraph.md)中详细介绍。
 
 ## 11. 知识自检
 

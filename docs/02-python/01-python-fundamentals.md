@@ -26,7 +26,7 @@ Python 在 AI 系统中不仅用于训练模型和处理实验数据，还承担
 - 理解模块、包、导入以及脚本入口的基本机制。
 - 判断常见异常的来源，设计清晰的输入处理和错误传播方式。
 
-本文不深入对象模型、类、继承和类型注解（PY-02），迭代器、生成器、闭包、装饰器和上下文管理器（PY-03），并发与异步编程（PY-04），以及项目工程化和依赖管理（PY-05）。上述规划中的教程待建设后补齐内部链接。经典数据结构及其复杂度见 [CS-05《数据结构》](../01-foundations/05-data-structures.md)，算法策略见 [CS-06《常用算法与问题求解》](../01-foundations/06-algorithms.md)。
+本文不深入对象模型、类、继承和类型注解（[PY-02《Python 对象模型与类型注解》](02-objects-and-typing.md)），迭代器、生成器、闭包、装饰器和上下文管理器（[PY-03《Python 进阶机制》](03-advanced-python.md)），并发与异步编程（[PY-04《Python 并发与异步编程》](04-concurrency.md)），以及项目工程化和依赖管理（[PY-05《Python 项目工程化》](05-python-engineering.md)）。经典数据结构及其复杂度见 [CS-05《数据结构》](../01-foundations/05-data-structures.md)，算法策略见 [CS-06《常用算法与问题求解》](../01-foundations/06-algorithms.md)。
 
 ## 2. Python 的语言特征与执行方式
 

@@ -38,7 +38,7 @@ mastery: null
 
 本篇重点关注 PostgreSQL 的运行原理与工程使用机制，不重复 DB-01 中的关系模型、范式和 SQL 基础语法。
 
-SQLAlchemy、ORM 和数据库迁移归 BE-04《SQLAlchemy 与数据库访问》（待补齐）；向量存储、HNSW、IVF 和 pgvector 归 DB-05《向量索引与 pgvector》（待补齐）；MySQL 与 PostgreSQL 的技术比较归 DB-07《MySQL 与关系型数据库选型》（待补齐）。
+SQLAlchemy、ORM 和数据库迁移归 [BE-04《SQLAlchemy 与数据库访问》](../04-backend/04-orm-and-migrations.md)；向量存储、HNSW、IVF 和 pgvector 归 [DB-05《向量索引与 pgvector》](05-vector-storage-and-pgvector.md)；MySQL 与 PostgreSQL 的技术比较归 [DB-07《MySQL 与关系型数据库选型》](07-mysql.md)。
 
 ## 2. PostgreSQL 概述
 
@@ -2563,7 +2563,7 @@ Transaction Pooling 可以在一个事务完成后，将服务端连接重新分
 
 不过，这也意味着同一个客户端在不同事务中不一定获得同一个服务端会话。因此，某些依赖会话状态的功能需要特别关注，例如临时表、会话级设置和会话级建议锁等。
 
-应用层 SQLAlchemy 连接池的具体使用方式将在 BE-04《SQLAlchemy 与数据库访问》（待补齐）中介绍。
+应用层 SQLAlchemy 连接池的具体使用方式在 [BE-04《SQLAlchemy 与数据库访问》](../04-backend/04-orm-and-migrations.md)中介绍。
 
 参考：[PostgreSQL 18 — Connections and Authentication](https://www.postgresql.org/docs/18/runtime-config-connection.html)、[PgBouncer Features](https://www.pgbouncer.org/features.html)。
 
@@ -2863,7 +2863,7 @@ RAG 系统中的 PostgreSQL 主要负责管理：
 
 其中，文档状态、知识库 ID、所有者和时间等稳定字段适合关系建模；变化较大的文档解析元数据可以考虑 JSONB。
 
-向量索引与相似度检索将在 DB-05《向量索引与 pgvector》（待补齐）中系统介绍。
+向量索引与相似度检索在 [DB-05《向量索引与 pgvector》](05-vector-storage-and-pgvector.md)中系统介绍。
 
 ### 18.3 Agent 任务管理
 

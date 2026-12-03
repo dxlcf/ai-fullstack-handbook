@@ -416,7 +416,7 @@ public/
 
 `vite preview` 主要用于检查生产构建效果，并不是正式生产服务器。
 
-对于 React + Vite + FastAPI 架构，生产环境通常由静态资源服务器提供前端构建产物，同时将 API 请求交给 FastAPI 后端处理。具体部署机制归 EN-06《云服务与反向代理》（待补齐）。
+对于 React + Vite + FastAPI 架构，生产环境通常由静态资源服务器提供前端构建产物，同时将 API 请求交给 FastAPI 后端处理。具体部署机制归 [EN-06《云服务与反向代理》](../09-engineering/06-cloud-and-reverse-proxy.md)。
 
 ## 6. 环境变量与前后端开发代理
 
@@ -1084,7 +1084,7 @@ UI 组件库（UI Component Library）通过封装这些常见组件，降低重
 
 本篇的核心目标是具备独立管理、配置、构建和维护 React + TypeScript 前端工程的能力，并能够利用成熟的样式框架和组件库快速完成 AI 产品界面开发。
 
-后续可继续学习 FE-08《AI 产品交互与流式界面》（待补齐），重点掌握 AI 对话、Markdown 渲染、文件上传、流式输出及 Agent 执行状态展示等业务相关能力。
+后续可继续学习 [FE-08《AI 产品交互与流式界面》](08-ai-product-ui.md)，重点掌握 AI 对话、Markdown 渲染、文件上传、流式输出及 Agent 执行状态展示等业务相关能力。
 
 ## 参考资料
 

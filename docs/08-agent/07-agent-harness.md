@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** AG-07
 - **所属模块：** AI Agent、MCP 与智能体工程
 - **学习优先级：** P0（核心）
-- **前置知识：** [AG-02《任务规划与工作流编排》](02-planning-and-workflows.md)、[AG-03《Agent 工具设计与执行》](03-agent-tools.md)、EN-04《AI 应用安全》（待补齐）
+- **前置知识：** [AG-02《任务规划与工作流编排》](02-planning-and-workflows.md)、[AG-03《Agent 工具设计与执行》](03-agent-tools.md)、[EN-04《AI 应用安全》](../09-engineering/04-ai-security.md)
 - **官方资料查阅日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
@@ -332,7 +332,7 @@ Agent Harness 应当明确区分不同的任务结束状态。
 
 对于难以通过程序直接判断的内容，可以使用 LLM-as-a-Judge 辅助评价，但不能将模型自我评价作为任务正确完成的唯一依据。
 
-这里讨论的是单次任务执行过程中的结果验证。针对大量 Agent 任务进行系统化评测、回归分析和性能比较，则属于 AG-10《Agent 评测与故障分析》（待补齐）的职责。
+这里讨论的是单次任务执行过程中的结果验证。针对大量 Agent 任务进行系统化评测、回归分析和性能比较，则属于 [AG-10《Agent 评测与故障分析》](10-agent-evaluation.md)的职责。
 
 ## 6. Human-in-the-Loop：人机协同
 
@@ -417,7 +417,7 @@ LangChain 的 HITL Middleware 提供类似的决策机制，并支持用于人�
 
 还需要特别注意恢复时的重复执行问题。例如，LangGraph 在恢复被中断的节点时会从节点开头重新执行，因此应尽量将有副作用的操作放在审批之后，并使用幂等机制防止重复写入。参见 [LangGraph — Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)。
 
-检查点与恢复的通用原理参见 [AG-04《状态、检查点与记忆》](04-state-and-memory.md)。具体框架接口将在 AG-06《LangGraph 有状态智能体》中介绍（待补齐）。
+检查点与恢复的通用原理参见 [AG-04《状态、检查点与记忆》](04-state-and-memory.md)。具体框架接口在 [AG-06《LangGraph 有状态智能体》](06-langgraph.md)中介绍。
 
 ## 7. Agent Harness 在 AI 全栈系统中的应用
 

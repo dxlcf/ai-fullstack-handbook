@@ -32,7 +32,7 @@ Web 与应用安全（Web and Application Security）研究如何保护 Web 应�
 | 安全配置 | HTTPS、安全响应首部、CORS | 掌握 |
 | 工程安全 | 密钥管理、软件供应链、安全测试 | 掌握 |
 
-本篇不深入讨论密码学数学原理、渗透测试技术、漏洞利用方法及专业安全攻防体系。身份认证、JWT、OAuth 2.0 和访问控制模型的具体设计归 BE-05；Prompt Injection、模型信任边界等 AI 特有安全问题归 EN-04《AI 应用安全》（待补齐）。
+本篇不深入讨论密码学数学原理、渗透测试技术、漏洞利用方法及专业安全攻防体系。身份认证、JWT、OAuth 2.0 和访问控制模型的具体设计归 [BE-05《认证、授权与会话管理》](../04-backend/05-authentication-and-authorization.md)；Prompt Injection、模型信任边界等 AI 特有安全问题归 [EN-04《AI 应用安全》](04-ai-security.md)。
 
 ## 2. 应用安全的基本概念
 
@@ -500,7 +500,7 @@ UUID 等不可轻易猜测的资源标识可以降低资源被枚举的概率，
 
 限流可以按照用户、租户、API Key、IP 地址等维度实施。请求频率超过限制时，通常返回 HTTP `429 Too Many Requests`。
 
-限流算法、背压及系统可靠性设计归 SYS-02《系统可靠性与性能设计》（待补齐）。
+限流算法、背压及系统可靠性设计归 [SYS-02《系统可靠性与性能设计》](../10-system-design/02-reliability-and-performance.md)。
 
 ### 9.4 多租户数据隔离
 
