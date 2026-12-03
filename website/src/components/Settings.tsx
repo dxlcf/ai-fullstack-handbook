@@ -178,7 +178,7 @@ export default function Settings({ learning }: { learning: LearningController })
     <div className="page-container fade-in">
       <section className="settings">
         <div className="page-title">
-          <div className="eyebrow">WORKSPACE SETTINGS</div>
+          <div className="eyebrow">WORKSPACE SETTINGS · BUILD {import.meta.env.VITE_APP_BUILD}</div>
           <h1>学习设置</h1>
           <p>默认保存在本地浏览器；绑定个人 GitHub 私有仓库后自动双向同步，配置一次即可跨设备无感使用。</p>
         </div>

@@ -53,7 +53,7 @@
 1. 在 GitHub 新建仓库，所有者选自己的账号，可见性选 **Private**，并勾选 **Add a README file** 初始化默认分支。仓库名可用默认的 `ai-handbook-progress`。 [GitHub 新建仓库](https://github.com/new)
 2. 创建 **Fine-grained personal access token**。**Resource owner** 选自己的账号，**Repository access** 选 **Only select repositories**，只授权刚创建的私有仓库。将仓库的 **Contents** 权限设为 **Read and write**，保留 **Metadata** 的 **Read-only** 权限，并设置令牌有效期。 [GitHub 令牌设置](https://github.com/settings/personal-access-tokens/new) · [GitHub 官方配置说明](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
 3. 打开 **学习设置**，填入个人私有仓库名与令牌，点击 **连接并自动同步**。成功后，页面会显示 **GitHub 自动同步** 和所连接的仓库。首次连接会合并本地和云端的学习记录，同一字段冲突时默认保留云端已有记录。 [打开学习设置](https://dxlcf.github.io/ai-fullstack-handbook/#/settings)
-4. 在其他设备上连接同一仓库。收藏、笔记和进度先保存到当前浏览器，界面立即更新，后台自动批量同步。顶部显示「待同步」「同步中」「已同步」或「同步冲突」等状态；另一台设备打开网站、切回页面或等待约 45 秒轮询后可拉取最新记录，也可在学习设置中点击「立即同步」。
+4. 在其他设备上连接同一仓库。收藏、笔记和进度先保存到当前浏览器，界面立即更新，后台自动批量同步。即使正在同步，也可以立即修改阅读状态、掌握程度、连续收藏不同选段或保存笔记；同步不会禁用这些按钮。顶部显示「待同步」「同步中」「已同步」或「同步冲突」等状态；另一台设备打开网站、切回页面或等待约 45 秒轮询后可拉取最新记录，也可在学习设置中点击「立即同步」。
 
 仓库名与令牌保存在当前浏览器，便于下次自动连接。请在自己的设备上配置。令牌到期后可生成新令牌并重新连接。断网时已接受的本地修改留在待同步队列，恢复联网或重新打开网站后自动重试；同步完成前请勿清理站点数据。若遇同一内容的修改冲突，学习设置提供待同步明细导出和保留云端冲突版本的入口，本地内容不会被自动删除。令牌失效可点击「更新令牌」。若要停止同步，先同步或导出并处理待同步修改，再在 **学习设置** 点击 **断开连接**，网站会清除该浏览器中保存的同步凭据并切回本地学习模式。
 

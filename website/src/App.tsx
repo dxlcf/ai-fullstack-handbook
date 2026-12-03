@@ -602,8 +602,8 @@ function LearningTable({
             <tbody>
               {filtered.map((e) => {
                 const isOpen = selected === e.path
-                const draft = learning.pending?.id === e.id ? learning.pending.value : e.progress
-                const rowDisabled = learning.busy || (!learning.connection && !!learning.localError)
+                const draft = e.progress
+                const rowDisabled = learning.editBlocked
                 return (
                   <Fragment key={e.path}>
                     <tr className={isOpen ? 'is-selected' : ''}>
@@ -671,9 +671,9 @@ function LearningTable({
                                 <strong>{e.title}</strong>
                               </span>
                               <div className="row-inline-head-actions">
-                                {learning.busy && (
+                                {(learning.editBlocked || learning.syncing || learning.pendingCount > 0) && (
                                   <span className="learning-saving-pill" role="status">
-                                    保存中…
+                                    {learning.editBlocked ? '暂不可编辑' : learning.syncing ? '后台同步中 · 可继续编辑' : '已保存本地 · ' + learning.syncLabel}
                                   </span>
                                 )}
                                 <Link className="quiet compact-btn link-button" to={docRoute(e.path)}>

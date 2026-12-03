@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   base: '/ai-fullstack-handbook/',
+  define: { 'import.meta.env.VITE_APP_BUILD': JSON.stringify(process.env.GITHUB_SHA?.slice(0, 12) ?? 'local') },
   plugins: [react(), {
     name: 'production-csp',
     apply: 'build',

@@ -78,7 +78,11 @@ export function useLearning() {
   const timerRef = useRef(0)
   const retryRef = useRef(0)
   const bootedRef = useRef(false)
+  // "busy" belongs to settings (connect/import/discard), never a network
+  // save. Reading controls depend only on whether a safe local edit target
+  // exists; syncing, retrying and queued operations must not disable them.
   const busy = fgBusy || bootstrapping
+  const editBlocked = fgBusy || (!session && (bootstrapping || !!savedRepo || !!localState.error))
   const store = session?.view ?? localState.store
 
   function updateSession(next: Session | null) {
@@ -113,7 +117,7 @@ export function useLearning() {
     setStatus(conflicts ? '非冲突记录已同步；冲突修改仍保留在本地' :
       remaining ? '已保存至本地，等待下一批同步' : '本地与个人 GitHub 私有仓库已同步')
   }
-  function runForeground(work: () => Promise<void>): Promise<boolean> {
+  function runExclusive(work: () => Promise<void>): Promise<boolean> {
     fgCountRef.current++
     setFgBusy(true)
     setError('')
@@ -338,8 +342,15 @@ export function useLearning() {
     setStatus('已保存至本地，正在等待后台同步')
     scheduleSync()
   }
+  function assertLocalEditable() {
+    if (fgCountRef.current) throw new Error('正在切换或管理学习数据，请完成后再编辑')
+    if (!sessionRef.current && safeSavedConnection())
+      throw new Error('个人仓库尚未初始化，请在学习设置中完成连接或停用同步')
+    if (!sessionRef.current && localErrorRef.current) throw new Error(localErrorRef.current)
+  }
   function update(id: string, baseline: Progress, value: Progress) {
     try {
+      assertLocalEditable()
       const active = sessionRef.current
       if (active) enqueue(active.connection, progressChanges(id, baseline, value))
       else {
@@ -352,6 +363,7 @@ export function useLearning() {
   }
   async function updatePersonal(id: string, baseline: Personal, patch: Partial<Personal>) {
     try {
+      assertLocalEditable()
       const active = sessionRef.current
       if (active) enqueue(active.connection, personalChanges(id, baseline, patch))
       else {
@@ -365,7 +377,7 @@ export function useLearning() {
   }
 
   function connect(token: string, name: string) {
-    return runForeground(async () => { await attach(token, name); setBootstrapping(false) })
+    return runExclusive(async () => { await attach(token, name); setBootstrapping(false) })
   }
   function disconnect() {
     if (fgCountRef.current || bgActiveRef.current) {
@@ -395,19 +407,17 @@ export function useLearning() {
   function refresh() {
     retryRef.current = 0
     window.clearTimeout(timerRef.current)
-    return runForeground(async () => {
-      const active = sessionRef.current
-      const saved = safeSavedConnection()
-      try {
-        if (active) await flushActive(active.connection)
-        else if (saved) await attach(saved.token, saved.repo, true)
-        else setLocalState(initialLocal())
-      } catch (e) {
-        if (saved) { retryRef.current = 2000; scheduleSync() }
-        setVerified(false)
-        throw e
-      }
-    })
+    // Manual refresh is also a background operation. Never take the
+    // exclusive settings lock, including when another PUT is in flight.
+    if (!safeSavedConnection()) {
+      setLocalState(initialLocal())
+      return Promise.resolve()
+    }
+    if (bgActiveRef.current || fgCountRef.current) {
+      scheduleSync(0)
+      return Promise.resolve()
+    }
+    return syncInBackground()
   }
   function exportPending() {
     try {
@@ -422,7 +432,7 @@ export function useLearning() {
   // Explicit user decision only; never automatically remove conflicting or
   // unsynced local edits. The settings UI asks the user to export a backup.
   function discardPending(onlyConflicts = false) {
-    return runForeground(async () => {
+    return runExclusive(async () => {
       const active = sessionRef.current
       if (!active) return
       await withSyncLock(active.connection, async () => {
@@ -440,7 +450,7 @@ export function useLearning() {
     })
   }
   function importData(incoming: ProgressStore, policy: MergePolicy) {
-    return runForeground(async () => {
+    return runExclusive(async () => {
       let result: { added: number; merged: number; overwritten: number; skipped: number }
       const active = sessionRef.current
       if (active) {
@@ -476,10 +486,7 @@ export function useLearning() {
     error || !verified ? '待确认' : '已同步'
   return {
     store, localError: localState.error, connection: session?.connection ?? null, savedRepo,
-    busy, syncing, status, error, pendingCount, conflictCount, syncLabel,
-    // Existing progress controls can keep their draft API; the store now
-    // updates immediately, so there is no separate single-record pending draft.
-    pending: null as { id: string; value: Progress } | null,
+    busy, editBlocked, syncing, status, error, pendingCount, conflictCount, syncLabel,
     update, updatePersonal, connect, disconnect, refresh, importData, discardPending, exportPending,
   }
 }

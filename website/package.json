@@ -11,6 +11,7 @@
     "predev": "npm run index",
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:browser": "playwright test",
     "build": "npm run index && tsc --noEmit && vite build",
     "preview": "vite preview",
     "export:legacy": "node --experimental-strip-types scripts/export-legacy-progress.mjs"
@@ -33,6 +34,7 @@
     "echarts": "^6.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.1",
     "vite": "^7.3.1",
     "@vitejs/plugin-react": "^5.1.1",
     "typescript": "^5.9.3",

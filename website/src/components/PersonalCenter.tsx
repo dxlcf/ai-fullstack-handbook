@@ -302,7 +302,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
               <button
                 type="button"
                 className="quiet"
-                disabled={learning.busy || (!learning.connection && !!learning.localError)}
+                disabled={!learning.connection && !!learning.localError}
                 onClick={() => downloadMarkdown(rows)}
               >
                 <IconDownload size={14} />

@@ -21,7 +21,7 @@ import {
 import { IconBookmark, IconCheck, IconClose, IconEdit, IconLocate, IconStar, IconTrash } from './Icons.tsx'
 
 export const COLOR_LABELS: Record<Color, string> = { yellow: '高亮', green: '绿色', blue: '蓝色', pink: '粉色', underline: '划线' }
-export const canEdit = (learning: LearningController) => !learning.busy && (!!learning.connection || !learning.localError)
+export const canEdit = (learning: LearningController) => !learning.editBlocked
 export const scopeOf = (learning: LearningController) => learning.connection
   ? learning.connection.login + '/' + learning.connection.repo + ':' + learning.connection.repoId : 'local'
 
@@ -1204,7 +1204,7 @@ export function useReadingHistory(id: string, article: RefObject<HTMLElement | n
       if (disposed) return
       const ctl = latest.current
       if (scopeOf(ctl) !== scope || (!ctl.connection && ctl.localError)) return
-      if (ctl.busy || interacting()) {
+      if (ctl.editBlocked || interacting()) {
         visitTimer = window.setTimeout(() => void visit(), 2000)
         return
       }
@@ -1215,7 +1215,7 @@ export function useReadingHistory(id: string, article: RefObject<HTMLElement | n
       if (disposed || !article.current) return
       const ctl = latest.current
       if (scopeOf(ctl) !== scope || (!ctl.connection && ctl.localError)) return
-      if (ctl.busy || interacting()) {
+      if (ctl.editBlocked || interacting()) {
         scrollTimer = window.setTimeout(() => void saveScroll(), 2000)
         return
       }

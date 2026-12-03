@@ -201,8 +201,8 @@ export function LearningProgressControls({
   learning: LearningController
   inline?: boolean
 }) {
-  const draft = learning.pending?.id === entryId ? learning.pending.value : progress
-  const disabled = learning.busy || (!learning.connection && !!learning.localError)
+  const draft = progress
+  const disabled = learning.editBlocked
 
   function edit(patch: Partial<Progress>) {
     learning.update(entryId, progress, { ...progress, ...patch })
@@ -285,7 +285,7 @@ export default function Reader({
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const draft = learning.pending?.id === entry.id ? learning.pending.value : entry.progress
+  const draft = entry.progress
   const personal = usePersonalRecord(learning, entry.id)
   const autoDatedRef = useRef('')
 
@@ -307,7 +307,7 @@ export default function Reader({
   }, [path, revision])
 
   useEffect(() => {
-    if (!loaded || (!learning.connection && learning.localError) || learning.busy) return
+    if (!loaded || learning.editBlocked) return
     const day = today()
     const scopeKey = learning.connection ? `${learning.connection.login}/${learning.connection.repo}` : 'local'
     const key = `${scopeKey}:${entry.id}:${day}`
@@ -315,7 +315,7 @@ export default function Reader({
     autoDatedRef.current = key
     if (entry.progress.read_date === day) return
     learning.update(entry.id, entry.progress, { ...entry.progress, read_date: day })
-  }, [loaded, entry.id, entry.progress, learning.connection, learning.localError, learning.busy])
+  }, [loaded, entry.id, entry.progress, learning.connection, learning.editBlocked])
   function reload() { setRevision(n => n + 1) }
   const body = useMemo(() => loaded ? splitFrontMatter(loaded).body : '', [loaded])
   const readMinutes = useMemo(() => {
@@ -341,14 +341,17 @@ export default function Reader({
           </span>
         </div>
         <div className="learning-card-actions">
-          {(learning.busy || learning.syncing || learning.pendingCount > 0) && (
+          {(learning.editBlocked || learning.syncing || learning.pendingCount > 0) && (
             <span className="learning-saving-pill" role="status">
-              {learning.busy ? '处理中…' : learning.syncing ? '同步中…' : '已保存本地 · ' + learning.syncLabel}
+              {learning.editBlocked ? '暂不可编辑' : learning.syncing ? '后台同步中 · 可继续编辑' : '已保存本地 · ' + learning.syncLabel}
             </span>
           )}
         </div>
       </div>
       {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
+      {learning.editBlocked && !learning.localError && !learning.connection && learning.savedRepo && (
+        <p className="muted">正在初始化个人仓库的本地缓存；若连接失败，可到同步设置中重新连接或停用同步。</p>
+      )}
       {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
       <LearningProgressControls entryId={entry.id} progress={entry.progress} learning={learning} />
     </section>

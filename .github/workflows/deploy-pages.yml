@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: website
@@ -37,6 +37,10 @@ jobs:
         run: npm test
       - name: Generate index, type-check and build
         run: npm run build
+      - name: Install Chromium for interaction regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Test reading interactions during slow GitHub sync
+        run: npm run test:browser
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website/dist
