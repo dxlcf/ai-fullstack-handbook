@@ -1,11 +1,7 @@
-import { isValidElement, memo, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { isValidElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Markdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
-import rehypeSlug from 'rehype-slug'
-import { codeHighlightPlugin } from '../lib/code-highlight.ts'
+import { ARTICLE_REHYPE_PLUGINS, REMARK_PLUGINS } from '../lib/markdown-rendering.ts'
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -46,12 +42,6 @@ const MASTERY_PILLS: { value: Mastery | null; label: string; dotClass: string }[
 ]
 
 const BASE = import.meta.env.BASE_URL
-const REMARK_PLUGINS: ComponentProps<typeof Markdown>['remarkPlugins'] = [remarkGfm, remarkMath]
-const REHYPE_PLUGINS: ComponentProps<typeof Markdown>['rehypePlugins'] = [
-  rehypeSlug,
-  [rehypeKatex, { trust: false, strict: 'warn' }],
-  codeHighlightPlugin,
-]
 
 const ArticleContent = memo(function ArticleContent({
   text,
@@ -102,7 +92,7 @@ const ArticleContent = memo(function ArticleContent({
   )
 
   return (
-    <Markdown skipHtml remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} components={components}>
+    <Markdown skipHtml remarkPlugins={REMARK_PLUGINS} rehypePlugins={ARTICLE_REHYPE_PLUGINS} components={components}>
       {text}
     </Markdown>
   )

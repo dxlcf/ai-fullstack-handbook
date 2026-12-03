@@ -2057,6 +2057,12 @@ p {
   color: var(--fg);
 }
 
+/* Do not inherit arbitrary prose wrapping inside typeset formula atoms. */
+.markdown .katex {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
 .markdown .katex-display {
   overflow-x: auto;
   overflow-y: hidden;

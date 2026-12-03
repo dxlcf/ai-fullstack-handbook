@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import { codeHighlightPlugin } from '../lib/code-highlight.ts'
+import { NOTE_REHYPE_PLUGINS, REMARK_PLUGINS } from '../lib/markdown-rendering.ts'
 import { Link } from 'react-router-dom'
 import type { LearningController } from '../lib/useLearning.ts'
 import { personalOf } from '../lib/progress.ts'
@@ -32,8 +31,8 @@ export function SafeNoteMarkdown({ text, emptyText }: { text: string; emptyText?
     <div className="markdown note-preview-inline">
       <Markdown
         skipHtml
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[codeHighlightPlugin]}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={NOTE_REHYPE_PLUGINS}
         components={{
           a: ({ children }) => <span>{children}</span>,
           img: ({ alt }) => <span>[图片：{alt ?? ''}]</span>,

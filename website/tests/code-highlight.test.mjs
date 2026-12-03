@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Markdown from 'react-markdown'
-import remarkMath from 'remark-math'
+import { REMARK_PLUGINS } from '../src/lib/markdown-rendering.ts'
 import rehypeKatex from 'rehype-katex'
 import { codeHighlightPlugin } from '../src/lib/code-highlight.ts'
 
@@ -11,7 +11,7 @@ const fence = (language, code) => '\x60\x60\x60' + language + '\n' + code + '\n\
 const render = (source, highlight = true) =>
   renderToStaticMarkup(createElement(Markdown, {
     skipHtml: true,
-    remarkPlugins: [remarkMath],
+    remarkPlugins: REMARK_PLUGINS,
     rehypePlugins: highlight ? [rehypeKatex, codeHighlightPlugin] : [rehypeKatex],
   }, source))
 
