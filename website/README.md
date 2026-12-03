@@ -106,7 +106,7 @@ npm run preview
 ## 6. 内容维护与安全
 
 - 新教程保存在原有模块目录，添加默认 YAML 属性并同步 README 知识索引；构建会检查重复 ID、缺少教程或非默认公共学习元数据。可运行 `python scripts/init-learning-metadata.py` 预览缺少头部的文档，加 `--apply` 才写入，已有 YAML 保留。
-- 相对 Markdown 链接自动转换为站点内部路由，图片使用原有 `assets` 路径。表格、代码块和美元符号分隔的数学公式使用 Markdown/GFM 与 KaTeX 渲染。
+- 相对 Markdown 链接自动转换为站点内部路由，图片使用原有 `assets` 路径。表格、代码块和美元符号分隔的数学公式使用 Markdown/GFM 与 KaTeX 渲染。教程与个人笔记中的带语言标记代码块使用 rehype-highlight（基于 Highlight.js）进行语法高亮，颜色随站点浅色/深色主题切换；支持 Python、JavaScript、TypeScript、SQL、Bash、JSON、YAML、Dockerfile 等常见语言，未指定语言、纯文本和未知语言保留原始显示，不影响教程代码复制及选段收藏。依赖随站点构建打包，无需 CDN。
 - 不执行原始 HTML，不加载外部图片或第三方 CDN。生产 CSP 限制资源和网络访问；令牌只向 api.github.com 发送，不进入公共仓库、日志、构建产物或导出的 JSON 备份。主题、本地学习记录及个人同步配置保存于浏览器 LocalStorage。
 - HashRouter 保证 GitHub Pages 刷新子页面无需服务器重写。用户学习记录不会再修改公共教程。维护知识内容、图示及网站须遵循根目录 AGENTS.md。
 - GitHub Pages、GitHub Free 私有仓库、公开仓库标准 Actions 和 REST API 在各自免费额度及使用规则内无需额外服务器、数据库或费用。
@@ -119,5 +119,6 @@ npm run preview
 - [GitHub Repository API](https://docs.github.com/en/rest/repos/repos)
 - [Vite 静态站点部署](https://vite.dev/guide/static-deploy.html)
 - [React Markdown](https://github.com/remarkjs/react-markdown)
+- [rehype-highlight](https://github.com/rehypejs/rehype-highlight)
 - [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API)
 - [Selection API](https://developer.mozilla.org/en-US/docs/Web/API/Selection)

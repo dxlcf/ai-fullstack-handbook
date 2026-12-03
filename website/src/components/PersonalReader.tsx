@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { codeHighlightPlugin } from '../lib/code-highlight.ts'
 import { Link } from 'react-router-dom'
 import type { LearningController } from '../lib/useLearning.ts'
 import { personalOf } from '../lib/progress.ts'
@@ -32,6 +33,7 @@ export function SafeNoteMarkdown({ text, emptyText }: { text: string; emptyText?
       <Markdown
         skipHtml
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[codeHighlightPlugin]}
         components={{
           a: ({ children }) => <span>{children}</span>,
           img: ({ alt }) => <span>[图片：{alt ?? ''}]</span>,

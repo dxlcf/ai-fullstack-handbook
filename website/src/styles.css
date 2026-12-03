@@ -31,6 +31,16 @@
   --error-soft: rgba(239, 68, 68, 0.1);
   --code-bg: #f6f8fc;
   --code-header: #edf2f7;
+  --syntax-comment: #57606a;
+  --syntax-keyword: #a40e26;
+  --syntax-string: #116329;
+  --syntax-number: #0550ae;
+  --syntax-function: #6639ba;
+  --syntax-type: #825000;
+  --syntax-variable: #005a69;
+  --syntax-meta: #953800;
+  --syntax-deleted: #a40e26;
+  --syntax-added: #116329;
   --mark-bg: rgba(250, 204, 21, 0.36);
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -77,6 +87,16 @@
   --error-soft: rgba(248, 113, 113, 0.14);
   --code-bg: #0d1422;
   --code-header: #162033;
+  --syntax-comment: #a2adbd;
+  --syntax-keyword: #ff9b93;
+  --syntax-string: #a5d6a7;
+  --syntax-number: #79c0ff;
+  --syntax-function: #d2a8ff;
+  --syntax-type: #ffd580;
+  --syntax-variable: #7ee7df;
+  --syntax-meta: #ffbf80;
+  --syntax-deleted: #ff9b93;
+  --syntax-added: #a5d6a7;
   --mark-bg: rgba(250, 204, 21, 0.25);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22);
@@ -1969,8 +1989,8 @@ p {
   padding: 0.95rem 1.05rem;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 0.855rem;
-  line-height: 1.62;
+  font-size: 0.9rem;
+  line-height: 1.65;
   color: var(--fg);
 }
 
@@ -1978,8 +1998,63 @@ p {
   background: none;
   border: 0;
   padding: 0;
+  font-family: inherit;
   font-size: inherit;
   white-space: pre;
+  tab-size: 4;
+  font-variant-ligatures: none;
+}
+
+/* Highlight.js token colors follow the site's theme. Keep the original code
+   background, whitespace and layout; only style grammar-generated spans. */
+.markdown pre code.hljs {
+  color: var(--fg);
+  font-variant-ligatures: none;
+  tab-size: 4;
+}
+
+.markdown pre code.hljs :is(.hljs-comment, .hljs-quote) {
+  color: var(--syntax-comment);
+}
+
+.markdown pre code.hljs :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-operator) {
+  color: var(--syntax-keyword);
+}
+
+.markdown pre code.hljs :is(.hljs-string, .hljs-regexp, .hljs-symbol, .hljs-bullet, .hljs-addition) {
+  color: var(--syntax-string);
+}
+
+.markdown pre code.hljs :is(.hljs-number, .hljs-built_in, .hljs-constant) {
+  color: var(--syntax-number);
+}
+
+.markdown pre code.hljs :is(.hljs-title, .hljs-function, .hljs-section, .hljs-selector-id, .hljs-selector-class) {
+  color: var(--syntax-function);
+}
+
+.markdown pre code.hljs :is(.hljs-type, .hljs-title.class_, .hljs-class, .hljs-title.class_.inherited__) {
+  color: var(--syntax-type);
+}
+
+.markdown pre code.hljs :is(.hljs-attr, .hljs-attribute, .hljs-property, .hljs-variable, .hljs-params, .hljs-template-variable, .hljs-tag, .hljs-name, .hljs-selector-attr) {
+  color: var(--syntax-variable);
+}
+
+.markdown pre code.hljs :is(.hljs-meta, .hljs-doctag, .hljs-selector-pseudo) {
+  color: var(--syntax-meta);
+}
+
+.markdown pre code.hljs .hljs-deletion {
+  color: var(--syntax-deleted);
+}
+
+.markdown pre code.hljs .hljs-addition {
+  color: var(--syntax-added);
+}
+
+.markdown pre code.hljs .hljs-subst {
+  color: var(--fg);
 }
 
 .markdown .katex-display {

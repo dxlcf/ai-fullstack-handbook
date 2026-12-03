@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import rehypeSlug from 'rehype-slug'
+import { codeHighlightPlugin } from '../lib/code-highlight.ts'
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -49,6 +50,7 @@ const REMARK_PLUGINS: ComponentProps<typeof Markdown>['remarkPlugins'] = [remark
 const REHYPE_PLUGINS: ComponentProps<typeof Markdown>['rehypePlugins'] = [
   rehypeSlug,
   [rehypeKatex, { trust: false, strict: 'warn' }],
+  codeHighlightPlugin,
 ]
 
 const ArticleContent = memo(function ArticleContent({
