@@ -288,6 +288,7 @@ export default function Reader({
   const draft = entry.progress
   const personal = usePersonalRecord(learning, entry.id)
   const autoDatedRef = useRef('')
+  const restoringSync = !learning.connection && !!learning.savedRepo
 
   useEffect(() => {
     const controller = new AbortController()
@@ -335,9 +336,9 @@ export default function Reader({
           <span className="learning-mode-meta">
             {learning.connection
               ? `${learning.connection.login}/${learning.connection.repo} · 自动同步`
-              : '本地自动保存'}
+                : restoringSync ? '等待恢复自动同步' : '本地自动保存'}
             {' · '}
-            <Link to="/settings">{learning.connection ? '同步设置' : '跨设备同步'}</Link>
+            <Link to="/settings">{learning.connection || restoringSync ? '同步设置' : '跨设备同步'}</Link>
           </span>
         </div>
         <div className="learning-card-actions">
@@ -349,9 +350,6 @@ export default function Reader({
         </div>
       </div>
       {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
-      {learning.editBlocked && !learning.localError && !learning.connection && learning.savedRepo && (
-        <p className="muted">正在初始化个人仓库的本地缓存；若连接失败，可到同步设置中重新连接或停用同步。</p>
-      )}
       {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
       <LearningProgressControls entryId={entry.id} progress={entry.progress} learning={learning} />
     </section>

@@ -6,7 +6,7 @@ const API = 'https://api.github.com'
 export const DEFAULT_REPOSITORY = 'ai-handbook-progress'
 export const SYNC_CONFIG_KEY = 'ai-handbook-github-sync-v1'
 export type SavedConnection = { repo: string; token: string; identity?: Omit<Connection, 'token' | 'repo'> }
-export type Connection = { token: string; login: string; userId: number; repo: string; repoId: number; branch: string }
+export type Connection = { token: string; login: string; userId: number; repo: string; repoId: number; branch: string; recoveryScope?: string }
 export type Snapshot = { store: ProgressStore; sha: string | null }
 type RepoInfo = { id: number; private: boolean; visibility?: string; name: string; owner: { id: number; login: string }; default_branch: string; archived?: boolean; disabled?: boolean; permissions?: { push?: boolean } }
 
@@ -103,8 +103,10 @@ export function loadSavedConnection(storage: Pick<Storage, 'getItem'>): SavedCon
       const i = identity as SavedConnection['identity']
       if (!i || typeof i.login !== 'string' || !/^[A-Za-z0-9-]{1,39}$/.test(i.login) ||
           !Number.isSafeInteger(i.userId) || i.userId <= 0 || !Number.isSafeInteger(i.repoId) || i.repoId <= 0 ||
-          typeof i.branch !== 'string' || !i.branch || i.branch.length > 255) return null
-      config.identity = { login: i.login, userId: i.userId, repoId: i.repoId, branch: i.branch }
+          typeof i.branch !== 'string' || !i.branch || i.branch.length > 255 ||
+          (i.recoveryScope !== undefined && (typeof i.recoveryScope !== 'string' || !/^restore:[a-f0-9]{64}$/.test(i.recoveryScope)))) return null
+      config.identity = { login: i.login, userId: i.userId, repoId: i.repoId, branch: i.branch,
+        ...(i.recoveryScope ? { recoveryScope: i.recoveryScope } : {}) }
     }
     return config
   } catch {
@@ -118,7 +120,8 @@ export function saveSavedConnection(storage: Pick<Storage, 'setItem'>, config: S
   if (!TOKEN_PATTERN.test(token)) throw new Error('请使用 GitHub 细粒度访问令牌')
   const identity = config.identity
   storage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ repo, token, ...(identity ? {
-    identity: { login: identity.login, userId: identity.userId, repoId: identity.repoId, branch: identity.branch },
+    identity: { login: identity.login, userId: identity.userId, repoId: identity.repoId, branch: identity.branch,
+      ...(identity.recoveryScope ? { recoveryScope: identity.recoveryScope } : {}) },
   } : {}) }))
 }
 export function clearSavedConnection(storage: Pick<Storage, 'removeItem'>) {

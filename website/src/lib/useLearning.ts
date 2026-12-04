@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   clearSavedConnection, connectRepository, importRecords, isWriteConflict, loadSavedConnection,
   refreshRepository, saveSavedConnection, writeSnapshot, SYNC_CONFIG_KEY,
-  type Connection, type Snapshot,
+  type Connection, type SavedConnection, type Snapshot,
 } from './github.ts'
 import {
   assertImportBaseline, emptyStore, loadLocal, LOCAL_KEY, mergeStores, persistLocal,
@@ -11,11 +11,13 @@ import {
 } from './progress.ts'
 import {
   acknowledge, assertStoreSize, CACHE_PREFIX, clearConfirmed, enqueueMutation, optimisticView, OUTBOX_PREFIX,
-  personalChanges, persistConfirmed, planSync, progressChanges, readConfirmed, readQueue, syncScope, type Change,
+  personalChanges, persistConfirmed, planSync, progressChanges, readConfirmed, readQueue, recoveryQueueScope, syncScope,
+  type Change, type Mutation, type QueueScope,
 } from './syncQueue.ts'
 import type { Progress } from './metadata.ts'
 
 type Session = { connection: Connection; snapshot: Snapshot; view: ProgressStore }
+type Recovery = { saved: SavedConnection; scope: QueueScope; base: ProgressStore; view: ProgressStore }
 const AUTO_SYNC_COOLDOWN_MS = 8000
 const AUTO_SYNC_INTERVAL_MS = 45000
 const BATCH_DELAY_MS = 600
@@ -45,7 +47,13 @@ function countQueued(session: Session | null) {
   catch { return 0 }
 }
 function sameSession(a: Connection, b: Connection) {
-  return syncScope(a) === syncScope(b) && a.token === b.token && a.repo === b.repo && a.login === b.login
+  return syncScope(a) === syncScope(b) && a.token === b.token && a.repo === b.repo && a.login === b.login &&
+    a.recoveryScope === b.recoveryScope
+}
+function sameSaved(a: SavedConnection | null, b: SavedConnection | null) {
+  return a?.token === b?.token && a?.repo === b?.repo && a?.identity?.login === b?.identity?.login &&
+    a?.identity?.userId === b?.identity?.userId && a?.identity?.repoId === b?.identity?.repoId &&
+    a?.identity?.branch === b?.identity?.branch && a?.identity?.recoveryScope === b?.identity?.recoveryScope
 }
 // Serialize remote writes across tabs when Web Locks is available. GitHub SHA
 // checks still protect against writes from other browsers and devices.
@@ -58,6 +66,7 @@ async function withSyncLock<T>(c: Connection, work: () => Promise<T>): Promise<T
 export function useLearning() {
   const [localState, setLocalState] = useState(initialLocal)
   const [session, setSession] = useState<Session | null>(cachedSession)
+  const [recovery, setRecovery] = useState<Recovery | null>(null)
   const [bootstrapping, setBootstrapping] = useState(() => !session && safeSavedConnection() !== null)
   const [fgBusy, setFgBusy] = useState(false)
   const [syncing, setSyncing] = useState(false)
@@ -69,6 +78,7 @@ export function useLearning() {
   const [savedRepo, setSavedRepo] = useState(() => safeSavedConnection()?.repo ?? '')
 
   const sessionRef = useRef<Session | null>(session)
+  const recoveryRef = useRef<Recovery | null>(null)
   const localErrorRef = useRef(localState.error)
   localErrorRef.current = localState.error
   const queueRef = useRef(Promise.resolve())
@@ -82,18 +92,36 @@ export function useLearning() {
   // save. Reading controls depend only on whether a safe local edit target
   // exists; syncing, retrying and queued operations must not disable them.
   const busy = fgBusy || bootstrapping
-  const editBlocked = fgBusy || (!session && (bootstrapping || !!savedRepo || !!localState.error))
-  const store = session?.view ?? localState.store
+  const editBlocked = fgBusy || (!session && (!!localState.error || (!!savedRepo && !recovery)))
+  const store = session?.view ?? recovery?.view ?? localState.store
 
   function updateSession(next: Session | null) {
     sessionRef.current = next
     setSession(next)
   }
+  function updateRecovery(next: Recovery | null) {
+    recoveryRef.current = next
+    setRecovery(next)
+  }
   function isCurrent(c: Connection) {
     const current = sessionRef.current?.connection
     const saved = safeSavedConnection()
     return !!current && sameSession(current, c) && saved?.token === c.token && saved.repo === c.repo &&
-      saved.identity?.repoId === c.repoId && saved.identity.userId === c.userId && saved.identity.branch === c.branch
+      saved.identity?.repoId === c.repoId && saved.identity.userId === c.userId && saved.identity.branch === c.branch &&
+      saved.identity.recoveryScope === c.recoveryScope
+  }
+  function showRecovery(draft: Omit<Recovery, 'view'>, entries: Mutation[]) {
+    updateRecovery({ ...draft, view: optimisticView(draft.base, entries) })
+    setPendingCount(entries.length)
+  }
+  async function prepareRecovery(saved: SavedConnection) {
+    const draft = recoveryRef.current
+    if (draft && sameSaved(draft.saved, saved)) return
+    const scope = await recoveryQueueScope(saved)
+    if (sessionRef.current || !sameSaved(safeSavedConnection(), saved)) return
+    const local = initialLocal()
+    setLocalState(local)
+    showRecovery({ saved, scope, base: local.store }, readQueue(window.localStorage, scope))
   }
   function mirrorToLocal(next: ProgressStore) {
     if (localErrorRef.current) return
@@ -105,10 +133,12 @@ export function useLearning() {
   function showSnapshot(c: Connection, snapshot: Snapshot, mirror = false) {
     const entries = readQueue(window.localStorage, c)
     const view = optimisticView(snapshot.store, entries)
+    const conflicts = planSync(snapshot.store, entries).conflicts.size
     updateSession({ connection: c, snapshot, view })
     setPendingCount(entries.length)
-    setConflictCount(planSync(snapshot.store, entries).conflicts.size)
+    setConflictCount(conflicts)
     if (mirror) mirrorToLocal(snapshot.store)
+    return { pending: entries.length, conflicts }
   }
   function syncStatus(conflicts: number, remaining: number) {
     setConflictCount(conflicts)
@@ -146,42 +176,54 @@ export function useLearning() {
 
   async function attach(token: string, name: string, automatic = false) {
     const original = safeSavedConnection()
-    const { connection: c, snapshot: remote } = await connectRepository(token, name)
-    const previous = sessionRef.current
-    if (automatic && (!original || safeSavedConnection()?.token !== original.token ||
-        safeSavedConnection()?.repo !== original.repo)) return
-    if (previous && syncScope(previous.connection) !== syncScope(c) &&
-        readQueue(window.localStorage, previous.connection).length)
-      throw new Error('旧仓库仍有未同步修改，请先同步或导出并处理待同步记录')
-    if (automatic && original?.identity &&
-        (original.identity.repoId !== c.repoId || original.identity.userId !== c.userId || original.identity.branch !== c.branch))
+    const { connection, snapshot: remote } = await connectRepository(token, name)
+    const matchesOriginal = !!original && (original.identity
+      ? syncScope(original.identity) === syncScope(connection)
+      : original.token === token && original.repo.toLowerCase() === name.toLowerCase())
+    if (automatic && !matchesOriginal)
       throw new Error('个人仓库或默认分支已变化，请在学习设置中重新连接')
+    const draft = recoveryRef.current
+    const oldScope = original && (draft && sameSaved(draft.saved, original) ? draft.scope : await recoveryQueueScope(original))
+    if (!matchesOriginal && oldScope && readQueue(window.localStorage, oldScope).length)
+      throw new Error('旧连接仍有未同步修改，请先同步或导出并处理待同步记录')
+
+    // Keep reading the legacy journal after the verified config is persisted.
+    // An interrupted upgrade or another open tab cannot strand its entries.
+    const recoveryScope = matchesOriginal && oldScope
+      ? typeof oldScope === 'string' ? oldScope : oldScope.recoveryScope
+      : undefined
+    const c = recoveryScope ? { ...connection, recoveryScope } : connection
+    function configIsCurrent() {
+      if (sameSaved(safeSavedConnection(), original)) return true
+      if (automatic) return false
+      throw new Error('同步配置已在其他标签页更改，请重试')
+    }
     await withSyncLock(c, async () => {
+      if (!configIsCurrent()) return
       const cached = readConfirmed(window.localStorage, c)
-      const entries = readQueue(window.localStorage, c)
-      let snapshot = remote
-      // First connection imports the independent local records. On subsequent
-      // boots only replay the journal: merging an old cache could resurrect deletions.
-      if (!cached && !entries.length) {
+      let snapshot = cached ? await refreshRepository(c) : remote
+      // Keep the first connection and legacy migration merge. An already
+      // verified connection restores its snapshot and replays its journal.
+      if (!cached && (!original || (matchesOriginal && !original.identity)) &&
+          !readQueue(window.localStorage, connection).length) {
         const currentLocal = initialLocal()
         const input = currentLocal.error ? emptyStore() : currentLocal.store
-        const latest = await refreshRepository(c)
-        const merged = mergeStores(latest.store, input, 'keep')
+        const merged = mergeStores(snapshot.store, input, 'keep')
         if (merged.added || merged.merged) {
           assertStoreSize(merged.store)
-          snapshot = await writeSnapshot(c, latest, merged.store)
-        } else snapshot = latest
-      } else snapshot = await refreshRepository(c)
-      if (automatic && (!original || safeSavedConnection()?.token !== original.token ||
-          safeSavedConnection()?.repo !== original.repo)) return
+          snapshot = await writeSnapshot(c, snapshot, merged.store)
+        }
+      }
+      if (!configIsCurrent()) return
       persistConfirmed(window.localStorage, c, snapshot)
       saveSavedConnection(window.localStorage, {
         repo: c.repo, token: c.token,
-        identity: { login: c.login, userId: c.userId, repoId: c.repoId, branch: c.branch },
+        identity: { login: c.login, userId: c.userId, repoId: c.repoId, branch: c.branch, recoveryScope },
       })
       setSavedRepo(c.repo)
-      showSnapshot(c, snapshot, true)
-      syncStatus(0, readQueue(window.localStorage, c).length)
+      const { pending, conflicts } = showSnapshot(c, snapshot, true)
+      updateRecovery(null)
+      syncStatus(conflicts, pending)
     })
     retryRef.current = 0
     if (isCurrent(c) && readQueue(window.localStorage, c).length) scheduleSync(0)
@@ -232,9 +274,10 @@ export function useLearning() {
         const active = sessionRef.current
         const saved = safeSavedConnection()
         if (!saved) return
+        if (!active) await prepareRecovery(saved)
         if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('当前离线')
         if (active) await flushActive(active.connection)
-        else await attach(saved.token, saved.repo, true)
+        else if (sameSaved(safeSavedConnection(), saved)) await attach(saved.token, saved.repo, true)
         retryRef.current = 0
       } catch (e) {
         setVerified(false)
@@ -295,13 +338,15 @@ export function useLearning() {
         if (!saved) {
           window.clearTimeout(timerRef.current)
           updateSession(null); setPendingCount(0); setConflictCount(0); setVerified(false)
+          updateRecovery(null)
           setLocalState(initialLocal()); setBootstrapping(false)
           setStatus('已在其他标签页断开 GitHub 同步')
         } else if (!active || saved.token !== active.connection.token || saved.repo !== active.connection.repo ||
             saved.identity?.repoId !== active.connection.repoId || saved.identity?.branch !== active.connection.branch ||
-            saved.identity?.userId !== active.connection.userId) {
+            saved.identity?.userId !== active.connection.userId || saved.identity?.recoveryScope !== active.connection.recoveryScope) {
           const cached = cachedSession()
           updateSession(cached); setPendingCount(countQueued(cached)); setConflictCount(0); setVerified(false)
+          updateRecovery(null)
           setBootstrapping(!cached)
           retryRef.current = 0
           scheduleSync(0)
@@ -309,13 +354,16 @@ export function useLearning() {
       }
       if (e.key === null || e.key.startsWith(OUTBOX_PREFIX) || e.key.startsWith(CACHE_PREFIX)) {
         const active = sessionRef.current
-        if (active) {
-          try {
+        const draft = recoveryRef.current
+        try {
+          if (active) {
             const snapshot = readConfirmed(window.localStorage, active.connection) ?? active.snapshot
             showSnapshot(active.connection, snapshot)
             if (e.key?.startsWith(OUTBOX_PREFIX) && e.oldValue === null && e.newValue !== null) scheduleSync()
-          } catch (err) { setError(message(err)) }
-        }
+          } else if (draft && sameSaved(safeSavedConnection(), draft.saved)) {
+            showRecovery(draft, readQueue(window.localStorage, draft.scope))
+          }
+        } catch (err) { setError(message(err)) }
       }
     }
     window.addEventListener('storage', handle)
@@ -342,17 +390,28 @@ export function useLearning() {
     setStatus('已保存至本地，正在等待后台同步')
     scheduleSync()
   }
+  function enqueueDuringRecovery(draft: Recovery, changes: Change[]) {
+    if (!sameSaved(safeSavedConnection(), draft.saved)) throw new Error('同步配置已变化，请重新操作')
+    if (!changes.length) return
+    const entries = enqueueMutation(window.localStorage, draft.scope, draft.base, changes)
+    showRecovery(draft, entries)
+    setStatus('已保存至本地，恢复个人仓库连接后自动同步')
+    scheduleSync()
+  }
   function assertLocalEditable() {
     if (fgCountRef.current) throw new Error('正在切换或管理学习数据，请完成后再编辑')
-    if (!sessionRef.current && safeSavedConnection())
-      throw new Error('个人仓库尚未初始化，请在学习设置中完成连接或停用同步')
-    if (!sessionRef.current && localErrorRef.current) throw new Error(localErrorRef.current)
+    if (sessionRef.current) return
+    if (localErrorRef.current) throw new Error(localErrorRef.current)
+    if (!sameSaved(safeSavedConnection(), recoveryRef.current?.saved ?? null))
+      throw new Error('正在准备本地学习记录，请稍后重试')
   }
   function update(id: string, baseline: Progress, value: Progress) {
     try {
       assertLocalEditable()
       const active = sessionRef.current
+      const draft = recoveryRef.current
       if (active) enqueue(active.connection, progressChanges(id, baseline, value))
+      else if (draft) enqueueDuringRecovery(draft, progressChanges(id, baseline, value))
       else {
         const next = updateRecord(loadLocal(window.localStorage), id, baseline, value)
         assertStoreSize(next); persistLocal(window.localStorage, next)
@@ -365,7 +424,9 @@ export function useLearning() {
     try {
       assertLocalEditable()
       const active = sessionRef.current
+      const draft = recoveryRef.current
       if (active) enqueue(active.connection, personalChanges(id, baseline, patch))
+      else if (draft) enqueueDuringRecovery(draft, personalChanges(id, baseline, patch))
       else {
         const next = updatePersonalRecord(loadLocal(window.localStorage), id, baseline, patch)
         assertStoreSize(next); persistLocal(window.localStorage, next)
@@ -387,8 +448,9 @@ export function useLearning() {
       const active = sessionRef.current
       if (!active) {
         const saved = safeSavedConnection()
-        if (saved?.identity && readQueue(window.localStorage, { repo: saved.repo, token: saved.token, ...saved.identity }).length)
-          throw new Error('已保存的仓库仍有未同步修改，请重新连接后处理')
+        const draftScope = recoveryRef.current?.scope ?? saved?.identity
+        if (draftScope && readQueue(window.localStorage, draftScope).length)
+          throw new Error('仍有未同步修改，请先同步，或导出备份后明确放弃待同步修改')
       }
       if (active) {
         if (readQueue(window.localStorage, active.connection).length)
@@ -399,7 +461,7 @@ export function useLearning() {
       clearSavedConnection(window.localStorage)
       window.clearTimeout(timerRef.current)
       retryRef.current = 0
-      setSavedRepo(''); updateSession(null); setLocalState(initialLocal())
+      setSavedRepo(''); updateSession(null); updateRecovery(null); setLocalState(initialLocal())
       setPendingCount(0); setConflictCount(0); setVerified(false); setError('')
       setStatus('已断开 GitHub，已清除本地保存的令牌并恢复独立本地学习模式')
     } catch (e) { setError(message(e)) }
@@ -422,10 +484,12 @@ export function useLearning() {
   function exportPending() {
     try {
       const active = sessionRef.current
-      if (!active) return null
-      const entries = readQueue(window.localStorage, active.connection)
-      const snapshot = readConfirmed(window.localStorage, active.connection) ?? active.snapshot
-      return JSON.stringify({ format: 'ai-handbook-pending-v1', confirmed: snapshot.store,
+      const draft = recoveryRef.current
+      const scope = active?.connection ?? draft?.scope
+      if (!scope) return null
+      const entries = readQueue(window.localStorage, scope)
+      const base = active ? (readConfirmed(window.localStorage, active.connection) ?? active.snapshot).store : draft?.base
+      return JSON.stringify({ format: 'ai-handbook-pending-v1', confirmed: base,
         pending: entries.map(({ order, changes }) => ({ order, changes })) }, null, 2) + '\n'
     } catch (e) { setError(message(e)); return null }
   }
@@ -434,7 +498,14 @@ export function useLearning() {
   function discardPending(onlyConflicts = false) {
     return runExclusive(async () => {
       const active = sessionRef.current
-      if (!active) return
+      if (!active) {
+        const draft = recoveryRef.current
+        if (onlyConflicts || !draft || !sameSaved(safeSavedConnection(), draft.saved)) return
+        for (const entry of readQueue(window.localStorage, draft.scope)) window.localStorage.removeItem(entry.key)
+        showRecovery(draft, readQueue(window.localStorage, draft.scope))
+        setStatus('已按你的确认放弃待同步修改')
+        return
+      }
       await withSyncLock(active.connection, async () => {
         const c = active.connection
         if (!isCurrent(c)) return
@@ -466,6 +537,7 @@ export function useLearning() {
           return merged
         })
       } else {
+        if (safeSavedConnection()) throw new Error('请先恢复个人仓库连接或切换到本地模式，再导入备份')
         const latest = loadLocal(window.localStorage)
         assertImportBaseline(latest, localState.store, incoming, policy)
         const merged = mergeStores(latest, incoming, policy)

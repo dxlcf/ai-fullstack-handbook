@@ -1,17 +1,27 @@
 // Durable, account/repository/branch-scoped outbox. Each mutation has its own
 // storage key so concurrent tabs cannot overwrite each other's queued edits.
-import type { Connection, Snapshot } from './github.ts'
+import type { Connection, SavedConnection, Snapshot } from './github.ts'
 import type { Progress } from './metadata.ts'
 import { validatePersonal, type Personal, type Annotation } from './personal.ts'
 import { DOC_ID, parseStore, personalOf, progressOf, serializeStore, validateProgress, type ProgressStore } from './progress.ts'
 
 export const OUTBOX_PREFIX = 'ai-handbook-outbox-v1:'
 export const CACHE_PREFIX = 'ai-handbook-confirmed-v1:'
-export function syncScope(c: Connection) {
+type ScopedIdentity = Pick<Connection, 'userId' | 'repoId' | 'branch' | 'recoveryScope'>
+export type QueueScope = ScopedIdentity | string
+export function syncScope(c: ScopedIdentity) {
   return c.userId + ':' + c.repoId + ':' + encodeURIComponent(c.branch)
 }
+export async function recoveryQueueScope(saved: SavedConnection): Promise<QueueScope> {
+  if (saved.identity) return saved.identity
+  // Older configs have no verified identity yet. Isolate their journal by
+  // the saved credentials, without storing the token in the journal.
+  const credentials = new TextEncoder().encode(JSON.stringify([saved.repo, saved.token]))
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', credentials))
+  return 'restore:' + Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
+}
 const cacheKey = (c: Connection) => CACHE_PREFIX + syncScope(c)
-const queuePrefix = (c: Connection) => OUTBOX_PREFIX + syncScope(c) + ':'
+const queuePrefix = (scope: QueueScope) => OUTBOX_PREFIX + (typeof scope === 'string' ? scope : syncScope(scope)) + ':'
 type Field = keyof Progress | 'favorite' | 'note' | 'history' | 'review' | `annotation:${string}`
 export type Change = { id: string; field: Field; before: unknown; after: unknown }
 export type Mutation = { key: string; order: number; changes: Change[] }
@@ -135,10 +145,11 @@ export function planSync(remote: ProgressStore, entries: Mutation[]) {
   }
   return { store, settled, conflicts }
 }
-export function readQueue(storage: Storage, c: Connection): Mutation[] {
-  const prefix = queuePrefix(c)
+export function readQueue(storage: Storage, scope: QueueScope): Mutation[] {
+  const prefixes = [queuePrefix(scope)]
+  if (typeof scope !== 'string' && scope.recoveryScope) prefixes.push(queuePrefix(scope.recoveryScope))
   const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i))
-    .filter((key): key is string => key !== null && key.startsWith(prefix))
+    .filter((key): key is string => key !== null && prefixes.some(prefix => key.startsWith(prefix)))
   const result: Mutation[] = []
   for (const key of keys) {
     const raw = storage.getItem(key)
@@ -152,11 +163,11 @@ export function readQueue(storage: Storage, c: Connection): Mutation[] {
   }
   return result.sort((a, b) => a.order - b.order || a.key.localeCompare(b.key))
 }
-export function enqueueMutation(storage: Storage, c: Connection, base: ProgressStore, changes: Change[]) {
-  const entries = readQueue(storage, c)
+export function enqueueMutation(storage: Storage, scope: QueueScope, base: ProgressStore, changes: Change[]) {
+  const entries = readQueue(storage, scope)
   if (!changes.length) return entries
   const current = optimisticView(base, entries)
-  const key = queuePrefix(c) + crypto.randomUUID()
+  const key = queuePrefix(scope) + crypto.randomUUID()
   const entry: Mutation = { key, order: Math.max(Date.now(), (entries.at(-1)?.order ?? 0) + 1), changes }
   const next = planSync(current, [entry])
   if (next.conflicts.size) throw new Error('此内容已在其他标签页修改，请核对最新内容后重试')

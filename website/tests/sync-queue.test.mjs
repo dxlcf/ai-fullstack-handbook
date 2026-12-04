@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { emptyStore, personalOf, progressOf, updatePersonalRecord, updateRecord } from '../src/lib/progress.ts'
 import { emptyPersonal } from '../src/lib/personal.ts'
 import { acknowledge, enqueueMutation, optimisticView, personalChanges, planSync, progressChanges,
-  persistConfirmed, readConfirmed, readQueue, OUTBOX_PREFIX } from '../src/lib/syncQueue.ts'
-import { refreshRepository, writeSnapshot } from '../src/lib/github.ts'
+  persistConfirmed, readConfirmed, readQueue, recoveryQueueScope, OUTBOX_PREFIX } from '../src/lib/syncQueue.ts'
+import { loadSavedConnection, refreshRepository, saveSavedConnection, writeSnapshot } from '../src/lib/github.ts'
 
 class MemoryStorage {
   data = new Map()
@@ -38,6 +38,32 @@ test('offline queue persists across reload, is scoped, and never includes token'
   assert.equal(readQueue(storage,{...c,repoId:20}).length,0)
   assert.equal(readConfirmed(storage,{...c,branch:'other'}),null)
   assert.ok([...storage.data.values()].every(v=>!v.includes(c.token)))
+})
+
+test('an old connection keeps offline edits isolated until its repository is verified', async () => {
+  const storage = new MemoryStorage()
+  const saved = { repo: c.repo, token: c.token }
+  const base = patch(emptyStore(), { note: '旧笔记' })
+  saveSavedConnection(storage, saved)
+  const scope = await recoveryQueueScope(loadSavedConnection(storage))
+  enqueueMutation(storage, scope, base, personalChanges(id, personalOf(base, id), { note: '' }))
+  assert.equal(await recoveryQueueScope(loadSavedConnection(storage)), scope)
+  assert.equal(readQueue(storage, await recoveryQueueScope({ ...saved, token: 'github_pat_other' })).length, 0)
+  assert.equal(readQueue(storage, c).length, 0)
+  assert.ok(readQueue(storage, scope).every(entry => !JSON.stringify(entry).includes(c.token)))
+
+  saveSavedConnection(storage, {
+    ...saved,
+    identity: { login: c.login, userId: c.userId, repoId: c.repoId, branch: c.branch, recoveryScope: scope },
+  })
+  const verified = { ...saved, ...loadSavedConnection(storage).identity }
+  const entries = readQueue(storage, verified)
+  const plan = planSync(base, entries)
+  assert.equal(entries.length, 1)
+  assert.equal(plan.conflicts.size, 0)
+  assert.equal(personalOf(plan.store, id).note, '')
+  acknowledge(storage, entries, plan.settled)
+  assert.equal(readQueue(storage, scope).length, 0)
 })
 
 test('continuous edits collapse into one final value, including interrupted acknowledgement', () => {

@@ -165,6 +165,7 @@ export default function Settings({ learning }: { learning: LearningController })
   const fileResult = filePreview?.result
   const importDisabled =
     busy ||
+    (!connection && !!learning.savedRepo) ||
     learning.pendingCount > 0 ||
     readingFile ||
     !fileData ||
@@ -268,13 +269,13 @@ export default function Settings({ learning }: { learning: LearningController })
 
           {!connection && learning.savedRepo && (
             <div className="actions actions-tight">
-              <button type="button" className="quiet compact-btn" disabled={busy} onClick={() => learning.disconnect()}>
+              <button type="button" className="quiet compact-btn" disabled={busy || syncing || learning.pendingCount > 0} onClick={() => learning.disconnect()}>
                 停用已保存的自动同步（切换为纯本地模式）
               </button>
             </div>
           )}
 
-          {connection && learning.pendingCount > 0 && (
+          {learning.pendingCount > 0 && (
             <div className="auth-connected-box">
               <p className="notice" role="status">
                 {learning.pendingCount} 次修改已保存到当前浏览器，尚未完成跨设备同步。
@@ -305,7 +306,7 @@ export default function Settings({ learning }: { learning: LearningController })
           {learning.status && <p className="notice success" role="status">{learning.status}</p>}
           {(busy || syncing) && (
             <p className="muted" role="status">
-              {busy ? '正在处理连接、导入或手动同步，请勿关闭页面。' : '正在后台同步，不影响继续阅读和编辑。'}
+              {busy && learning.editBlocked ? '正在处理连接或学习数据，请勿关闭页面。' : '正在后台同步，可继续阅读和编辑。'}
             </p>
           )}
 
