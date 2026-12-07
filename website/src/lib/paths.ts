@@ -2,8 +2,12 @@ export const REPO = 'dxlcf/ai-fullstack-handbook'
 export const BRANCH = 'main'
 export const GITHUB = 'https://github.com/' + REPO
 export const DOC_PATH = /^docs\/\d{2}-[a-z0-9-]+\/\d{2}-[a-z0-9-]+\.md$/
+export const DOC_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'docs/02-python/01-python-fundamentals.md': 'docs/04-backend/01-programming-fundamentals.md',
+})
+export const canonicalDocPath = (path: string) => Object.prototype.hasOwnProperty.call(DOC_ALIASES, path) ? DOC_ALIASES[path] : path
 export const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
-export const docRoute = (path: string) => '/doc/' + encodePath(path.replace(/^docs\//, ''))
+export const docRoute = (path: string) => '/doc/' + encodePath(canonicalDocPath(path).replace(/^docs\//, ''))
 export function assertDocPath(path: string) {
   if (!DOC_PATH.test(path)) throw new Error('不允许修改该文档路径')
 }
@@ -14,7 +18,7 @@ export function resolveDocLink(href: string, source: string, known: ReadonlySet<
     if (target.origin !== 'https://handbook.invalid') {
       return /^(https?:|mailto:)$/.test(target.protocol) ? { kind: 'external' as const, url: target.href } : null
     }
-    const path = decodeURIComponent(target.pathname.slice(1))
+    const path = canonicalDocPath(decodeURIComponent(target.pathname.slice(1)))
     if (known.has(path)) return { kind: 'route' as const, url: docRoute(path) + target.hash }
     return { kind: 'external' as const, url: GITHUB + '/blob/' + BRANCH + '/' + encodePath(path) + target.hash }
   } catch { return null }

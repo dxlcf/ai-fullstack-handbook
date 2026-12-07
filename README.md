@@ -13,7 +13,7 @@
 | [01. 计算机与开发基础](docs/01-foundations/) | 计算机系统、操作系统、网络、数据结构、算法及开发工具 |
 | [02. Python 与软件开发](docs/02-python/) | Python 语言机制、类型系统、并发编程与软件工程 |
 | [03. 数据库与数据存储](docs/03-data/) | 关系数据库、缓存、向量数据库及数据检索 |
-| [04. 后端开发](docs/04-backend/) | API 设计、Web 服务、认证授权、异步任务与后端架构 |
+| [04. 后端开发](docs/04-backend/) | 编程基础与抽象机制、API 设计、Web 服务、认证授权、异步任务与后端架构 |
 | [05. 前端开发](docs/05-frontend/) | Web 基础、TypeScript、React 与 AI 产品交互 |
 | [06. 大模型与 LLM 应用开发](docs/06-llm/) | 大模型原理、模型调用、提示词工程、上下文工程与模型评测 |
 | [07. 检索增强生成（RAG）](docs/07-rag/) | 文档处理、知识检索、重排序、可信生成与系统评测 |
@@ -47,9 +47,8 @@
 
 | 编号 | 知识专题 | 优先级 | 内容简介 |
 | --- | --- | --- | --- |
-| PY-01 | [Python 语言基础](docs/02-python/01-python-fundamentals.md) | P0 | Python 数据类型、控制流、函数、作用域、模块与异常处理。 |
 | PY-02 | [Python 对象模型与类型注解](docs/02-python/02-objects-and-typing.md) | P0 | 面向对象编程、对象模型、类型注解、泛型与静态类型检查。 |
-| PY-03 | [Python 进阶机制](docs/02-python/03-advanced-python.md) | P0 | 迭代器、生成器、闭包、装饰器、上下文管理器与资源管理。 |
+| PY-03 | [Python 进阶机制](docs/02-python/03-advanced-python.md) | P0 | 迭代器、生成器、闭包、装饰器、上下文管理器与资源管理（重构过渡期保留，原 ID 不变）。 |
 | PY-04 | [Python 并发与异步编程](docs/02-python/04-concurrency.md) | P0 | 多线程、多进程、GIL、协程、事件循环与 asyncio 并发机制。 |
 | PY-05 | [Python 项目工程化](docs/02-python/05-python-engineering.md) | P0 | 虚拟环境、依赖管理、包结构、项目配置与代码质量工具。 |
 
@@ -76,6 +75,7 @@
 
 | 编号 | 知识专题 | 优先级 | 内容简介 |
 | --- | --- | --- | --- |
+| PY-01 | [编程基础与抽象机制](docs/04-backend/01-programming-fundamentals.md) | P0 | 数据表示、函数、作用域、高阶函数、闭包、装饰器、迭代器、生成器及异常与资源管理。 |
 | BE-01 | [RESTful API 与接口设计](docs/04-backend/01-api-design.md) | P0 | REST 资源建模、接口契约、错误处理、分页、幂等与版本管理。 |
 | BE-02 | [Pydantic 与数据验证](docs/04-backend/02-pydantic.md) | P0 | 数据模型、字段约束、运行时验证、序列化与 JSON Schema。 |
 | BE-03 | [FastAPI 与 Web 服务](docs/04-backend/03-fastapi.md) | P0 | ASGI、路由、依赖注入、中间件、异常处理与应用生命周期。 |

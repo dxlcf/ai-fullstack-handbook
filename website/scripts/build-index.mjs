@@ -2,7 +2,7 @@ import { readFile, writeFile, readdir, mkdir, cp, rm } from 'node:fs/promises'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DEFAULT_PROGRESS, readProgress, sameProgress, splitFrontMatter } from '../src/lib/metadata.ts'
-import { DOC_PATH } from '../src/lib/paths.ts'
+import { DOC_PATH, DOC_ALIASES, canonicalDocPath } from '../src/lib/paths.ts'
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const root = resolve(site, '..')
@@ -14,11 +14,12 @@ for (const match of readme.matchAll(/^\|\s*([A-Z]+-\d+)\s*\|\s*\[([^\]]+)\]\((do
   if (rows.has(match[3])) throw new Error('README 重复路径: ' + match[3])
   rows.set(match[3], { id: match[1], title: match[2], priority: match[4], summary: match[5] })
 }
+const order = new Map([...rows.keys()].map((path, index) => [path, index]))
 const documents = [], search = {}, ids = new Set()
 for (const dir of (await readdir(resolve(root, 'docs'), { withFileTypes: true })).filter(d => d.isDirectory()).sort((a,b) => a.name.localeCompare(b.name))) {
   for (const item of (await readdir(resolve(root, 'docs', dir.name), { withFileTypes: true })).filter(d => d.isFile()).sort((a,b) => a.name.localeCompare(b.name))) {
     const path = 'docs/' + dir.name + '/' + item.name
-    if (!DOC_PATH.test(path)) continue
+    if (!DOC_PATH.test(path) || canonicalDocPath(path) !== path) continue
     const row = rows.get(path)
     if (!row) throw new Error('正式教程未加入 README 索引: ' + path)
     if (ids.has(row.id)) throw new Error('重复教程编号: ' + row.id)
@@ -33,6 +34,11 @@ for (const dir of (await readdir(resolve(root, 'docs'), { withFileTypes: true })
   }
 }
 if (rows.size || !documents.length) throw new Error('README 指向不存在的教程: ' + [...rows.keys()].join(', '))
+for (const [alias, target] of Object.entries(DOC_ALIASES)) {
+  await readFile(resolve(root, alias), 'utf8')
+  if (!documents.some(document => document.path === target)) throw new Error('教程兼容入口指向不存在的正式教程: ' + alias)
+}
+documents.sort((a, b) => order.get(a.path) - order.get(b.path))
 const publicDir = resolve(site, 'public')
 await mkdir(publicDir, { recursive: true })
 await rm(resolve(publicDir, 'docs'), { recursive: true, force: true })

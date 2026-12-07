@@ -27,7 +27,7 @@ import { personalOf, progressOf } from './lib/progress.ts'
 import Select, { type SelectOption } from './components/Select.tsx'
 import Settings from './components/Settings.tsx'
 import { MASTERY, today, type Progress } from './lib/metadata.ts'
-import { docRoute, GITHUB } from './lib/paths.ts'
+import { canonicalDocPath, docRoute, GITHUB } from './lib/paths.ts'
 import type { Catalog, Entry } from './types.ts'
 
 const BASE = import.meta.env.BASE_URL
@@ -358,7 +358,7 @@ function DocPage({
   learning: LearningController
 }) {
   const params = useParams()
-  const path = 'docs/' + params.module + '/' + params.file
+  const path = canonicalDocPath('docs/' + params.module + '/' + params.file)
   const index = entries.findIndex((e) => e.path === path)
   const entry = index >= 0 ? entries[index] : undefined
   const prev = index > 0 ? entries[index - 1] : null
