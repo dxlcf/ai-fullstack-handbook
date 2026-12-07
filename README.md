@@ -201,6 +201,7 @@
 | IND-02 | [工业算法与工具服务化](docs/11-industrial-ai/02-industrial-model-integration.md) | P1 | 故障诊断、质量预测、生产调度、工业视觉及算法服务接口设计。 |
 | IND-03 | [工业知识库与工业 Agent 架构](docs/11-industrial-ai/03-industrial-ai-applications.md) | P1 | 工业知识问答、Text-to-SQL、生产分析、诊断 Agent 与制造业 Copilot 架构。 |
 | IND-04 | [工业 AI 安全与治理](docs/11-industrial-ai/04-industrial-ai-governance.md) | P1 | OT/IT 安全边界、工业数据治理、操作审批、结果溯源与失效安全。 |
+| IND-05 | [具身智能体与视觉语言动作模型](docs/11-industrial-ai/05-embodied-agents.md) | P2 | 具身智能、VLA、示范学习、动作块预测、闭环执行、机器人仿真与工业应用。 |
 
 </details>
 
