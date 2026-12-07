@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** PY-05
 - **学习优先级：** P0（核心）
 - **所属模块：** Python 与软件开发
-- **前置知识：** [PY-02《Python 对象模型与类型注解》](02-objects-and-typing.md)、[CS-07《Git 与版本控制》](../01-foundations/07-git.md)、[CS-08《Linux 与 Shell》](../01-foundations/08-linux-shell.md)
+- **前置知识：** [PY-02《对象模型与类型系统》](../04-backend/02-objects-and-typing.md)、[CS-07《Git 与版本控制》](../01-foundations/07-git.md)、[CS-08《Linux 与 Shell》](../01-foundations/08-linux-shell.md)
 - **适用版本：** 以 Python 3.14 为语言文档参考基线，兼顾 Python 3.11—3.14 的常见工程环境；实际项目应根据第三方依赖的兼容性确定版本。
 
 ## 1. 学习目标与适用范围
@@ -1091,7 +1091,7 @@ industrial-ai/
 
 应用功能模块依赖明确的接口，而不必直接依赖某一家大模型供应商的内部 SDK 实现。这样可以减少切换外部依赖时对业务逻辑造成的影响。
 
-关于组合、协议（Protocol）和抽象接口的语言机制，参见 [PY-02《Python 对象模型与类型注解》](02-objects-and-typing.md)。
+关于组合、协议（Protocol）和抽象接口的语言机制，参见 [PY-02《对象模型与类型系统》](../04-backend/02-objects-and-typing.md)。
 
 ## 11. Python 模块导入的工程机制
 
@@ -2139,7 +2139,7 @@ strict = true
 
 此时不能简单地把所有类型错误都使用 `# type: ignore` 忽略。应该判断问题究竟来自真实的类型不匹配、缺失的存根，还是检查器对动态语言机制的理解限制。
 
-关于 Python 类型系统、泛型、Protocol 和类型收窄等内容，参见 [PY-02《Python 对象模型与类型注解》](02-objects-and-typing.md)。
+关于 Python 类型系统、泛型、Protocol 和类型收窄等内容，参见 [PY-02《对象模型与类型系统》](../04-backend/02-objects-and-typing.md)。
 
 ### 16.6 Ruff、mypy、pytest 的关系
 

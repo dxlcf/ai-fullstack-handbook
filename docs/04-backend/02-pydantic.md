@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** BE-02
 - **所属模块：** 后端开发
 - **学习优先级：** P0
-- **前置知识：** [PY-02《Python 对象模型与类型注解》](../02-python/02-objects-and-typing.md)
+- **前置知识：** [PY-02《对象模型与类型系统》](02-objects-and-typing.md)
 - **适用版本：** Pydantic v2
 
 ## 1. Pydantic 是什么

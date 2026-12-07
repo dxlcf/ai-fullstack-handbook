@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** PY-03
 - **所属模块：** Python 与软件开发
 - **学习优先级：** P0
-- **前置知识：** [PY-02《Python 对象模型与类型注解》](02-objects-and-typing.md)
+- **前置知识：** [PY-02《对象模型与类型系统》](../04-backend/02-objects-and-typing.md)
 - **适用版本：** Python 3，以 Python 3.14 官方文档为参考基线（查阅日期：2026-11-29）；涉及较新的标准库 API 时注明版本。
 - **适用范围：** AI 全栈开发、后端开发、大模型应用、Agent 开发及通用 Python 软件工程。
 
@@ -33,7 +33,7 @@ mastery: null
 
 学习完成后，应能够从运行机制解释这些概念，判断执行时机、状态归属、异常传播和资源释放边界，并在阅读 AI SDK、后端框架或通用 Python 应用时理解相应的代码结构。
 
-本文建立在 [PY-01《Python 语言基础》](01-python-fundamentals.md) 的函数、作用域、容器及异常处理和 [PY-02《Python 对象模型与类型注解》](02-objects-and-typing.md) 的对象协议、类型系统之上，不重复这些基础内容。线程、进程、协程调度、异步生成器和异步资源管理的完整机制归 [PY-04《Python 并发与异步编程》](04-concurrency.md)，依赖管理与工程打包归 [PY-05《Python 项目工程化》](05-python-engineering.md)，Web 流式响应归 [BE-07《流式响应与实时通信》](../04-backend/07-streaming-apis.md)，日志系统与可观测性归工程化相关教程。
+本文建立在 [PY-01《Python 语言基础》](01-python-fundamentals.md) 的函数、作用域、容器及异常处理和 [PY-02《对象模型与类型系统》](../04-backend/02-objects-and-typing.md) 的对象协议、类型系统之上，不重复这些基础内容。线程、进程、协程调度、异步生成器和异步资源管理的完整机制归 [PY-04《Python 并发与异步编程》](04-concurrency.md)，依赖管理与工程打包归 [PY-05《Python 项目工程化》](05-python-engineering.md)，Web 流式响应归 [BE-07《流式响应与实时通信》](../04-backend/07-streaming-apis.md)，日志系统与可观测性归工程化相关教程。
 
 ## 2. 迭代器与迭代协议
 
