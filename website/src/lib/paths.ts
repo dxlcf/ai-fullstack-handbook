@@ -3,6 +3,8 @@ export const BRANCH = 'main'
 export const GITHUB = 'https://github.com/' + REPO
 export const DOC_PATH = /^docs\/\d{2}-[a-z0-9-]+\/\d{2}-[a-z0-9-]+\.md$/
 export const DOC_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'docs/02-python/05-python-engineering.md': 'docs/04-backend/03-environment-and-dependencies.md',
+  'docs/02-python/02-objects-and-typing.md': 'docs/04-backend/02-objects-and-typing.md',
   'docs/02-python/01-python-fundamentals.md': 'docs/04-backend/01-programming-fundamentals.md',
 })
 export const canonicalDocPath = (path: string) => Object.prototype.hasOwnProperty.call(DOC_ALIASES, path) ? DOC_ALIASES[path] : path
