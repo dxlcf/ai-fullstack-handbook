@@ -155,6 +155,7 @@
 | AG-08 | [Model Context Protocol（MCP）](docs/08-agent/08-mcp.md) | P0 | MCP 协议架构、通信机制、工具、资源、提示词及信任边界。 |
 | AG-09 | [多智能体系统](docs/08-agent/09-multi-agent.md) | P1 | 多智能体分工、任务委派、协作拓扑、共享状态及架构选型。 |
 | AG-10 | [Agent 评测与故障分析](docs/08-agent/10-agent-evaluation.md) | P0 | 任务成功率、工具调用评测、执行轨迹分析、成本及异常恢复。 |
+| AG-11 | [Agent Skills 与能力组织](docs/08-agent/11-agent-skills.md) | P0 | 技能规范、渐进式披露、技能选择与加载、能力组合、治理、安全及评测。 |
 
 </details>
 
