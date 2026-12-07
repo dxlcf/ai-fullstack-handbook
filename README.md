@@ -156,6 +156,7 @@
 | AG-09 | [多智能体系统](docs/08-agent/09-multi-agent.md) | P1 | 多智能体分工、任务委派、协作拓扑、共享状态及架构选型。 |
 | AG-10 | [Agent 评测与故障分析](docs/08-agent/10-agent-evaluation.md) | P0 | 任务成功率、工具调用评测、执行轨迹分析、成本及异常恢复。 |
 | AG-11 | [Agent Skills 与能力组织](docs/08-agent/11-agent-skills.md) | P0 | 技能规范、渐进式披露、技能选择与加载、能力组合、治理、安全及评测。 |
+| AG-12 | [Agent Infra 与智能体运行平台](docs/08-agent/12-agent-infrastructure.md) | P1 | 执行隔离、持久化执行、任务调度、资源管理、运行观测、交付评价、预算停止与平台架构。 |
 
 </details>
 
