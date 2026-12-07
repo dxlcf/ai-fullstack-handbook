@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="292" viewBox="0 0 960 292" role="img" aria-labelledby="title desc">
+<title id="title">Token 开销的理论示例</title>
+<desc id="desc">全量加载 105000 Tokens，渐进式加载 7000 Tokens，减少约 93.3%。</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#475569"/></marker></defs>
+<rect x="1" y="1" width="958" height="290" rx="12" fill="#fff" stroke="#e2e8f0"/>
+<g font-family="'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',Arial,sans-serif" fill="#1e293b">
+<text x="480" y="34" text-anchor="middle" font-size="23" font-weight="600" fill="#1e293b">技能上下文开销对比（假设示例）</text><text x="35" y="103" text-anchor="start" font-size="18" font-weight="600" fill="#1e293b">全量加载</text><rect x="205" y="76" width="655" height="42" rx="5" fill="#64748b" stroke="#64748b" stroke-width="1.4"/><text x="886" y="103" text-anchor="start" font-size="16" font-weight="600" fill="#1e293b">105,000</text><text x="35" y="178" text-anchor="start" font-size="18" font-weight="600" fill="#1e293b">渐进式加载</text><rect x="205" y="151" width="655" height="42" rx="5" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.4"/><rect x="205" y="151" width="43.666666666666664" height="42" rx="5" fill="#0f766e" stroke="#0f766e" stroke-width="1.4"/><text x="260.66666666666663" y="178" text-anchor="start" font-size="17" font-weight="600" fill="#0f766e">7,000 Tokens</text><text x="480" y="241" text-anchor="middle" font-size="24" font-weight="600" fill="#0f766e">技能相关 Token 减少约 93.3%</text><text x="480" y="271" text-anchor="middle" font-size="15" font-weight="400" fill="#475569">假设 50 个技能；每个元数据 100 Tokens、正文 2000 Tokens；激活 1 个技能</text>
+</g>
+</svg>
