@@ -77,7 +77,7 @@
 | PY-05 | [开发环境与依赖管理](docs/04-backend/03-environment-and-dependencies.md) | P0 | Python 运行环境、虚拟环境、依赖解析与锁定、uv、包构建与安装、运行配置及开发工具链。 |
 | PY-04 | [并发与异步编程](docs/04-backend/04-concurrency.md) | P0 | GIL、线程池、进程池、协程、asyncio、结构化并发、并发控制与异步资源管理。 |
 | BE-01 | [RESTful API 与接口设计](docs/04-backend/01-api-design.md) | P0 | REST 资源建模、请求响应契约、错误处理、分页检索、幂等与并发控制、AI 任务接口、OpenAPI 及版本演进。 |
-| BE-02 | [Pydantic 与数据验证](docs/04-backend/02-pydantic.md) | P0 | 数据模型、字段约束、运行时验证、序列化与 JSON Schema。 |
+| BE-02 | [数据建模与数据验证](docs/04-backend/02-pydantic.md) | P0 | 数据契约、Pydantic 模型、字段与关联约束、运行时验证、复杂数据结构、序列化、JSON Schema 及 AI 数据边界。 |
 | BE-03 | [FastAPI 与 Web 服务](docs/04-backend/03-fastapi.md) | P0 | ASGI、路由、依赖注入、中间件、异常处理与应用生命周期。 |
 | BE-04 | [SQLAlchemy 与数据库访问](docs/04-backend/04-orm-and-migrations.md) | P0 | ORM 映射、Session、数据库查询、事务、异步访问与数据迁移。 |
 | BE-05 | [认证、授权与会话管理](docs/04-backend/05-authentication-and-authorization.md) | P0 | 身份认证、Session、JWT、OAuth、OIDC、RBAC 与租户隔离。 |
