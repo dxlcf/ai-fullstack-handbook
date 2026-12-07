@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** BE-06
 - **所属模块：** 04-backend（后端开发）
 - **学习优先级：** P0（核心）
-- **前置知识：** [BE-03《FastAPI 与 Web 服务》](03-fastapi.md)、[DB-03《Redis 与缓存》](../03-data/03-redis.md)
+- **前置知识：** [BE-03《Web 服务开发》](03-fastapi.md)、[DB-03《Redis 与缓存》](../03-data/03-redis.md)
 - **适用版本：** FastAPI 与 Starlette 现代版本、Celery 5.6 系列（官方文档查阅日期：2026-11-30）；通用原理不依赖具体框架版本。
 
 ## 1. 学习目标与适用范围

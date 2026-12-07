@@ -8,7 +8,7 @@ mastery: null
 
 - **教程 ID：** BE-04
 - **学习优先级：** P0（核心）
-- **前置知识：** [BE-03《FastAPI 与 Web 服务》](./03-fastapi.md)、[DB-02《PostgreSQL 与数据库原理》](../03-data/02-postgresql.md)
+- **前置知识：** [BE-03《Web 服务开发》](./03-fastapi.md)、[DB-02《PostgreSQL 与数据库原理》](../03-data/02-postgresql.md)
 - **适用版本：** SQLAlchemy 2.0 系列、Pydantic 2.x
 
 ## 1. 学习目标与适用范围

@@ -75,7 +75,7 @@ async def chat(
 
 这种设计称为薄控制器（Thin Controller）。相反，将大量业务逻辑写入路由函数的方式通常称为胖控制器（Fat Controller）。
 
-FastAPI 路由组织与依赖注入的具体机制参见 [BE-03《FastAPI 与 Web 服务》](03-fastapi.md)。
+FastAPI 路由组织与依赖注入的具体机制参见 [BE-03《Web 服务开发》](03-fastapi.md)。
 
 ### 2.3 应用层：Service
 
@@ -346,7 +346,7 @@ knowledge/
 
 应用级资源通常在启动阶段初始化，并在关闭阶段释放。请求级和任务级资源分别由对应的执行入口管理，不应将同一个 SQLAlchemy Session 随意共享给多个并发任务。
 
-配置管理参见 [PY-05《Python 项目工程化》](../02-python/05-python-engineering.md)，应用生命周期参见 [BE-03《FastAPI 与 Web 服务》](03-fastapi.md)。
+配置管理参见 [PY-05《Python 项目工程化》](../02-python/05-python-engineering.md)，应用生命周期参见 [BE-03《Web 服务开发》](03-fastapi.md)。
 
 ### 6.2 事务边界
 

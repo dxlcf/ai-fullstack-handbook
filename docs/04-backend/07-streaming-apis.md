@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** BE-07
 - **所属模块：** 04-backend（后端开发）
 - **学习优先级：** P0（核心）
-- **前置知识：** [BE-03《FastAPI 与 Web 服务》](03-fastapi.md)
+- **前置知识：** [BE-03《Web 服务开发》](03-fastapi.md)
 - **适用版本与规范：** 通用 StreamingResponse 与 WebSocket 示例基于现代 FastAPI/Starlette；原生 SSE 示例以 FastAPI 0.140.13 及以上支持该 API 的版本为参考基线（SSE 支持始于 0.135.0）。协议依据为 WHATWG HTML Living Standard、RFC 6455 和 ASGI HTTP/WebSocket 子规范。官方资料查阅日期：2026-11-30。
 
 ## 1. 学习目标与适用范围

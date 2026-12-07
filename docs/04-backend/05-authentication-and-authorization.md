@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** BE-05
 - **学习优先级：** P0（核心）
 - **所属模块：** 04-backend（后端开发）
-- **前置知识：** BE-03 [FastAPI 与 Web 服务](./03-fastapi.md)、DB-03 [Redis 与缓存](../03-data/03-redis.md)
+- **前置知识：** BE-03 [Web 服务开发](./03-fastapi.md)、DB-03 [Redis 与缓存](../03-data/03-redis.md)
 - **技术背景：** Python、FastAPI、PostgreSQL、Redis、JWT、OAuth 2.0、OpenID Connect
 
 ## 1. 学习目标与适用范围
@@ -1906,7 +1906,7 @@ FastAPI 可以通过依赖注入，将认证、权限判断和业务处理组织
 
 这种组织方式能够将认证逻辑从每个 API 函数中提取出来，提高代码复用性，并使业务接口依赖可信的用户身份上下文，而不是直接依赖原始 Token。
 
-FastAPI 依赖注入的一般机制见 BE-03 [FastAPI 与 Web 服务](./03-fastapi.md)。
+FastAPI 依赖注入的一般机制见 BE-03 [Web 服务开发](./03-fastapi.md)。
 
 ### 12.3 提取和验证 JWT
 

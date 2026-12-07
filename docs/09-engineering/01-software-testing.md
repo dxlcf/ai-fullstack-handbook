@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** EN-01
 - **所属模块：** 09-engineering（工程化与部署）
 - **学习优先级：** P0（核心）
-- **前置知识：** [PY-05《Python 项目工程化》](../02-python/05-python-engineering.md)、[BE-03《FastAPI 与 Web 服务》](../04-backend/03-fastapi.md)
+- **前置知识：** [PY-05《Python 项目工程化》](../02-python/05-python-engineering.md)、[BE-03《Web 服务开发》](../04-backend/03-fastapi.md)
 - **技术路线：** pytest + FastAPI TestClient + HTTPX + Vitest + Playwright
 
 ## 1. 学习目标与适用范围
