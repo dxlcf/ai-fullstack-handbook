@@ -506,15 +506,68 @@ FastAPI 容器连接 PostgreSQL 时，应使用 `db` 作为数据库主机名，
 
 ### 7.5 浏览器网络与容器网络的区别
 
-对于 React + FastAPI 全栈应用，还需要特别理解浏览器的运行位置。
+对于 React + FastAPI 全栈应用，需要区分前端代码的存储位置与实际执行位置。以普通 React 单页面应用（SPA）为例，构建后的 HTML、CSS 和 JavaScript 文件存放在 frontend 容器中，由 Nginx 提供；但 JavaScript 下载后在用户浏览器中执行。因此，React 中的 `fetch()` 请求由浏览器发出，而不是由 frontend 容器发出。
 
-React 前端代码即使由 Docker 容器中的 Nginx 提供，最终通常仍然在用户浏览器中执行。因此，浏览器无法直接使用 Docker 内部服务名称访问 `http://backend:8000`。
+![React 静态文件的提供位置与 JavaScript 的执行位置](assets/05-docker-and-compose/09-browser-and-container-network.svg)
 
-![浏览器外部访问与 Docker 内部服务通信](assets/05-docker-and-compose/09-browser-and-container-network.svg)
+*图 9(a)：React 静态文件的提供位置与 JavaScript 的执行位置*
 
-*图 9：浏览器外部访问与 Docker 内部服务通信*
+**不同网络环境中的地址**
 
-常见的部署方式是浏览器向同源地址 `/api` 发送请求，由 Nginx 将请求转发给 Docker 网络中的 `backend:8000`。数据库和 Redis 通常不需要向宿主机发布端口。
+在默认 Docker Compose 网络中，同一网络内的容器可以通过内部 DNS 解析服务名称。普通用户浏览器通常不在这个网络中，无法直接解析这些名称。
+
+| 地址 | 用户浏览器 | frontend 容器 |
+|---|---|---|
+| `localhost` | 用户计算机自身 | frontend 容器自身 |
+| `backend:8000` | 通常无法解析 | FastAPI 容器的服务地址 |
+| `example.com` | 通过常规 DNS 和网络访问 | 通过常规 DNS 和网络访问 |
+
+例如，在 React 中调用 `fetch("http://backend:8000/api/users")` 通常会失败；使用 `fetch("http://localhost:8000/api/users")` 在本地开发时可能可用，但部署到远程服务器后，`localhost` 仍指向用户自己的计算机，而不是服务器。**网络地址的含义取决于请求的发起位置，而不是代码文件的存放位置。**
+
+**方案一：直接发布后端端口**
+
+通过 Compose 的端口映射将 FastAPI 服务发布到宿主机：
+
+```yaml
+services:
+  backend:
+    ports:
+      - "8000:8000"
+```
+
+浏览器可以通过服务器的 IP 或域名访问后端，例如 `fetch("http://example.com:8000/api/users")`。该方式适用于开发和测试，但需要确保端口可达，并处理跨域资源共享（CORS）、HTTPS 混合内容及后端端口暴露等问题。生产环境若采用独立 API 域名，也应配置 HTTPS、访问控制和必要的 CORS 策略。
+
+**方案二：通过 Nginx 反向代理（推荐）**
+
+浏览器统一访问前端域名，只使用相对路径 `fetch("/api/users")`。Nginx 根据请求路径返回静态资源或将 API 请求转发给 Docker 网络中的后端服务。
+
+![Nginx 统一入口与 Docker 内部服务通信](assets/05-docker-and-compose/09b-nginx-api-routing.svg)
+
+*图 9(b)：Nginx 统一入口与 Docker 内部服务通信*
+
+在 Nginx 的 `server` 配置块中添加以下 API 转发规则（省略静态资源、HTTPS 等其他配置）：
+
+```nginx
+location /api/ {
+    proxy_pass http://backend:8000;
+}
+```
+
+假设 FastAPI 提供 `/api/users` 接口，浏览器向 `https://example.com/api/users` 发送请求（已配置 HTTPS），Nginx 再将其转发至 `http://backend:8000/api/users`。这里 `backend` 由 Nginx 所在的 Docker 网络解析，且上述 `proxy_pass` 写法保留 `/api/` 路径前缀。
+
+这种方式可以统一前端与 API 的访问入口，避免常规同源 API 请求的 CORS 问题，并集中管理 HTTPS 和访问控制。只需对外发布入口服务的必要端口，FastAPI、PostgreSQL 和 Redis 无须直接发布到宿主机。
+
+| 请求发起方 | 请求目标 | 推荐访问地址 |
+|---|---|---|
+| 用户浏览器 | 后端 API | `/api/users`（同源路径） |
+| Nginx 容器 | FastAPI | `http://backend:8000/api/users` |
+| FastAPI 容器 | PostgreSQL | `db:5432` |
+| FastAPI 容器 | Redis | `redis:6379` |
+| 服务器宿主机 | 已发布的容器服务 | `localhost:宿主机端口`（本机可达时） |
+
+本地开发时，Vite 的 [`server.proxy`](https://vite.dev/config/server-options.html#server-proxy) 可以实现类似的代理机制，生产环境则可由 Nginx 承担代理职责，使 React 代码始终使用 `/api` 相对路径。代理目标应根据代理进程所在的网络配置。关于 Nginx 配置、路径转发和 HTTPS，可进一步参考 [EN-06 云服务与反向代理](06-cloud-and-reverse-proxy.md)。
+
+**核心原则：浏览器使用外部可访问地址，同一 Docker 网络内的容器使用服务名称，反向代理负责连接这两个网络环境。**
 
 ## 8. Docker 数据存储与持久化
 
