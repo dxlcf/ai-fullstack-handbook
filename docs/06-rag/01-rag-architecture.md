@@ -151,7 +151,7 @@ Embedding 的基本原理及相似度计算参见 [LM-07《Embedding 与语义�
 
 在主力技术栈中，可以使用 PostgreSQL 保存文档及文本片段信息，使用 pgvector 提供向量存储与检索能力。
 
-相关数据库原理参见 [DB-05《向量索引与 pgvector》](../02-data/05-vector-storage-and-pgvector.md)。
+相关数据库原理参见 [DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)。
 
 **离线索引不是大模型训练过程。** 更新知识库通常只需要处理新增或发生变更的文档，并更新相应索引，不需要重新训练生成模型。
 

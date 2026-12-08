@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** SYS-02
 - **所属模块：** 系统设计与架构（`10-system-design`）
 - **学习优先级：** P0（核心）
-- **前置知识：** [SYS-01《系统设计基础与架构思维》](01-system-design-foundations.md)、[BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)、[DB-03《Redis 与缓存》](../02-data/03-redis.md)
+- **前置知识：** [SYS-01《系统设计基础与架构思维》](01-system-design-foundations.md)、[BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)
 
 ## 1. 学习目标与适用范围
 
@@ -256,7 +256,7 @@ AI 系统通常需要同时考虑 RPM、TPM 和业务成本，而不能只统计
 | 令牌桶（Token Bucket） | 按固定速率补充令牌，请求消耗令牌 | 允许一定程度的突发流量 |
 | 漏桶（Leaky Bucket） | 以受控速率处理进入队列的请求 | 平滑输出流量，但可能增加等待时间 |
 
-固定窗口和滑动窗口的 Redis 实现见 [DB-03](../02-data/03-redis.md)。本篇重点理解令牌桶与漏桶在系统流量控制中的区别。
+固定窗口和滑动窗口的 Redis 实现见 [DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)。本篇重点理解令牌桶与漏桶在系统流量控制中的区别。
 
 ![图 5　令牌桶与漏桶工作机制](assets/02-reliability-and-performance/05-rate-limiting-buckets.svg)
 
@@ -512,7 +512,7 @@ Idempotency-Key: request-12345
 | RAG | 优化检索、候选文档数量和重排序成本 |
 | Agent | 限制执行步数，减少重复或不必要的工具调用 |
 
-缓存的实现机制见 [DB-03](../02-data/03-redis.md)，数据库索引与查询优化见 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)。
+缓存的实现机制见 [DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)，数据库索引与查询优化见 [DB-03《数据库索引与查询优化》](../02-data/03-indexes-and-query-optimization.md)。
 
 ### 10.2 性能与资源利用率的关系
 

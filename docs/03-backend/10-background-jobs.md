@@ -12,7 +12,7 @@ mastery: null
 | 教程 ID | BE-10 |
 | 所属模块 | 03. 后端开发 |
 | 学习优先级 | P0（核心） |
-| 前置知识 | [BE-04 并发与异步编程](04-concurrency.md)、[BE-07 Web 服务开发](07-fastapi.md)、[BE-08 数据访问与事务管理](08-orm-and-migrations.md)、[DB-03 Redis 与缓存](../02-data/03-redis.md) |
+| 前置知识 | [BE-04 并发与异步编程](04-concurrency.md)、[BE-07 Web 服务开发](07-fastapi.md)、[BE-08 数据访问与事务管理](08-orm-and-migrations.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md) |
 | 技术体系 | FastAPI、Celery、Redis、RabbitMQ |
 | 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
 
@@ -830,7 +830,7 @@ Celery 本身并不自动理解业务函数内部的执行进度。复杂 Agent 
 | RabbitMQ | Exchange、Queue、消息路由与确认 | 可靠任务分发、业务消息 |
 | Apache Kafka | 分区日志、消费者组、历史保留 | 大规模事件流、数据管道 |
 
-Redis 的数据结构和持久化机制已经在 [DB-03](../02-data/03-redis.md) 中介绍，本篇重点理解其作为消息系统时的应用边界。
+Redis 的数据结构和持久化机制已经在 [DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md) 中介绍，本篇重点理解其作为消息系统时的应用边界。
 
 Redis List 的直接弹出操作可能导致消费者崩溃后任务丢失；Redis Streams 支持消费者组和待确认记录，可以对异常消费进行重新领取；Redis Pub/Sub 则主要用于实时通知，不提供离线消息历史恢复。
 

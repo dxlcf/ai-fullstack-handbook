@@ -1,4 +1,5 @@
 ---
+doc_id: DB-04
 read_date: null
 is_read: false
 mastery: null
@@ -6,10 +7,10 @@ mastery: null
 
 # 文件与对象存储
 
-- **教程 ID：** DB-04
+- **教程 ID：** DB-06
 - **学习优先级：** P1（进阶）
-- **所属模块：** 数据库与数据存储（`03-data`）
-- **前置知识：** [DB-01《关系数据库与 SQL》](01-relational-model-and-sql.md)、[CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md)
+- **所属模块：** 数据库与数据存储（`02-data`）
+- **前置知识：** [DB-01《关系数据建模》](01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md)
 - **技术背景：** PostgreSQL、Amazon S3、S3 兼容对象存储、Python、FastAPI
 - **资料查阅日期：** 2026-12-01
 
@@ -35,7 +36,7 @@ mastery: null
 
 按照数据组织方式和访问接口，可以将常见存储系统分为三类。
 
-![块存储按块地址访问、文件存储按目录路径访问、对象存储按对象键访问](assets/04-file-and-object-storage/01-storage-models.svg)
+![块存储按块地址访问、文件存储按目录路径访问、对象存储按对象键访问](assets/06-file-and-object-storage/01-storage-models.svg)
 
 *图 1　三种存储方式的数据组织模型*
 
@@ -123,7 +124,7 @@ CREATE TABLE binary_files (
 
 例如，一个企业 AI 知识库的对象存储结构可以表示为：
 
-![ai-platform 存储桶中通过 tenants、documents、images 等前缀组织对象及完整对象键示例](assets/04-file-and-object-storage/02-object-key-structure.svg)
+![ai-platform 存储桶中通过 tenants、documents、images 等前缀组织对象及完整对象键示例](assets/06-file-and-object-storage/02-object-key-structure.svg)
 
 *图 2　对象存储的逻辑组织结构*
 
@@ -170,7 +171,7 @@ Amazon S3 对对象的写入、覆盖、删除及相关读取提供强一致性�
 
 在 AI 全栈应用中，推荐将文件内容与业务元数据分开管理。
 
-![React 前端访问 FastAPI，后端分别使用 SQL 管理文件元数据并通过 S3 API 保存原始内容](assets/04-file-and-object-storage/03-metadata-and-content.svg)
+![React 前端访问 FastAPI，后端分别使用 SQL 管理文件元数据并通过 S3 API 保存原始内容](assets/06-file-and-object-storage/03-metadata-and-content.svg)
 
 *图 3　关系数据库与对象存储的职责分工*
 
@@ -273,7 +274,7 @@ bucket + object_key + 可选的 version_id
 
 后端代理上传是指文件首先发送给应用服务器，再由应用服务器将文件写入对象存储。
 
-![浏览器将文件上传至 FastAPI，由后端验证、管理元数据并写入对象存储](assets/04-file-and-object-storage/04-proxy-upload.svg)
+![浏览器将文件上传至 FastAPI，由后端验证、管理元数据并写入对象存储](assets/06-file-and-object-storage/04-proxy-upload.svg)
 
 *图 4　后端代理上传*
 
@@ -307,7 +308,7 @@ async def upload_file(file: UploadFile):
 
 客户端直传是指后端负责认证、授权和签发临时上传凭证，而文件内容直接从客户端发送至对象存储。
 
-![浏览器向后端申请签名 URL，直接 PUT 文件至对象存储，随后通知后端校验对象](assets/04-file-and-object-storage/05-direct-upload.svg)
+![浏览器向后端申请签名 URL，直接 PUT 文件至对象存储，随后通知后端校验对象](assets/06-file-and-object-storage/05-direct-upload.svg)
 
 *图 5　基于预签名 URL 的客户端直传流程*
 
@@ -492,7 +493,7 @@ Amazon S3 的预签名 POST 可以通过上传策略约束文件大小、对象�
 
 对象存储通常提供分片上传机制，将一个大型对象拆分为多个数据片段并独立上传。
 
-![原始文件拆分成四个独立上传的分片，完成上传后组合为完整对象](assets/04-file-and-object-storage/06-multipart-upload.svg)
+![原始文件拆分成四个独立上传的分片，完成上传后组合为完整对象](assets/06-file-and-object-storage/06-multipart-upload.svg)
 
 *图 6　对象存储分片上传机制*
 
@@ -582,7 +583,7 @@ PostgreSQL 的事务不能直接回滚已经成功完成的 S3 上传操作。
 
 一种常见设计是为文件建立显式生命周期状态。
 
-![pending、validating、ready、deleting、deleted 状态及上传验证失败的分支](assets/04-file-and-object-storage/07-file-state-machine.svg)
+![pending、validating、ready、deleting、deleted 状态及上传验证失败的分支](assets/06-file-and-object-storage/07-file-state-machine.svg)
 
 *图 7　文件生命周期状态转换示意*
 
@@ -618,7 +619,7 @@ ingestion_status: processing
 
 对于已验证文件，可以采用只允许首次写入的条件请求、固定 `VersionId`，或者将验证完成的文件保存到客户端无权写入的正式存储区域。清理时也应考虑尚未失效的上传凭证，避免对象被重新创建。
 
-后台任务、消息重试及可靠投递机制参见 [BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)。
+后台任务、消息重试及可靠投递机制参见 [BE-10《后台任务与消息队列》](../03-backend/10-background-jobs.md)。
 
 ## 9. 文件访问控制与安全
 
@@ -682,7 +683,7 @@ ingestion_status: processing
 
 不同业务文件具有不同的保存时间和访问频率。
 
-![文件创建、使用、归档、删除的生命周期及跳过归档直接删除的路径](assets/04-file-and-object-storage/08-object-lifecycle.svg)
+![文件创建、使用、归档、删除的生命周期及跳过归档直接删除的路径](assets/06-file-and-object-storage/08-object-lifecycle.svg)
 
 *图 8　文件生命周期管理*
 
@@ -731,7 +732,7 @@ Amazon S3 的 Lifecycle 机制可以配置存储类别转换、对象过期、�
 
 在 RAG 系统中，原始文件、业务元数据和检索数据通常分别保存在不同的存储系统中。
 
-![RAG 文件上传后，原文进入对象存储、文件记录进入 PostgreSQL，Worker 读取原文并生成文本块及向量](assets/04-file-and-object-storage/09-rag-file-storage.svg)
+![RAG 文件上传后，原文进入对象存储、文件记录进入 PostgreSQL，Worker 读取原文并生成文本块及向量](assets/06-file-and-object-storage/09-rag-file-storage.svg)
 
 *图 9　RAG 系统中的文件与检索数据存储*
 
@@ -826,7 +827,7 @@ S3 兼容也不代表所有 API、权限策略、事件通知及生命周期功�
 
 ### 12.2 存储方案选择
 
-![根据结构化查询和业务事务需求、文件共享和扩容需求选择关系数据库、本地文件存储或对象存储](assets/04-file-and-object-storage/10-storage-selection.svg)
+![根据结构化查询和业务事务需求、文件共享和扩容需求选择关系数据库、本地文件存储或对象存储](assets/06-file-and-object-storage/10-storage-selection.svg)
 
 *图 10　常见应用数据持久化方案的简化选型思路*
 

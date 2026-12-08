@@ -11,7 +11,7 @@
 | 知识模块 | 主要内容 |
 | --- | --- |
 | [01. 计算机与开发基础](docs/01-foundations/) | 计算机系统、操作系统、网络、数据结构、算法及开发工具 |
-| [02. 数据库与数据存储](docs/02-data/) | 关系数据库、缓存、向量数据库及数据检索 |
+| [02. 数据库与数据存储](docs/02-data/) | 关系数据建模、SQL、索引与事务、缓存、文件与对象存储、向量及全文检索、文档与图数据库 |
 | [03. 后端开发](docs/03-backend/) | 编程基础与抽象机制、对象模型与类型系统、开发环境与依赖管理、并发与异步编程、API 设计、Web 服务、认证授权、后台任务与后端架构 |
 | [04. 前端开发](docs/04-frontend/) | Web 基础、TypeScript、React 与 AI 产品交互 |
 | [05. 大模型与 LLM 应用开发](docs/05-llm/) | 大模型原理、模型调用、提示词工程、上下文工程与模型评测 |
@@ -23,7 +23,7 @@
 
 ## 2. 知识索引
 
-点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、90 篇专题教程。
+点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（85 篇已完成教程、6 篇待生成）。
 
 <details>
 <summary><b>01. 计算机与开发基础</b></summary>
@@ -46,14 +46,17 @@
 
 | 编号 | 知识专题 | 优先级 | 内容简介 |
 | --- | --- | --- | --- |
-| DB-01 | [关系数据库与 SQL](docs/02-data/01-relational-model-and-sql.md) | P0 | 关系模型、数据库设计、约束、SQL 查询、连接、聚合与窗口函数。 |
-| DB-02 | [PostgreSQL 与数据库原理](docs/02-data/02-postgresql.md) | P0 | PostgreSQL 数据建模、索引、执行计划、事务、MVCC 与锁机制。 |
-| DB-03 | [Redis 与缓存](docs/02-data/03-redis.md) | P0 | Redis 数据结构、持久化、过期机制、缓存策略与常见缓存问题。 |
-| DB-04 | [文件与对象存储](docs/02-data/04-file-and-object-storage.md) | P1 | 文件元数据、对象存储、上传下载、签名 URL 与生命周期管理。 |
-| DB-05 | [向量索引与 pgvector](docs/02-data/05-vector-storage-and-pgvector.md) | P0 | 向量存储、近似最近邻搜索、HNSW、IVF 类索引与 pgvector。 |
-| DB-06 | [全文搜索与专用向量检索服务](docs/02-data/06-search-engines.md) | P1 | 倒排索引、Elasticsearch、OpenSearch 及专用向量数据库选型。 |
-| DB-07 | [MySQL 与关系型数据库选型](docs/02-data/07-mysql.md) | P1 | MySQL 的主要机制及其与 PostgreSQL 的技术差异与选型。 |
-| DB-08 | [文档数据库与图数据库](docs/02-data/08-document-and-graph-databases.md) | P2 | MongoDB 文档模型、Neo4j 图模型及非关系型数据库的适用场景。 |
+| DB-01 | [关系数据建模](docs/02-data/01-relational-data-modeling.md) | P0 | **待生成。** 关系模型、ER 模型、主外键、完整性约束、数据库范式、表结构设计。 |
+| DB-02 | [SQL 查询与数据操作](docs/02-data/02-sql-and-data-operations.md) | P0 | **待生成。** DDL、DML、条件查询、聚合、JOIN、子查询、CTE、窗口函数。 |
+| DB-03 | [数据库索引与查询优化](docs/02-data/03-indexes-and-query-optimization.md) | P0 | **待生成。** 存储结构、索引类型与设计、查询优化器、执行计划及性能诊断。 |
+| DB-04 | [数据库事务、并发控制与持久化](docs/02-data/04-transactions-and-durability.md) | P0 | **待生成。** ACID、事务隔离、MVCC、锁、日志、持久化与崩溃恢复。 |
+| DB-05 | [键值存储与缓存](docs/02-data/05-key-value-storage-and-caching.md) | P0 | 键值模型、Redis 数据结构、TTL、持久化、缓存模式与一致性。 |
+| DB-06 | [文件与对象存储](docs/02-data/06-file-and-object-storage.md) | P1 | 文件元数据、对象存储、上传下载、签名 URL 与生命周期管理。 |
+| DB-07 | [向量存储与检索](docs/02-data/07-vector-storage-and-retrieval.md) | P0 | **待生成。** 向量存储、ANN、HNSW、IVF、pgvector 及专用向量数据库。 |
+| DB-08 | [全文检索与搜索引擎](docs/02-data/08-full-text-search.md) | P1 | **待生成。** 倒排索引、分词、全文检索、Elasticsearch 与 OpenSearch。 |
+| DB-09 | [文档数据库与图数据库](docs/02-data/09-document-and-graph-databases.md) | P2 | MongoDB 文档模型、Neo4j 图模型及适用场景。 |
+
+本模块正在重构。DB-05、DB-06、DB-09 已迁移并可阅读；其余六篇仅保留待生成专题入口，不包含原正文。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)，后续按新目录逐篇生成。
 
 </details>
 
@@ -203,7 +206,7 @@
 | P1 | 进阶知识，根据岗位需求深入学习。 |
 | P2 | 拓展知识，根据个人方向选择性学习。 |
 
-**编号与学习记录：** 表中的编号用于展示和学习顺序；已有学习记录的永久 ID 保持不变，重编号教程通过 YAML `doc_id` 标识。原 Python 模块已并入后端开发；旧 PY-03 的收藏、笔记及学习记录可在网站个人知识中心查看和按需迁移。详见[网站维护说明](website/README.md#教程重编号与旧记录迁移)。
+**编号与学习记录：** 表中的编号用于展示和学习顺序；已有学习记录的永久 ID 保持不变，重编号教程通过 YAML `doc_id` 标识。原 Python 模块已并入后端开发；旧 PY-03 的收藏、笔记及学习记录可在网站个人知识中心查看和按需迁移。数据库模块中，原 DB-03、DB-04、DB-08 的永久 ID 分别保留在新 DB-05、DB-06、DB-09；其余旧数据库 ID 已退役，待生成专题采用新永久 ID，旧阅读记录不会自动继承。详见[网站维护说明](website/README.md#教程重编号与旧记录迁移)。
 
 根据已有知识基础、专题前置依赖及目标岗位安排学习顺序。各知识专题包含学习目标、核心知识、技术原理、工程应用及参考资料。
 

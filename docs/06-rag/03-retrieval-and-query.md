@@ -58,7 +58,7 @@ $$
 
 其中，$\mathbf{v}_q$ 为查询向量，$\mathbf{v}_d$ 为文档向量。通常相似度越高，文档在向量空间中与查询越接近。
 
-具体的 Embedding 表示、相似度计算及向量索引机制，参见 [LM-07 Embedding 与语义相似度](../05-llm/07-embeddings.md) 和 [DB-05 向量索引与 pgvector](../02-data/05-vector-storage-and-pgvector.md)。
+具体的 Embedding 表示、相似度计算及向量索引机制，参见 [LM-07 Embedding 与语义相似度](../05-llm/07-embeddings.md) 和 [DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)。
 
 ### 3.2 稠密检索的特点
 
@@ -252,7 +252,7 @@ Top-k 只限制返回结果的数量，并不保证返回的结果与用户问�
 | 前置过滤（Pre-filtering） | 限定符合条件的知识集合，再进行检索 | 检索范围明确 |
 | 后置过滤（Post-filtering） | 先获得候选结果，再过滤不符合条件的知识 | 可能导致候选数量不足或遗漏相关内容 |
 
-实际数据库的执行方式可能更加复杂。例如，pgvector 使用近似向量索引时，过滤可能发生在索引扫描之后，即使 SQL 查询中包含 `WHERE` 条件，也可能返回不足 $k$ 个结果。具体解决方法参见 [DB-05 向量索引与 pgvector](../02-data/05-vector-storage-and-pgvector.md)。另见 [pgvector 官方文档](https://github.com/pgvector/pgvector#filtering)。
+实际数据库的执行方式可能更加复杂。例如，pgvector 使用近似向量索引时，过滤可能发生在索引扫描之后，即使 SQL 查询中包含 `WHERE` 条件，也可能返回不足 $k$ 个结果。具体解决方法参见 [DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)。另见 [pgvector 官方文档](https://github.com/pgvector/pgvector#filtering)。
 
 ### 6.3 业务过滤与权限过滤
 

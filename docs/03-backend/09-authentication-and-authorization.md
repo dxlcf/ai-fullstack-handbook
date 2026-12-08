@@ -12,7 +12,7 @@ mastery: null
 | 教程 ID | BE-09 |
 | 所属模块 | 03. 后端开发 |
 | 学习优先级 | P0（核心） |
-| 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[BE-08《数据访问与事务管理》](08-orm-and-migrations.md)、[DB-03《Redis 与缓存》](../02-data/03-redis.md) |
+| 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[BE-08《数据访问与事务管理》](08-orm-and-migrations.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md) |
 | 技术体系 | FastAPI、Session、JWT、OAuth 2.0、OIDC、RBAC |
 | 适用范围 | Web 应用、企业级 AI 应用、RAG、Agent 服务、多租户系统 |
 
@@ -253,7 +253,7 @@ Cookie: __Host-session=<session-id>
 
 将 Session 存储在 Redis 中之后，无论请求被分配给哪个 Worker，都可以通过相同的 Session ID 恢复用户身份。
 
-Redis 的过期、淘汰、持久化和连接管理机制参见 [DB-03《Redis 与缓存》](../02-data/03-redis.md)。
+Redis 的过期、淘汰、持久化和连接管理机制参见 [DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)。
 
 ### 3.4 Cookie 的安全属性
 

@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** IND-01
 - **所属模块：** 智能制造与工业 AI（`11-industrial-ai`）
 - **学习优先级：** P1（进阶）
-- **前置知识：** [CS-03《计算机网络》](../01-foundations/03-computer-networks.md)、[DB-01《关系数据库与 SQL》](../02-data/01-relational-model-and-sql.md)
+- **前置知识：** [CS-03《计算机网络》](../01-foundations/03-computer-networks.md)、[DB-01《关系数据建模》](../02-data/01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](../02-data/02-sql-and-data-operations.md)
 - **参考资料查阅日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
@@ -563,7 +563,7 @@ $$
 
 如果需要对单件产品进行精细追溯，还应记录产品实例与具体加工任务之间的关系。
 
-关系模型、SQL 查询及数据库索引的具体机制参见 [DB-01《关系数据库与 SQL》](../02-data/01-relational-model-and-sql.md)和 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)。
+关系模型、SQL 查询及数据库索引的具体机制参见 [DB-01《关系数据建模》](../02-data/01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](../02-data/02-sql-and-data-operations.md)和 [DB-03《数据库索引与查询优化》](../02-data/03-indexes-and-query-optimization.md)。
 
 ### 7.3 工业数据存储选型
 

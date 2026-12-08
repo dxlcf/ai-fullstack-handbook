@@ -20,7 +20,10 @@ test('display codes and immutable storage IDs must remain independent after numb
 })
 
 test('all legacy routes point directly at canonical new files', () => {
-  assert.equal(Object.keys(DOC_ALIASES).length, 87)
+  assert.equal(Object.keys(DOC_ALIASES).length, 95)
+  assert.equal(canonicalDocPath('docs/02-data/03-redis.md'), 'docs/02-data/05-key-value-storage-and-caching.md')
+  assert.equal(canonicalDocPath('docs/03-data/02-postgresql.md'), 'docs/02-data/03-indexes-and-query-optimization.md')
+  assert.equal(canonicalDocPath('docs/02-data/08-document-and-graph-databases.md'), 'docs/02-data/09-document-and-graph-databases.md')
   assert.equal(canonicalDocPath('docs/02-python/03-advanced-python.md'), 'docs/03-backend/01-programming-fundamentals.md')
   assert.equal(docRoute('docs/04-backend/01-api-design.md'), '/doc/03-backend/05-api-design.md')
   assert.equal(docRoute('docs/08-agent/09-multi-agent.md'), '/doc/07-agent/09-multi-agent.md')

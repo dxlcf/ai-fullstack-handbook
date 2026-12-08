@@ -242,7 +242,7 @@ GraphRAG 可以使用 Neo4j 等图数据库，也可以使用关系数据库、�
 
 例如，Microsoft GraphRAG 默认将索引流水线的结构化输出保存为 Parquet 表，并不强制依赖 Neo4j。
 
-图数据库的相关知识参见 [DB-08《文档数据库与图数据库》](../02-data/08-document-and-graph-databases.md)。
+图数据库的相关知识参见 [DB-09《文档数据库与图数据库》](../02-data/09-document-and-graph-databases.md)。
 
 ## 6. 迭代检索（Iterative Retrieval）
 

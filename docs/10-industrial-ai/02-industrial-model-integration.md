@@ -276,7 +276,7 @@ $C_i$ 表示第 $i$ 个任务的完成时间。
 
 原始图像和分割掩码通常可以存储在对象存储中，算法服务返回资源标识及必要的结构化结果。
 
-相关知识参见 [DB-04《文件与对象存储》](../02-data/04-file-and-object-storage.md) 和 [LM-09《多模态模型应用》](../05-llm/09-multimodal-models.md)。
+相关知识参见 [DB-06《文件与对象存储》](../02-data/06-file-and-object-storage.md) 和 [LM-09《多模态模型应用》](../05-llm/09-multimodal-models.md)。
 
 ### 4.5 工业仿真
 

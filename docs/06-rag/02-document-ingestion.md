@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** RAG-02
 - **所属模块：** 检索增强生成（RAG）
 - **学习优先级：** P0（核心）
-- **前置知识：** [RAG-01《RAG 原理与系统架构》](01-rag-architecture.md)、[DB-05《向量索引与 pgvector》](../02-data/05-vector-storage-and-pgvector.md)
+- **前置知识：** [RAG-01《RAG 原理与系统架构》](01-rag-architecture.md)、[DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)
 
 ## 1. 学习目标与适用范围
 
@@ -541,7 +541,7 @@ Embedding 的基本原理、模型选型和相似度计算参见 [LM-07《Embedd
 
 小规模知识库可以先使用精确向量检索，随着数据规模和查询性能要求提高，再引入近似最近邻索引。
 
-数据库向量索引的具体机制、参数及 SQL 操作参见 [DB-05《向量索引与 pgvector》](../02-data/05-vector-storage-and-pgvector.md)。
+数据库向量索引的具体机制、参数及 SQL 操作参见 [DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)。
 
 ## 11. 文档去重与增量更新
 

@@ -457,7 +457,7 @@ MTEB（Massive Text Embedding Benchmark）是常见的 Embedding 模型评测基
 
 Embedding 模型不负责回答用户问题，向量数据库也不负责学习文本语义。
 
-向量存储与索引在 [DB-05《向量索引与 pgvector》](../02-data/05-vector-storage-and-pgvector.md)中介绍，完整的 RAG 系统在 [RAG-01《RAG 原理与系统架构》](../06-rag/01-rag-architecture.md)中介绍。
+向量存储与索引在 [DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)中介绍，完整的 RAG 系统在 [RAG-01《RAG 原理与系统架构》](../06-rag/01-rag-architecture.md)中介绍。
 
 ## 7. 工程应用中的关键问题
 

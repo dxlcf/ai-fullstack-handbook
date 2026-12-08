@@ -554,7 +554,7 @@ Unix/Linux 进程通常约定以下三个标准文件描述符：
 
 `close()` 成功并不等于数据已经可靠持久化。对于涉及文件创建、重命名的崩溃一致性场景，还可能需要同步相关目录。参见 [fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html)。
 
-这一机制是理解数据库持久化、事务日志和可靠文件存储的重要基础。数据库层面的具体实现见 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)。
+这一机制是理解数据库持久化、事务日志和可靠文件存储的重要基础。数据库层面的具体实现见 [DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)。
 
 ## 9. 操作系统 I/O 模型
 

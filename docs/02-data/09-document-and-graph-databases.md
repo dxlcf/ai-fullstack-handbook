@@ -1,4 +1,5 @@
 ---
+doc_id: DB-08
 read_date: null
 is_read: false
 mastery: null
@@ -6,10 +7,10 @@ mastery: null
 
 # 文档数据库与图数据库
 
-- **教程 ID：** DB-08
-- **所属模块：** 数据库与数据存储（`03-data`）
+- **教程 ID：** DB-09
+- **所属模块：** 数据库与数据存储（`02-data`）
 - **学习优先级：** P2（拓展）
-- **前置知识：** [DB-02《PostgreSQL 与数据库原理》](02-postgresql.md)
+- **前置知识：** [DB-01《关系数据建模》](01-relational-data-modeling.md)、[DB-03《数据库索引与查询优化》](03-indexes-and-query-optimization.md)
 - **官方资料查阅日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
@@ -60,7 +61,7 @@ NoSQL 并不意味着不支持事务、没有数据结构约束，或者一定�
 
 以工业设备及其零部件为例，同一业务对象可以采用不同的数据模型进行表达。
 
-![关系模型、文档模型与图模型的数据组织方式](assets/08-document-and-graph-databases/01-data-models.svg)
+![关系模型、文档模型与图模型的数据组织方式](assets/09-document-and-graph-databases/01-data-models.svg)
 
 *图 1　关系模型、文档模型与图模型的数据组织方式*
 
@@ -233,7 +234,7 @@ MongoDB 数据建模的核心问题是：相关数据应该存储在同一文档
 
 引用字段本身通常不会像关系数据库外键一样自动保证引用完整性，应用需要维护相关对象之间的一致性。
 
-![MongoDB 嵌入式建模与引用式建模](assets/08-document-and-graph-databases/02-embedding-and-referencing.svg)
+![MongoDB 嵌入式建模与引用式建模](assets/09-document-and-graph-databases/02-embedding-and-referencing.svg)
 
 *图 2　MongoDB 嵌入式建模与引用式建模*
 
@@ -391,7 +392,7 @@ pipeline = [
 results = list(runs.aggregate(pipeline))
 ```
 
-![MongoDB 聚合管道的处理过程](assets/08-document-and-graph-databases/03-aggregation-pipeline.svg)
+![MongoDB 聚合管道的处理过程](assets/09-document-and-graph-databases/03-aggregation-pipeline.svg)
 
 *图 3　MongoDB 聚合管道的处理过程*
 
@@ -451,7 +452,7 @@ db.agent_runs.find({
 | `totalKeysExamined` | 检查的索引键数量 |
 | `nReturned` | 返回的文档数量 |
 
-索引设计的通用原理参见 [DB-02《PostgreSQL 与数据库原理》](02-postgresql.md)。
+索引设计的通用原理参见 [DB-03《数据库索引与查询优化》](03-indexes-and-query-optimization.md)。
 
 ### 5.5 原子操作与事务
 
@@ -520,7 +521,7 @@ Neo4j 采用属性图模型（Property Graph Model），主要包含：
 
 以工业设备知识管理为例，可以建立以下实体及关系。
 
-![工业设备知识的属性图模型](assets/08-document-and-graph-databases/04-property-graph.svg)
+![工业设备知识的属性图模型](assets/09-document-and-graph-databases/04-property-graph.svg)
 
 *图 4　工业设备知识的属性图模型（示意）*
 
@@ -543,7 +544,7 @@ Neo4j 采用属性图模型（Property Graph Model），主要包含：
 
 图数据库则将连接关系直接作为数据模型的一部分进行管理。在典型图查询中，数据库先定位起始节点，再沿符合条件的关系访问相邻节点。
 
-![从起始节点出发的多跳关系遍历](assets/08-document-and-graph-databases/05-graph-traversal.svg)
+![从起始节点出发的多跳关系遍历](assets/09-document-and-graph-databases/05-graph-traversal.svg)
 
 *图 5　从起始节点出发的多跳关系遍历*
 
@@ -766,7 +767,7 @@ def get_device_faults(device_id: str):
 
 MongoDB 和 Neo4j 在后端系统中的集成方式，与其他数据库客户端基本一致。
 
-![多种数据库与 Python 后端的集成方式](assets/08-document-and-graph-databases/06-backend-integration.svg)
+![多种数据库与 Python 后端的集成方式](assets/09-document-and-graph-databases/06-backend-integration.svg)
 
 *图 6　多种数据库与 Python 后端的集成方式（可选组合）*
 
@@ -803,7 +804,7 @@ MongoDB 比较适合以完整业务对象为主要读写单位、对象内部结
 
 另外，文档数据库中的“文档”是指 BSON 等结构化数据记录，不等同于 PDF、Word、图片等文件。
 
-大型文件仍可优先采用对象存储，参见 [DB-04《文件与对象存储》](04-file-and-object-storage.md)。
+大型文件仍可优先采用对象存储，参见 [DB-06《文件与对象存储》](06-file-and-object-storage.md)。
 
 ### 9.2 Neo4j 的典型应用
 
@@ -830,7 +831,7 @@ MongoDB 比较适合以完整业务对象为主要读写单位、对象内部结
 
 这三个概念在 AI 应用中经常同时出现，但属于不同层次。
 
-![图数据库、知识图谱与 GraphRAG 的职责关系](assets/08-document-and-graph-databases/07-graph-knowledge-graphrag.svg)
+![图数据库、知识图谱与 GraphRAG 的职责关系](assets/09-document-and-graph-databases/07-graph-knowledge-graphrag.svg)
 
 *图 7　三者在典型图知识检索应用中的职责关系*
 
@@ -913,7 +914,7 @@ relationships
 
 一个较复杂的 AI 应用可以采用多模型数据存储架构，但并不需要同时引入所有数据库。
 
-![AI 全栈系统中的多模型数据存储架构](assets/08-document-and-graph-databases/08-polyglot-storage.svg)
+![AI 全栈系统中的多模型数据存储架构](assets/09-document-and-graph-databases/08-polyglot-storage.svg)
 
 *图 8　AI 全栈系统中的多模型数据存储架构*
 
@@ -955,7 +956,7 @@ relationships
 
 ## 12. 面向 AI 全栈开发岗位的掌握要求
 
-由于 DB-08 属于 P2 拓展教程，学习重点应放在数据模型、基本使用能力和技术选型上。
+由于 DB-09 属于 P2 拓展教程，学习重点应放在数据模型、基本使用能力和技术选型上。
 
 | 知识点 | 掌握程度 |
 |---|---|
@@ -979,7 +980,7 @@ MongoDB 与 Neo4j 作为拓展技术，在具体业务确实存在复杂文档�
 
 ## 13. 知识自检
 
-### DB-08 知识掌握进度
+### DB-09 知识掌握进度
 
 - [ ] 文档数据库、关系数据库和图数据库的数据模型有什么区别？
 - [ ] MongoDB 的灵活 Schema 是否意味着不需要数据结构约束？

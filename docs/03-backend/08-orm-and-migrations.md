@@ -12,7 +12,7 @@ mastery: null
 | 教程 ID | BE-08 |
 | 所属模块 | 03. 后端开发 |
 | 学习优先级 | P0（核心） |
-| 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md) |
+| 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[DB-02《SQL 查询与数据操作》](../02-data/02-sql-and-data-operations.md)、[DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md) |
 | 技术体系 | Python、SQLAlchemy 2.0、PostgreSQL、Alembic |
 | 适用范围 | 后端开发、LLM 应用、RAG、Agent 开发 |
 
@@ -484,7 +484,7 @@ with SessionLocal() as session:
 
 应使用参数绑定传递外部数据，不要使用字符串拼接或 f-string 将用户输入直接嵌入 SQL。
 
-SQL 表达式的语义及查询原理参见 [DB-01《关系数据库与 SQL》](../02-data/01-relational-model-and-sql.md)。
+SQL 表达式的语义及查询原理参见 [DB-02《SQL 查询与数据操作》](../02-data/02-sql-and-data-operations.md)。
 
 ## 5. Session 与事务管理
 
@@ -706,7 +706,7 @@ with SessionLocal.begin() as session:
 | Savepoint | 在事务内部建立局部回滚点 |
 | 事务重试 | 处理允许重试的死锁或序列化冲突 |
 
-数据库锁、MVCC、事务隔离及并发异常的详细机制参见 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)。
+数据库锁、MVCC、事务隔离及并发异常的详细机制参见 [DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)。
 
 ## 6. FastAPI 集成与异步数据库访问
 
@@ -1087,7 +1087,7 @@ stmt = select(
 
 排查时首先应确认实际执行了哪些 SQL、执行了多少次、每条 SQL 的耗时以及连接等待时间，而不是仅凭 ORM 代码推测数据库性能。
 
-数据库执行计划与索引优化参见 DB-02，日志与指标监控参见 [EN-02《日志、监控与可观测性》](../08-engineering/02-observability.md)。
+数据库执行计划与索引优化参见 [DB-03《数据库索引与查询优化》](../02-data/03-indexes-and-query-optimization.md)，日志与指标监控参见 [EN-02《日志、监控与可观测性》](../08-engineering/02-observability.md)。
 
 ## 8. 数据库结构迁移
 

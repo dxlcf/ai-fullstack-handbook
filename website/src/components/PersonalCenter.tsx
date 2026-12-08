@@ -34,6 +34,13 @@ const RETIRED_ID = 'PY-03'
 const MERGED_ID = 'PY-01'
 const RETIRED_TITLE = 'Python 进阶机制（已合并）'
 const RETIRED_SOURCE = 'https://github.com/dxlcf/ai-fullstack-handbook/blob/a9e3cf6f60fa502a6bcfe55e0b7e2dd468d10112/docs/02-python/03-advanced-python.md'
+const RETIRED_DATABASE: Readonly<Record<string, { title: string; source: string }>> = Object.freeze({
+  'DB-01': { title: '关系数据库与 SQL', source: 'https://github.com/dxlcf/ai-fullstack-handbook/blob/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data/01-relational-model-and-sql.md' },
+  'DB-02': { title: 'PostgreSQL 与数据库原理', source: 'https://github.com/dxlcf/ai-fullstack-handbook/blob/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data/02-postgresql.md' },
+  'DB-05': { title: '向量索引与 pgvector', source: 'https://github.com/dxlcf/ai-fullstack-handbook/blob/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data/05-vector-storage-and-pgvector.md' },
+  'DB-06': { title: '全文搜索与专用向量检索服务', source: 'https://github.com/dxlcf/ai-fullstack-handbook/blob/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data/06-search-engines.md' },
+  'DB-07': { title: 'MySQL 与关系型数据库选型', source: 'https://github.com/dxlcf/ai-fullstack-handbook/blob/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data/07-mysql.md' },
+})
 
 function hasCollection(record: Personal) {
   return record.annotations.length > 0 || record.favorite || !!record.note.trim()
@@ -43,7 +50,7 @@ function downloadMarkdown(rows: Row[]) {
   const content = ['# 我的知识收藏与笔记', '', '导出时间：' + new Date().toISOString(), '']
   for (const { id, entry, record } of rows) {
     if (!hasCollection(record)) continue
-    content.push('## ' + (entry ? displayIdOf(entry) : id) + ' ' + (entry?.title ?? '原教程已不在索引中'), '')
+    content.push('## ' + (entry ? displayIdOf(entry) : id) + ' ' + (entry?.title ?? RETIRED_DATABASE[id]?.title ?? '原教程已不在索引中'), '')
     if (id === RETIRED_ID) content.push('[查看旧版原文](' + RETIRED_SOURCE + ')', '')
     else if (entry) content.push('[打开原文](' + location.origin + import.meta.env.BASE_URL + '#' + docRoute(entry.path) + ')', '')
     if (record.note.trim()) content.push('### 整篇笔记', '', record.note, '')
@@ -241,7 +248,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
       .filter(({ id, entry, record }) => {
         if (!record.last_read) return false
         if (module && entry?.module !== module) return false
-        if (needle && ![id, entry?.displayId, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)) return false
+        if (needle && ![id, entry?.displayId, entry?.title, RETIRED_DATABASE[id]?.title, entry?.module].join(' ').toLowerCase().includes(needle)) return false
         return true
       })
       .sort((a, b) => (b.record.last_read ?? '').localeCompare(a.record.last_read ?? ''))
@@ -257,7 +264,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
       const { id, entry, record } = row
       if (!hasCollection(record)) continue
       if (module && entry?.module !== module) continue
-      const docMatched = !!needle && [id, entry?.displayId, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)
+      const docMatched = !!needle && [id, entry?.displayId, entry?.title, RETIRED_DATABASE[id]?.title, entry?.module].join(' ').toLowerCase().includes(needle)
 
       const clips = record.annotations.filter((a) => matchesClip(a, docMatched, needle, onlyNotes))
       const legacyNoteMatches =
@@ -330,6 +337,18 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
             )}
           </div>
           {migrationMessage && <p role="status">{migrationMessage}</p>}
+        </section>
+      )}
+
+      {Object.keys(RETIRED_DATABASE).some(id => Object.hasOwn(learning.store.documents, id) || Object.hasOwn(learning.store.personal, id)) && (
+        <section className="panel personal-center-panel" aria-label="数据库旧教程历史记录">
+          <h2>数据库旧教程历史记录</h2>
+          <p className="muted">这些旧教程已退役，个人记录保留原键，不计入新教程进度；收藏与笔记仍可查看和导出。</p>
+          {Object.entries(RETIRED_DATABASE).filter(([id]) => Object.hasOwn(learning.store.documents, id) || Object.hasOwn(learning.store.personal, id)).map(([id, old]) => {
+            const progress = progressOf(learning.store, id)
+            const personal = personalOf(learning.store, id)
+            return <p key={id}><a href={old.source} target="_blank" rel="noreferrer">{id} {old.title}（查看旧版原文）</a> · {progress.is_read ? '已读' : '未读'} · {progress.mastery ?? '未评估'} · {progress.read_date ?? '未记录'}{personal.resume ? ' · 旧版阅读位置：' + personal.resume.percent + '%' : ''}</p>
+          })}
         </section>
       )}
 
@@ -425,7 +444,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                       {entry?.progress.mastery && <span className="badge badge-neutral">{entry.progress.mastery}</span>}
                     </div>
                     <div className="personal-doc-title-row">
-                      <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : '原教程已不在索引中'}</h3>
+                      <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : RETIRED_DATABASE[id] ? <a href={RETIRED_DATABASE[id].source} target="_blank" rel="noreferrer">{RETIRED_DATABASE[id].title}（旧版）</a> : '原教程已不在索引中'}</h3>
                       <div className="personal-doc-head-actions">
                         {clips.length > 0 && (
                           <span className="personal-doc-count">
@@ -544,7 +563,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                       {record.resume && <span className="badge badge-p1">已读至 {record.resume.percent}%</span>}
                       {record.annotations.length > 0 && <span className="badge badge-p0">已收藏 {record.annotations.length} 处</span>}
                     </div>
-                    <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : '原教程已不在索引中'}</h3>
+                    <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : RETIRED_DATABASE[id] ? <a href={RETIRED_DATABASE[id].source} target="_blank" rel="noreferrer">{RETIRED_DATABASE[id].title}（旧版）</a> : '原教程已不在索引中'}</h3>
                     <p className="muted history-item-time">
                       最近阅读：{record.last_read ? new Date(record.last_read).toLocaleString('zh-CN') : ''}
                     </p>

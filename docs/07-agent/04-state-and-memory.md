@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** AG-04
 - **所属模块：** AI Agent、MCP 与智能体工程
 - **学习优先级：** P0（核心）
-- **前置知识：** [AG-02《任务规划与工作流编排》](02-planning-and-workflows.md)、[DB-03《Redis 与缓存》](../02-data/03-redis.md)、[LM-08《Context Engineering》](../05-llm/08-context-engineering.md)
+- **前置知识：** [AG-02《任务规划与工作流编排》](02-planning-and-workflows.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)、[LM-08《Context Engineering》](../05-llm/08-context-engineering.md)
 - **规划路径：** `docs/07-agent/04-state-and-memory.md`
 
 ## 1. 学习目标与适用范围
@@ -472,7 +472,7 @@ Memory 与 RAG 并不是互斥的技术。长期记忆可以使用 RAG 的检索
 
 不应因为短期记忆中的“短期”二字，就认为它必须存储在 Redis 中；也不应因为需要长期记忆，就认为必须使用向量数据库。
 
-相关数据库机制参见 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)、[DB-03《Redis 与缓存》](../02-data/03-redis.md) 和 [DB-05《向量索引与 pgvector》](../02-data/05-vector-storage-and-pgvector.md)。
+相关数据库机制参见 [DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md) 和 [DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)。
 
 ### 8.3 Agent 运行生命周期与前后端交互
 

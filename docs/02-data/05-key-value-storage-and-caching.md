@@ -1,20 +1,21 @@
 ---
+doc_id: DB-03
 read_date: null
 is_read: false
 mastery: null
 ---
 
-# Redis 与缓存
+# 键值存储与缓存
 
-- **教程 ID：** DB-03
+- **教程 ID：** DB-05
 - **学习优先级：** P0（核心）
-- **所属模块：** 数据库与数据存储（`03-data`）
-- **前置知识：** [DB-01《关系数据库与 SQL》](01-relational-model-and-sql.md)、[CS-03《计算机网络》](../01-foundations/03-computer-networks.md)
+- **所属模块：** 数据库与数据存储（`02-data`）
+- **前置知识：** [DB-01《关系数据建模》](01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[CS-03《计算机网络》](../01-foundations/03-computer-networks.md)
 - **适用范围：** 以 Redis Open Source 7.x、8.x 的通用核心机制为主，涉及版本差异时单独说明。参考 Redis 官方文档，查阅日期为 2026 年 11 月 30 日。
 
 ## 1. 学习目标与适用范围
 
-在关系数据库与 SQL 中，我们学习了如何组织和查询业务数据；在 PostgreSQL 与数据库原理中，我们进一步了解了索引、事务、并发控制以及数据持久化机制。
+在关系数据建模与 SQL 查询专题中，我们学习如何组织、查询与修改业务数据；数据库索引和事务专题则解释如何高效、正确地访问和持久化数据。
 
 然而，在实际的 AI 全栈应用中，并不是所有数据都适合直接存储在关系数据库中，也不是每一次请求都需要重新查询数据库或调用大语言模型。
 
@@ -29,7 +30,7 @@ mastery: null
 
 这些问题涉及缓存、内存数据存储、临时状态管理和并发操作。
 
-Redis 是解决此类问题的重要基础设施。
+键值存储（Key-Value Storage）通过键定位值，适用于按标识快速访问的数据；缓存（Cache）则通过复用此前读取或计算的结果降低访问延迟。键值存储是一种数据组织方式，缓存是一种系统优化策略，两者并不等同。Redis 是实现键值存储和分布式缓存的主要案例，本篇以 Redis 为主，理解通用机制及其工程边界。
 
 **PostgreSQL 主要解决业务数据的可靠存储与查询问题，而 Redis 更擅长低延迟的数据访问、临时状态管理和高效的数据结构操作。**
 
@@ -46,9 +47,9 @@ Redis 是解决此类问题的重要基础设施。
 - Redis 在会话管理、限流、临时状态及 AI 应用中的使用方式。
 - Redis 主从复制、Sentinel 和 Cluster 的基本作用。
 
-本篇重点关注 Redis 本身的运行机制和缓存设计原理。认证与授权归 [BE-09《认证、授权与会话管理》](../03-backend/09-authentication-and-authorization.md)，任务队列归 [BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)，Agent 记忆策略及分布式一致性等内容由相应的独立教程负责。
+本篇以键值模型、数据生命周期和缓存设计为主线，使用 Redis 说明具体实现。认证与授权归 [BE-09《认证、授权与会话管理》](../03-backend/09-authentication-and-authorization.md)，任务队列归 [BE-10《后台任务与消息队列》](../03-backend/10-background-jobs.md)，Agent 记忆策略归 [AG-04《状态、检查点与记忆》](../07-agent/04-state-and-memory.md)，分布式一致性与协调归 [SYS-03《分布式系统与微服务》](../09-system-design/03-distributed-systems.md)。
 
-## 2. Redis 概述
+## 2. 键值存储模型与 Redis
 
 ### 2.1 什么是 Redis
 
@@ -132,7 +133,7 @@ Redis 并不是 PostgreSQL 的简单替代品。两者在数据模型、查询�
 
 ### 2.4 Redis 在 AI 全栈系统中的位置
 
-![图 1　Redis 在 AI 全栈系统的数据存储层中的位置](assets/03-redis/01-system-position.svg)
+![图 1　Redis 在 AI 全栈系统的数据存储层中的位置](assets/05-key-value-storage-and-caching/01-system-position.svg)
 
 *图 1　Redis 在 AI 全栈系统的数据存储层中的位置*
 
@@ -214,7 +215,7 @@ $$
 
 当命中率较高、数据库查询成本较大时，缓存通常能够明显降低平均访问时间。
 
-![缓存命中率与平均访问延迟](assets/03-redis/00-cache-hit-latency.svg)
+![缓存命中率与平均访问延迟](assets/05-key-value-storage-and-caching/00-cache-hit-latency.svg)
 
 *缓存命中率与平均访问延迟*
 
@@ -250,7 +251,7 @@ $$
 | 生命周期 | 通常随应用进程结束 | 独立于应用进程 |
 | 部署复杂度 | 低 | 需要额外基础设施 |
 
-![图 2　本地缓存与 Redis 远程缓存的区别](assets/03-redis/02-local-remote-cache.svg)
+![图 2　本地缓存与 Redis 远程缓存的区别](assets/05-key-value-storage-and-caching/02-local-remote-cache.svg)
 
 *图 2　本地缓存与 Redis 远程缓存的区别*
 
@@ -274,7 +275,7 @@ Redis 采用客户端—服务器（Client-Server）架构。
 
 应用程序通过 Redis 客户端建立网络连接，向 Redis 服务端发送命令。服务端执行命令后，将结果返回给客户端。
 
-![图 3　Redis 客户端、服务端与持久化组件的逻辑关系](assets/03-redis/03-client-server.svg)
+![图 3　Redis 客户端、服务端与持久化组件的逻辑关系](assets/05-key-value-storage-and-caching/03-client-server.svg)
 
 *图 3　Redis 客户端、服务端与持久化组件的逻辑关系*
 
@@ -323,7 +324,7 @@ Redis 使用事件驱动机制和 I/O 多路复用（I/O Multiplexing）来管�
 
 其基本思想是：应用程序不需要为每个连接单独阻塞等待，而是监听多个连接的就绪事件。当某个连接具有可读取或可写入的数据时，再进行对应处理。
 
-![图 4　Redis 通过事件驱动机制处理多个客户端连接](assets/03-redis/04-io-multiplexing.svg)
+![图 4　Redis 通过事件驱动机制处理多个客户端连接](assets/05-key-value-storage-and-caching/04-io-multiplexing.svg)
 
 *图 4　Redis 通过事件驱动机制处理多个客户端连接*
 
@@ -464,7 +465,7 @@ data = {
 }
 ```
 
-![图 5　Redis Hash 在一个 Key 下组织多个字段](assets/03-redis/05-hash.svg)
+![图 5　Redis Hash 在一个 Key 下组织多个字段](assets/05-key-value-storage-and-caching/05-hash.svg)
 
 *图 5　Redis Hash 在一个 Key 下组织多个字段*
 
@@ -539,7 +540,7 @@ LRANGE user:1001:recent 0 2
 LTRIM user:1001:recent 0 9
 ```
 
-![图 6　Redis List 的双端操作方式](assets/03-redis/06-list.svg)
+![图 6　Redis List 的双端操作方式](assets/05-key-value-storage-and-caching/06-list.svg)
 
 *图 6　Redis List 的双端操作方式*
 
@@ -592,7 +593,7 @@ A = {AI, Redis, Python}
 B = {AI, PostgreSQL, Python}
 ```
 
-![图 7　Set 的去重与集合运算](assets/03-redis/07-set.svg)
+![图 7　Set 的去重与集合运算](assets/05-key-value-storage-and-caching/07-set.svg)
 
 *图 7　Set 的去重与集合运算*
 
@@ -637,7 +638,7 @@ ZINCRBY model:usage 1 model_a
 ZRANGE model:usage 0 2 REV WITHSCORES
 ```
 
-![图 8　Sorted Set 根据成员的 Score 维护排序关系](assets/03-redis/08-sorted-set.svg)
+![图 8　Sorted Set 根据成员的 Score 维护排序关系](assets/05-key-value-storage-and-caching/08-sorted-set.svg)
 
 *图 8　Sorted Set 根据成员的 Score 维护排序关系*
 
@@ -693,7 +694,7 @@ Stream 中的消息具有可排序的 ID，消费者可以根据 ID 读取历史
 
 Stream 的消费者组机制不意味着业务操作天然具备 exactly-once（恰好一次）执行语义。消费者仍然需要考虑重复处理、异常恢复和幂等性。
 
-相关任务队列与消息处理机制在 [BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)中进一步介绍。
+相关任务队列与消息处理机制在 [BE-10《后台任务与消息队列》](../03-backend/10-background-jobs.md)中进一步介绍。
 
 ### 5.9 Bitmap、HyperLogLog 与其他数据类型
 
@@ -711,7 +712,7 @@ Bitmap 并不是一个普通的独立集合类型，其位操作建立在 Redis 
 
 JSON 和 Time Series 等能力在 Redis 不同版本、发行形态及部署环境中的可用性存在差异，应查阅实际使用版本的官方文档。
 
-### 5.10 Redis 数据类型与底层编码
+### 5.10 Redis 数据类型与底层编码（了解）
 
 Redis 对外提供逻辑数据类型，但内部可能根据对象规模、元素内容以及配置使用不同的存储编码。
 
@@ -730,7 +731,7 @@ SDS（Simple Dynamic String）是 Redis 内部使用的动态字符串结构。L
 
 对于规模较大的 Sorted Set，Redis 通常使用跳表（Skip List）维护排序关系，同时通过哈希结构实现成员定位。
 
-![图 9　大型 Sorted Set 的典型内部数据结构示意](assets/03-redis/09-sorted-set-encoding.svg)
+![图 9　大型 Sorted Set 的典型内部数据结构示意](assets/05-key-value-storage-and-caching/09-sorted-set-encoding.svg)
 
 *图 9　大型 Sorted Set 的典型内部数据结构示意*
 
@@ -934,7 +935,7 @@ SET cache:user:1001 "Bob" KEEPTTL
 - Key 与 Value 之间的映射关系。
 - 具有过期设置的 Key 与绝对过期时间之间的映射关系。
 
-![图 10　Redis 键空间及过期信息的概念模型](assets/03-redis/10-expiration-metadata.svg)
+![图 10　Redis 键空间及过期信息的概念模型](assets/05-key-value-storage-and-caching/10-expiration-metadata.svg)
 
 *图 10　Redis 键空间及过期信息的概念模型*
 
@@ -948,7 +949,7 @@ SET cache:user:1001 "Bob" KEEPTTL
 
 如果已经过期，则不再将其作为有效数据返回，并执行相应的过期处理。
 
-![图 11　惰性过期的基本流程](assets/03-redis/11-passive-expiration.svg)
+![图 11　惰性过期的基本流程](assets/05-key-value-storage-and-caching/11-passive-expiration.svg)
 
 *图 11　惰性过期的基本流程*
 
@@ -1020,7 +1021,7 @@ LRU（Least Recently Used，最近最少使用）根据数据最近一次被访�
 
 基本思想是：如果某个数据已经很长时间没有被访问，那么它在未来继续被使用的可能性可能较低。
 
-![图 12　经典 LRU 算法优先淘汰最久未被访问的数据](assets/03-redis/12-lru.svg)
+![图 12　经典 LRU 算法优先淘汰最久未被访问的数据](assets/05-key-value-storage-and-caching/12-lru.svg)
 
 *图 12　经典 LRU 算法优先淘汰最久未被访问的数据*
 
@@ -1100,7 +1101,7 @@ RDB 会在某个时间点将 Redis 的数据集保存为磁盘快照。
 
 可以将其理解为对某个时刻数据库状态的完整记录。
 
-![图 13　RDB 通过周期性数据快照提供恢复能力](assets/03-redis/13-rdb-snapshots.svg)
+![图 13　RDB 通过周期性数据快照提供恢复能力](assets/05-key-value-storage-and-caching/13-rdb-snapshots.svg)
 
 *图 13　RDB 通过周期性数据快照提供恢复能力*
 
@@ -1120,7 +1121,7 @@ Redis 后台生成 RDB 快照时，通常会使用操作系统的 `fork()` 机�
 
 如果创建子进程时直接完整复制所有内存，开销会非常大。因此，操作系统可以使用写时复制（Copy-on-Write，COW）机制。
 
-![图 14　后台快照过程中写时复制的简化原理](assets/03-redis/14-copy-on-write.svg)
+![图 14　后台快照过程中写时复制的简化原理](assets/05-key-value-storage-and-caching/14-copy-on-write.svg)
 
 *图 14　后台快照过程中写时复制的简化原理*
 
@@ -1148,7 +1149,7 @@ INCR counter
 counter = 102
 ```
 
-![图 15　AOF 的记录与恢复原理](assets/03-redis/15-aof-replay.svg)
+![图 15　AOF 的记录与恢复原理](assets/05-key-value-storage-and-caching/15-aof-replay.svg)
 
 *图 15　AOF 的记录与恢复原理*
 
@@ -1241,7 +1242,7 @@ Cache Aside 是业务后端中非常常见的缓存模式。
 
 读取流程如下：
 
-![图 16　Cache Aside 的读取与缓存回填流程](assets/03-redis/16-cache-aside.svg)
+![图 16　Cache Aside 的读取与缓存回填流程](assets/05-key-value-storage-and-caching/16-cache-aside.svg)
 
 *图 16　Cache Aside 的读取与缓存回填流程*
 
@@ -1330,7 +1331,7 @@ Write Behind，又称 Write Back，是指数据首先写入缓存，然后通过
 
 ### 10.6 缓存模式对比
 
-![图 17　四种典型缓存设计模式的职责关系](assets/03-redis/17-cache-patterns.svg)
+![图 17　四种典型缓存设计模式的职责关系](assets/05-key-value-storage-and-caching/17-cache-patterns.svg)
 
 *图 17　四种典型缓存设计模式的职责关系*
 
@@ -1392,7 +1393,7 @@ device:M001 = stopped
 
 如果采用先删除缓存、再更新数据库的顺序，可能出现以下竞争过程。
 
-![图 18　先删除缓存、再更新数据库可能产生的并发不一致](assets/03-redis/18-delete-before-update.svg)
+![图 18　先删除缓存、再更新数据库可能产生的并发不一致](assets/05-key-value-storage-and-caching/18-delete-before-update.svg)
 
 *图 18　先删除缓存、再更新数据库可能产生的并发不一致*
 
@@ -1412,7 +1413,7 @@ device:M001 = stopped
 
 即使采用推荐顺序，仍然可能出现如下竞争条件。
 
-![图 19　先更新数据库再删除缓存仍然存在旧数据回填竞争](assets/03-redis/19-stale-refill.svg)
+![图 19　先更新数据库再删除缓存仍然存在旧数据回填竞争](assets/05-key-value-storage-and-caching/19-stale-refill.svg)
 
 *图 19　先更新数据库再删除缓存仍然存在旧数据回填竞争*
 
@@ -1472,7 +1473,7 @@ knowledge:999999999
 
 Redis 未命中，PostgreSQL 也没有对应记录。如果应用程序不保存不存在的查询结果，下一次请求仍然会继续访问数据库。
 
-![图 20　缓存穿透：不存在的数据被反复查询](assets/03-redis/20-cache-penetration.svg)
+![图 20　缓存穿透：不存在的数据被反复查询](assets/05-key-value-storage-and-caching/20-cache-penetration.svg)
 
 *图 20　缓存穿透：不存在的数据被反复查询*
 
@@ -1515,7 +1516,7 @@ SET cache:knowledge:999999 "__NOT_FOUND__" EX 30
 - 如果至少有一个位置为 0，则该元素一定没有被加入过滤器。
 - 如果所有对应位置都为 1，则该元素可能已经被加入过滤器。
 
-![图 21　布隆过滤器使用多个哈希映射和位数组记录成员信息](assets/03-redis/21-bloom-filter.svg)
+![图 21　布隆过滤器使用多个哈希映射和位数组记录成员信息](assets/05-key-value-storage-and-caching/21-bloom-filter.svg)
 
 *图 21　布隆过滤器使用多个哈希映射和位数组记录成员信息*
 
@@ -1541,7 +1542,7 @@ $$
 
 例如，一个热门知识库详情每秒收到大量请求。当它的 TTL 到期时，所有并发请求可能都尝试重新查询数据库。
 
-![图 22　缓存击穿：单个热点数据失效引发并发访问压力](assets/03-redis/22-cache-breakdown.svg)
+![图 22　缓存击穿：单个热点数据失效引发并发访问压力](assets/05-key-value-storage-and-caching/22-cache-breakdown.svg)
 
 *图 22　缓存击穿：单个热点数据失效引发并发访问压力*
 
@@ -1558,7 +1559,7 @@ $$
 5. 释放锁。
 6. 其他请求通过短暂等待、有限重试或复用正在执行的加载结果获得数据。
 
-![图 23　通过互斥重建减少重复数据库查询](assets/03-redis/23-singleflight.svg)
+![图 23　通过互斥重建减少重复数据库查询](assets/05-key-value-storage-and-caching/23-singleflight.svg)
 
 *图 23　通过互斥重建减少重复数据库查询*
 
@@ -1634,7 +1635,7 @@ ttl = 3600 + random.randint(0, 600)
 
 这样，不同数据的有效时间被分散在 3600 至 4200 秒之间。
 
-![图 24　TTL 随机化分散缓存过期时间（概念示意，非实测数据）](assets/03-redis/24-ttl-jitter.svg)
+![图 24　TTL 随机化分散缓存过期时间（概念示意，非实测数据）](assets/05-key-value-storage-and-caching/24-ttl-jitter.svg)
 
 *图 24　TTL 随机化分散缓存过期时间（概念示意，非实测数据）*
 
@@ -1644,7 +1645,7 @@ TTL 随机化能够减少集中到期，但不能解决 Redis 整体宕机造成
 
 ### 12.9 三种缓存问题的对比
 
-![图 25　三种典型缓存故障的机制区别](assets/03-redis/25-cache-failures.svg)
+![图 25　三种典型缓存故障的机制区别](assets/05-key-value-storage-and-caching/25-cache-failures.svg)
 
 *图 25　三种典型缓存故障的机制区别*
 
@@ -1674,7 +1675,7 @@ redis.set("model:requests", count + 1)
 
 假设初始计数为 100：
 
-![图 26　多个独立命令组成的读—改—写操作可能发生丢失更新](assets/03-redis/26-lost-update.svg)
+![图 26　多个独立命令组成的读—改—写操作可能发生丢失更新](assets/05-key-value-storage-and-caching/26-lost-update.svg)
 
 *图 26　多个独立命令组成的读—改—写操作可能发生丢失更新*
 
@@ -1738,7 +1739,7 @@ EXEC
 
 执行 `EXEC` 后，事务中的命令按顺序执行，其他客户端的普通命令不会插入这些命令之间。
 
-![图 27　Redis 事务在执行阶段隔离其他普通命令](assets/03-redis/27-transaction.svg)
+![图 27　Redis 事务在执行阶段隔离其他普通命令](assets/05-key-value-storage-and-caching/27-transaction.svg)
 
 *图 27　Redis 事务在执行阶段隔离其他普通命令*
 
@@ -1782,7 +1783,7 @@ Redis 会区分事务排队阶段的错误和事务执行阶段的错误。前�
 | 复杂条件逻辑 | 通常结合 WATCH 或脚本 | SQL、锁及事务控制 |
 | 持久性 | 取决于持久化、复制等机制 | 由数据库事务及持久化配置决定 |
 
-PostgreSQL 的事务、ACID 和隔离级别可参考 [DB-02《PostgreSQL 与数据库原理》](02-postgresql.md)。
+PostgreSQL 的事务、ACID 和隔离级别可参考 [DB-04《数据库事务、并发控制与持久化》](04-transactions-and-durability.md)。
 
 ### 13.5 WATCH：乐观并发控制
 
@@ -1858,7 +1859,7 @@ Lua 的主要优势是将多步骤条件操作放到服务端完成，从而减�
 
 对于重要业务，需要根据故障模型考虑锁续期、版本校验、隔离令牌（Fencing Token）以及权威数据源的并发控制。
 
-本篇只介绍 Redis 提供的基础协调能力，不展开分布式锁算法及其一致性证明。
+本篇只介绍 Redis 提供的基础协调能力，分布式锁与一致性的通用原理见 [SYS-03《分布式系统与微服务》](../09-system-design/03-distributed-systems.md)。
 
 ### 13.8 Pipeline：流水线
 
@@ -1878,7 +1879,7 @@ GET user:1003
 
 Pipeline 可以在不等待每一条命令返回的情况下连续发送多个命令，然后统一读取相应结果。
 
-![图 28　Pipeline 通过批量发送命令降低网络等待开销](assets/03-redis/28-pipeline.svg)
+![图 28　Pipeline 通过批量发送命令降低网络等待开销](assets/05-key-value-storage-and-caching/28-pipeline.svg)
 
 *图 28　Pipeline 通过批量发送命令降低网络等待开销*
 
@@ -1931,35 +1932,13 @@ Pipeline 不应无限扩大批次，因为服务端和客户端都可能需要�
 
 ### 14.1 会话（Session）存储
 
-Web 应用中，用户登录之后，后端需要识别后续请求所属的用户及会话。
+Redis 可以作为多个后端实例共享的会话存储，应用通过会话 ID 查找状态，并利用 TTL 控制有效期。与可重新计算的查询缓存不同，若 Redis 是唯一会话存储，数据丢失可能导致用户退出登录。
 
-如果将会话信息直接存储在某个后端进程的内存中，那么其他后端实例可能无法获得该会话信息。
-
-例如，请求第一次被分配给后端实例 A，下一次被分配给实例 B，就可能出现登录状态不一致。
-
-Redis 可以作为多个后端实例共享的会话存储。
-
-![图 29　多个后端实例通过 Redis 共享会话状态](assets/03-redis/29-session-store.svg)
+![图 29　多个后端实例通过 Redis 共享会话状态](assets/05-key-value-storage-and-caching/29-session-store.svg)
 
 *图 29　多个后端实例通过 Redis 共享会话状态*
 
-例如，可以在 Redis 中保存如下会话信息：
-
-```json
-{
-  "user_id": 1001,
-  "tenant_id": "tenant_01",
-  "created_at": 1796022000
-}
-```
-
-应用通过会话 ID 查询 Redis 中相应的信息，并利用 TTL 控制会话生命周期。
-
-会话存储与普通查询缓存不同：如果 Redis 是会话状态的唯一存储位置，那么会话丢失可能导致用户退出登录，而不是简单地重新查询数据库。
-
-会话存储通常还需要区分空闲超时与绝对有效期，不能只依赖持续刷新的 TTL 让会话无限存活。
-
-完整的 Cookie、JWT、Session、身份认证和授权机制在 [BE-09《认证、授权与会话管理》](../03-backend/09-authentication-and-authorization.md)中介绍。
+会话存储还需要区分空闲超时与绝对有效期，不能只依靠持续刷新 TTL。完整的 Cookie、JWT、Session、身份认证和授权机制见 [BE-09《认证、授权与会话管理》](../03-backend/09-authentication-and-authorization.md)。
 
 ### 14.2 计数器
 
@@ -2039,7 +2018,7 @@ return count
 
 由于它们属于不同窗口，固定窗口计数器可能允许这些请求全部通过。
 
-![图 30　固定窗口限流可能出现窗口边界的请求突发](assets/03-redis/30-fixed-window.svg)
+![图 30　固定窗口限流可能出现窗口边界的请求突发](assets/05-key-value-storage-and-caching/30-fixed-window.svg)
 
 *图 30　固定窗口限流可能出现窗口边界的请求突发*
 
@@ -2091,13 +2070,13 @@ SUBSCRIBE agent:events
 PUBLISH agent:events "task completed"
 ```
 
-![图 31　Redis Pub/Sub 的消息广播机制](assets/03-redis/31-pub-sub.svg)
+![图 31　Redis Pub/Sub 的消息广播机制](assets/05-key-value-storage-and-caching/31-pub-sub.svg)
 
 *图 31　Redis Pub/Sub 的消息广播机制*
 
 Pub/Sub 适合即时事件通知和允许消息丢失的实时状态广播。
 
-普通 Redis Pub/Sub 不会为离线订阅者保留历史消息，也不提供消费者确认和自动重试。因此，它不等同于可靠消息队列。
+普通 Redis Pub/Sub 不会为离线订阅者保留历史消息，也不提供消费者确认和自动重试。因此，它不等同于可靠消息队列；可靠投递与任务恢复见 [BE-10《后台任务与消息队列》](../03-backend/10-background-jobs.md)。
 
 | 比较维度 | Pub/Sub | Stream |
 |---|---|---|
@@ -2125,7 +2104,7 @@ Redis 支持主节点（Primary）和副本节点（Replica）。
 
 主节点处理写入操作，并将相关数据变化传输给副本节点。副本可以用于部分读取场景，并为故障转移提供数据基础。
 
-![图 32　Redis 主节点与副本节点的复制关系](assets/03-redis/32-replication.svg)
+![图 32　Redis 主节点与副本节点的复制关系](assets/05-key-value-storage-and-caching/32-replication.svg)
 
 *图 32　Redis 主节点与副本节点的复制关系*
 
@@ -2146,7 +2125,7 @@ Sentinel 是 Redis 非集群部署中的高可用管理机制。
 - 在满足故障转移条件时选择并提升新的主节点。
 - 为支持 Sentinel 的客户端提供当前主节点信息。
 
-![图 33　Sentinel 的自动故障转移机制](assets/03-redis/33-sentinel.svg)
+![图 33　Sentinel 的自动故障转移机制](assets/05-key-value-storage-and-caching/33-sentinel.svg)
 
 *图 33　Sentinel 的自动故障转移机制*
 
@@ -2168,7 +2147,7 @@ $$
 
 不同主节点负责不同范围的哈希槽。
 
-![图 34　Redis Cluster 的哈希槽分片与副本结构示例](assets/03-redis/34-cluster.svg)
+![图 34　Redis Cluster 的哈希槽分片与副本结构示例](assets/05-key-value-storage-and-caching/34-cluster.svg)
 
 *图 34　Redis Cluster 的哈希槽分片与副本结构示例*
 
@@ -2278,7 +2257,7 @@ result = json.loads(raw) if raw is not None else None
 
 `redis-py` 提供连接池机制，可以复用已建立的 Redis 连接。
 
-![图 35　多个应用请求复用 Redis 客户端连接池](assets/03-redis/35-connection-pool.svg)
+![图 35　多个应用请求复用 Redis 客户端连接池](assets/05-key-value-storage-and-caching/35-connection-pool.svg)
 
 *图 35　多个应用请求复用 Redis 客户端连接池*
 
@@ -2355,7 +2334,7 @@ AI 对话系统通常需要管理用户信息、会话历史、模型配置、�
 embedding:<model_version>:<preprocess_version>:<text_hash>
 ```
 
-![图 36　Embedding 计算结果的缓存流程](assets/03-redis/36-embedding-cache.svg)
+![图 36　Embedding 计算结果的缓存流程](assets/05-key-value-storage-and-caching/36-embedding-cache.svg)
 
 *图 36　Embedding 计算结果的缓存流程*
 
@@ -2470,7 +2449,7 @@ HSET device:M001:latest updated_at 1796022000
 
 对于设备监控系统，需要区分最新状态和完整历史数据。
 
-![图 37　Redis 与持久化数据系统在工业 AI 应用中的职责分工](assets/03-redis/37-industrial-state.svg)
+![图 37　Redis 与持久化数据系统在工业 AI 应用中的职责分工](assets/05-key-value-storage-and-caching/37-industrial-state.svg)
 
 *图 37　Redis 与持久化数据系统在工业 AI 应用中的职责分工*
 
@@ -2505,7 +2484,7 @@ Hot Key 是指被频繁访问的 Key。
 
 它的数据体积不一定很大，但访问频率可能远高于其他 Key。
 
-![图 38　Big Key 与 Hot Key 的本质区别](assets/03-redis/38-big-hot-key.svg)
+![图 38　Big Key 与 Hot Key 的本质区别](assets/05-key-value-storage-and-caching/38-big-hot-key.svg)
 
 *图 38　Big Key 与 Hot Key 的本质区别*
 
@@ -2653,11 +2632,11 @@ Redis 的 Key 命名规则不等于权限控制，客户端获得 Redis 访问�
 
 ## 20. 本篇教程知识体系
 
-![图 39　DB-03 核心知识体系](assets/03-redis/39-knowledge-map.svg)
+![图 39　DB-05 核心知识体系](assets/05-key-value-storage-and-caching/39-knowledge-map.svg)
 
-*图 39　DB-03 核心知识体系*
+*图 39　DB-05 核心知识体系*
 
-Redis 与缓存的学习可以归纳为三个层次。
+键值存储与缓存的学习可以归纳为三个层次。
 
 第一层是数据结构和命令，解决如何高效地访问、组织及修改数据的问题。第二层是 TTL、淘汰、持久化、事务与复制等运行机制，解决数据生命周期、资源限制及可靠性问题。第三层是缓存模式、一致性、并发重建、限流和 AI 应用设计，解决如何在真实业务系统中正确使用 Redis 的问题。
 
@@ -2793,7 +2772,7 @@ Sentinel 主要提供非分片 Redis 的高可用和自动故障转移；Cluster
 
 不一定。无条件回源可能导致数据库过载，需要结合限流、降级、本地缓存和业务可靠性要求设计故障处理策略。
 
-### 21.5 DB-03 知识掌握清单
+### 21.5 DB-05 知识掌握清单
 
 - [ ] 理解 Redis 与关系数据库的职责区别
 - [ ] 理解 Redis 的事件驱动和命令执行模型

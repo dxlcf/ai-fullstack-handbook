@@ -9,7 +9,7 @@ mastery: null
 - **教程 ID：** SYS-03
 - **所属模块：** 系统设计与架构（`10-system-design`）
 - **学习优先级：** P1（进阶）
-- **前置知识：** [SYS-02《系统可靠性与性能设计》](02-reliability-and-performance.md)、[DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)
+- **前置知识：** [SYS-02《系统可靠性与性能设计》](02-reliability-and-performance.md)、[DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)
 
 ## 1. 学习目标与适用范围
 
@@ -182,7 +182,7 @@ ACID 中的一致性主要关注事务执行前后是否满足数据库约束和
 
 例如，PostgreSQL 主节点可以正确执行一个满足 ACID 特性的事务，但异步副本仍可能暂时读取到旧数据。
 
-数据库事务、隔离级别及 MVCC 机制参见 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)。
+数据库事务、隔离级别及 MVCC 机制参见 [DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)。
 
 ## 5. CAP 定理
 
@@ -270,7 +270,7 @@ Redis 可以通过带过期时间的条件写入实现简单的分布式锁，�
 
 对于关键业务，仅依赖 Redis 锁通常不足以保证正确性，还应根据场景结合数据库唯一约束、原子状态更新、版本号或由资源端校验的 fencing token（栅栏令牌）等机制。
 
-Redis 锁的具体实现参见 [DB-03《Redis 与缓存》](../02-data/03-redis.md)。业务幂等设计参见 [SYS-02《系统可靠性与性能设计》](02-reliability-and-performance.md)。
+Redis 锁的具体实现参见 [DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)。业务幂等设计参见 [SYS-02《系统可靠性与性能设计》](02-reliability-and-performance.md)。
 
 ## 7. 微服务架构
 
