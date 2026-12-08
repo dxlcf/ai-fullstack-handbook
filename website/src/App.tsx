@@ -28,7 +28,7 @@ import Select, { type SelectOption } from './components/Select.tsx'
 import Settings from './components/Settings.tsx'
 import { MASTERY, today, type Progress } from './lib/metadata.ts'
 import { canonicalDocPath, docRoute, GITHUB } from './lib/paths.ts'
-import type { Catalog, Entry } from './types.ts'
+import { displayIdOf, type Catalog, type Entry } from './types.ts'
 
 const BASE = import.meta.env.BASE_URL
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : '请求失败')
@@ -265,7 +265,7 @@ export default function App() {
                           </span>
                           <span className="doc-link-body">
                             <span className="doc-link-meta">
-                              <span className="doc-id">{e.id}</span>
+                              <span className="doc-id">{displayIdOf(e)}</span>
                               <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
                               {e.progress.mastery && <span className="doc-mastery-tag">{e.progress.mastery}</span>}
                             </span>
@@ -415,7 +415,7 @@ function Home({
           {nextUnread && (
             <Link className="primary link-button" to={docRoute(nextUnread.path)}>
               <IconBook size={15} />
-              <span>{readCount > 0 ? `继续学习：${nextUnread.id}` : '从第一篇开始阅读'}</span>
+              <span>{readCount > 0 ? `继续学习：${displayIdOf(nextUnread)}` : '从第一篇开始阅读'}</span>
             </Link>
           )}
           {recent && (
@@ -425,7 +425,7 @@ function Home({
               to={docRoute(recent.entry.path) + '?resume=1'}
             >
               <IconClock size={15} />
-              <span>继续上次阅读：{recent.entry.id} · {recent.record.resume?.percent}%</span>
+              <span>继续上次阅读：{displayIdOf(recent.entry)} · {recent.record.resume?.percent}%</span>
             </Link>
           )}
           <Link className="link-button" to="/personal/favorites">
@@ -477,7 +477,7 @@ function Home({
                 <ul className="module-preview">
                   {g.entries.slice(0, 3).map((item) => (
                     <li key={item.path}>
-                      <span className="preview-id">{item.id}</span>
+                      <span className="preview-id">{displayIdOf(item)}</span>
                       <span className="preview-title">{item.title}</span>
                     </li>
                   ))}
@@ -520,7 +520,7 @@ function LearningTable({
       (!read || String(e.progress.is_read) === read) &&
       (!mastery || (e.progress.mastery ?? 'none') === mastery) &&
       (!priority || e.priority === priority) &&
-      (e.id + ' ' + e.title).toLowerCase().includes(filter.trim().toLowerCase()),
+      (displayIdOf(e) + ' ' + e.title).toLowerCase().includes(filter.trim().toLowerCase()),
   )
 
   const moduleOptions = useMemo<SelectOption[]>(
@@ -609,7 +609,7 @@ function LearningTable({
                     <tr className={isOpen ? 'is-selected' : ''}>
                       <td>
                         <span className="table-doc-meta">
-                          <span className="doc-id">{e.id}</span>
+                          <span className="doc-id">{displayIdOf(e)}</span>
                           <span className="table-module">{splitModuleLabel(e.module).label}</span>
                         </span>
                         <Link className="table-doc-title" to={docRoute(e.path)}>
@@ -667,7 +667,7 @@ function LearningTable({
                           <div className="row-inline-editor">
                             <div className="row-inline-editor-head">
                               <span className="row-inline-title">
-                                <span className="doc-id">{e.id}</span>
+                                <span className="doc-id">{displayIdOf(e)}</span>
                                 <strong>{e.title}</strong>
                               </span>
                               <div className="row-inline-head-actions">
@@ -769,7 +769,7 @@ function SearchPage({ entries }: { entries: Entry[] }) {
   const results = terms.length
     ? entries.filter((e) =>
         terms.every((t) =>
-          (e.id + ' ' + e.title + ' ' + e.summary + ' ' + e.module + ' ' + (index?.[e.path] ?? ''))
+          (displayIdOf(e) + ' ' + e.title + ' ' + e.summary + ' ' + e.module + ' ' + (index?.[e.path] ?? ''))
             .toLowerCase()
             .includes(t),
         ),
@@ -838,7 +838,7 @@ function SearchPage({ entries }: { entries: Entry[] }) {
               {results.map((e) => (
                 <Link className="panel search-result" key={e.path} to={docRoute(e.path)}>
                   <div className="search-result-meta">
-                    <span className="doc-id">{e.id}</span>
+                    <span className="doc-id">{displayIdOf(e)}</span>
                     <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
                     <span className="muted">{e.module}</span>
                     {e.progress.is_read && <span className="status-pill done">已读</span>}

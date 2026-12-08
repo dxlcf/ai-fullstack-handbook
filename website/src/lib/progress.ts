@@ -149,6 +149,19 @@ export function mergePersonal(cur: Personal, inc: Personal): { value: Personal; 
   return { value, conflict }
 }
 
+// Copy only collection fields from the retired PY-03 record. Never remap the
+// source key, overwrite destination conflicts, or inherit reading/review state.
+export function mergeRetiredCollection(current: Personal, retired: Personal) {
+  const { value, conflict } = mergePersonal(current, {
+    ...emptyPersonal(),
+    favorite: retired.favorite,
+    favorite_at: retired.favorite_at,
+    note: retired.note,
+    annotations: retired.annotations,
+  })
+  return { patch: { favorite: value.favorite, favorite_at: value.favorite_at, note: value.note, annotations: value.annotations }, conflict }
+}
+
 export function mergeStores(current: ProgressStore, incoming: ProgressStore, policy: MergePolicy) {
   const documents = { ...current.documents }
   let added = 0, merged = 0, overwritten = 0, skipped = 0

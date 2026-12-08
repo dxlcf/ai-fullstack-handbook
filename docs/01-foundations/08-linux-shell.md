@@ -438,7 +438,7 @@ DATABASE_URL=postgresql://localhost:5432/app
 
 真实 API Key、数据库密码等敏感信息不应提交到 Git 仓库，也不应直接打印到日志中。
 
-Python 虚拟环境、依赖管理和应用配置的完整机制将在 PY-05《Python 项目工程化》中介绍。
+Python 虚拟环境、依赖管理和应用配置的完整机制将在 BE-03《Python 项目工程化》中介绍。
 
 ## 7. 进程管理与系统资源
 

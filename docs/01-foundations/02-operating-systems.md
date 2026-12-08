@@ -274,7 +274,7 @@ CPU 调度（CPU Scheduling）决定哪些就绪任务可以获得 CPU，以及�
 
 但是，共享内存只解决数据共享问题，不能自动解决并发安全问题。多个进程同时修改共享数据时，仍然需要适当的同步机制。
 
-需要注意，操作系统提供的 IPC 消息队列与 Redis、RabbitMQ 等应用层消息队列并不是同一层次的机制。后者将在 [BE-06《异步任务与消息队列》](../04-backend/06-background-jobs.md) 中介绍。
+需要注意，操作系统提供的 IPC 消息队列与 Redis、RabbitMQ 等应用层消息队列并不是同一层次的机制。后者将在 [BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md) 中介绍。
 
 ## 6. 并发安全与同步机制
 
@@ -362,7 +362,7 @@ CPU 调度（CPU Scheduling）决定哪些就绪任务可以获得 CPU，以及�
 
 并发安全并不仅仅是避免程序崩溃，还需要保证共享数据正确、任务能够持续推进，以及资源得到合理分配。
 
-Python 中具体的线程锁、异步锁、信号量和任务取消机制，见 [PY-04《Python 并发与异步编程》](../02-python/04-concurrency.md)。
+Python 中具体的线程锁、异步锁、信号量和任务取消机制，见 [BE-04《Python 并发与异步编程》](../03-backend/04-concurrency.md)。
 
 ## 7. 内存管理与虚拟内存
 
@@ -554,7 +554,7 @@ Unix/Linux 进程通常约定以下三个标准文件描述符：
 
 `close()` 成功并不等于数据已经可靠持久化。对于涉及文件创建、重命名的崩溃一致性场景，还可能需要同步相关目录。参见 [fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html)。
 
-这一机制是理解数据库持久化、事务日志和可靠文件存储的重要基础。数据库层面的具体实现见 [DB-02《PostgreSQL 与数据库原理》](../03-data/02-postgresql.md)。
+这一机制是理解数据库持久化、事务日志和可靠文件存储的重要基础。数据库层面的具体实现见 [DB-02《PostgreSQL 与数据库原理》](../02-data/02-postgresql.md)。
 
 ## 9. 操作系统 I/O 模型
 
@@ -674,7 +674,7 @@ Namespace 和 cgroups 是理解 Linux 容器的重要基础。前者主要解决
 
 容器隔离并不意味着绝对安全，也不能代替应用层认证授权和工具执行权限控制。
 
-相关容器运行机制将在 [EN-05《Docker 与 Docker Compose》](../09-engineering/05-docker-and-compose.md) 中进一步介绍。
+相关容器运行机制将在 [EN-05《Docker 与 Docker Compose》](../08-engineering/05-docker-and-compose.md) 中进一步介绍。
 
 ## 11. 操作系统原理在 AI 全栈开发中的应用
 

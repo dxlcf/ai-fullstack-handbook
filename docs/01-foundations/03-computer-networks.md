@@ -604,7 +604,7 @@ $$
 
 连接池并不是越大越好。连接过少可能导致请求排队，连接过多则可能增加资源消耗，使下游服务过载。
 
-数据库连接池的具体管理参见 [BE-04《SQLAlchemy 与数据库访问》](../04-backend/04-orm-and-migrations.md)。
+数据库连接池的具体管理参见 [BE-08《SQLAlchemy 与数据库访问》](../03-backend/08-orm-and-migrations.md)。
 
 ### 9.2 TCP Keepalive 与应用心跳
 
@@ -651,7 +651,7 @@ TCP 重传用于恢复传输过程中丢失的数据，而应用重试（Retry�
 
 如果直接重试，可能导致重复创建任务。
 
-因此，应用重试必须考虑操作的幂等性、重复请求识别和异常恢复。具体设计参见 [SYS-02《系统可靠性与性能设计》](../10-system-design/02-reliability-and-performance.md)。
+因此，应用重试必须考虑操作的幂等性、重复请求识别和异常恢复。具体设计参见 [SYS-02《系统可靠性与性能设计》](../09-system-design/02-reliability-and-performance.md)。
 
 ### 9.5 背压与缓冲区
 

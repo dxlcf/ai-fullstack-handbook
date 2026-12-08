@@ -232,7 +232,7 @@ CPU 核心（Core）是能够执行指令的处理单元。多核 CPU 可以利�
 
 程序如何利用多核 CPU，由操作系统、语言运行时和程序自身的并发设计共同决定。
 
-相关知识见 [CS-02《操作系统原理》](02-operating-systems.md) 和 [PY-04《Python 并发与异步编程》](../02-python/04-concurrency.md)。
+相关知识见 [CS-02《操作系统原理》](02-operating-systems.md) 和 [BE-04《Python 并发与异步编程》](../03-backend/04-concurrency.md)。
 
 ## 5. 内存与存储系统
 
@@ -533,7 +533,7 @@ AI 全栈开发存在两种常见的模型接入方式。
 
 - [CS-02《操作系统原理》](02-operating-systems.md)：理解操作系统如何管理计算资源和运行中的程序。
 - [CS-03《计算机网络》](03-computer-networks.md)：理解计算机之间如何进行数据传输。
-- [PY-01《Python 语言基础》](../02-python/01-python-fundamentals.md)：理解高级编程语言的基本使用方式。
+- [BE-01《Python 语言基础》](../03-backend/01-programming-fundamentals.md)：理解高级编程语言的基本使用方式。
 
 ## 参考资料
 

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
-import { personalOf } from '../lib/progress.ts'
+import { mergeRetiredCollection, personalOf, progressOf } from '../lib/progress.ts'
 import type { Annotation, Personal } from '../lib/personal.ts'
 import { today } from '../lib/metadata.ts'
 import { docRoute } from '../lib/paths.ts'
 import type { LearningController } from '../lib/useLearning.ts'
-import type { Entry } from '../types.ts'
+import { displayIdOf, type Entry } from '../types.ts'
 import Select, { type SelectOption } from './Select.tsx'
 import {
   ClipItemCard,
@@ -30,6 +30,10 @@ export const PERSONAL_VIEWS = [
 
 type View = (typeof PERSONAL_VIEWS)[number][0]
 type Row = { id: string; entry?: Entry; record: Personal }
+const RETIRED_ID = 'PY-03'
+const MERGED_ID = 'PY-01'
+const RETIRED_TITLE = 'Python 进阶机制（已合并）'
+const RETIRED_SOURCE = 'https://github.com/dxlcf/ai-fullstack-handbook/blob/a9e3cf6f60fa502a6bcfe55e0b7e2dd468d10112/docs/02-python/03-advanced-python.md'
 
 function hasCollection(record: Personal) {
   return record.annotations.length > 0 || record.favorite || !!record.note.trim()
@@ -39,8 +43,9 @@ function downloadMarkdown(rows: Row[]) {
   const content = ['# 我的知识收藏与笔记', '', '导出时间：' + new Date().toISOString(), '']
   for (const { id, entry, record } of rows) {
     if (!hasCollection(record)) continue
-    content.push('## ' + id + ' ' + (entry?.title ?? '原教程已不在索引中'), '')
-    if (entry) content.push('[打开原文](' + location.origin + import.meta.env.BASE_URL + '#' + docRoute(entry.path) + ')', '')
+    content.push('## ' + (entry ? displayIdOf(entry) : id) + ' ' + (entry?.title ?? '原教程已不在索引中'), '')
+    if (id === RETIRED_ID) content.push('[查看旧版原文](' + RETIRED_SOURCE + ')', '')
+    else if (entry) content.push('[打开原文](' + location.origin + import.meta.env.BASE_URL + '#' + docRoute(entry.path) + ')', '')
     if (record.note.trim()) content.push('### 整篇笔记', '', record.note, '')
     if (record.annotations.length) {
       content.push('### 收藏片段与笔记', '')
@@ -165,6 +170,30 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
   const [query, setQuery] = useState('')
   const [module, setModule] = useState('')
   const [onlyNotes, setOnlyNotes] = useState(params.view === 'notes')
+  const [copying, setCopying] = useState(false)
+  const [migrationMessage, setMigrationMessage] = useState('')
+  const mergedEntry = entries.find(entry => entry.id === MERGED_ID)
+  const legacyProgress = progressOf(learning.store, RETIRED_ID)
+  const legacyRecord = personalOf(learning.store, RETIRED_ID)
+  const hasLegacy = Object.hasOwn(learning.store.documents, RETIRED_ID) || Object.hasOwn(learning.store.personal, RETIRED_ID)
+
+  async function copyLegacyCollection() {
+    if (!mergedEntry || copying || !canEdit(learning)) return
+    setCopying(true)
+    setMigrationMessage('')
+    try {
+      const baseline = personalOf(learning.store, MERGED_ID)
+      const { patch, conflict } = mergeRetiredCollection(baseline, legacyRecord)
+      const ok = await learning.updatePersonal(MERGED_ID, baseline, patch)
+      setMigrationMessage(ok
+        ? (conflict ? '已复制可合并的收藏与笔记；冲突内容保留在旧记录中。' : '已复制收藏与笔记；旧记录及新版阅读进度保持不变。')
+        : '未能保存，请查看同步或错误提示；旧记录未改变。')
+    } catch (error) {
+      setMigrationMessage(error instanceof Error ? error.message : '复制失败；旧记录未改变。')
+    } finally {
+      setCopying(false)
+    }
+  }
 
   useEffect(() => {
     if (params.view === 'notes') setOnlyNotes(true)
@@ -172,9 +201,12 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
 
   const rows = useMemo<Row[]>(() => {
     const index = new Map(entries.map((e) => [e.id, e]))
+    const target = index.get(MERGED_ID)
     return Object.keys(learning.store.personal ?? {}).map((id) => ({
       id,
-      entry: index.get(id),
+      entry: id === RETIRED_ID && target
+        ? { ...target, id, displayId: RETIRED_ID, title: RETIRED_TITLE, progress: progressOf(learning.store, id) }
+        : index.get(id),
       record: personalOf(learning.store, id),
     }))
   }, [entries, learning.store])
@@ -209,7 +241,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
       .filter(({ id, entry, record }) => {
         if (!record.last_read) return false
         if (module && entry?.module !== module) return false
-        if (needle && ![id, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)) return false
+        if (needle && ![id, entry?.displayId, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)) return false
         return true
       })
       .sort((a, b) => (b.record.last_read ?? '').localeCompare(a.record.last_read ?? ''))
@@ -225,7 +257,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
       const { id, entry, record } = row
       if (!hasCollection(record)) continue
       if (module && entry?.module !== module) continue
-      const docMatched = !!needle && [id, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)
+      const docMatched = !!needle && [id, entry?.displayId, entry?.title, entry?.module].join(' ').toLowerCase().includes(needle)
 
       const clips = record.annotations.filter((a) => matchesClip(a, docMatched, needle, onlyNotes))
       const legacyNoteMatches =
@@ -282,6 +314,24 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
 
       {learning.error && <p className="notice error" role="alert">{learning.error}</p>}
       {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
+
+      {hasLegacy && (
+        <section className="panel personal-center-panel" aria-label="已合并教程的历史记录">
+          <h2>已合并教程：PY-03 Python 进阶机制</h2>
+          <p className="muted">原学习记录仍按 PY-03 保存，不计入当前教程进度。已读状态：{legacyProgress.is_read ? '已读' : '未读'}；掌握程度：{legacyProgress.mastery ?? '未评估'}；阅读日期：{legacyProgress.read_date ?? '未记录'}{legacyRecord.resume ? '；旧版阅读位置：' + legacyRecord.resume.percent + '%' : ''}。</p>
+          <p className="muted">原收藏、笔记及历史可继续查看和导出。复制仅合并收藏与笔记，不改变任何一篇教程的阅读进度；原文定位不可靠时保留摘录。</p>
+          <div className="actions">
+            {mergedEntry && <Link className="quiet link-button" to={docRoute(mergedEntry.path)}>阅读合并后的 {displayIdOf(mergedEntry)}</Link>}
+            <a className="quiet link-button" href={RETIRED_SOURCE} target="_blank" rel="noreferrer">查看旧版原文</a>
+            {mergedEntry && hasCollection(legacyRecord) && (
+              <button type="button" className="primary" disabled={copying || !canEdit(learning)} onClick={() => void copyLegacyCollection()}>
+                {copying ? '正在复制' : '复制旧收藏与笔记到 ' + displayIdOf(mergedEntry)}
+              </button>
+            )}
+          </div>
+          {migrationMessage && <p role="status">{migrationMessage}</p>}
+        </section>
+      )}
 
       {view === 'favorites' ? (
         <section className="panel personal-center-panel">
@@ -370,7 +420,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 <article className="personal-doc-group" key={id}>
                   <div className="personal-doc-head">
                     <div className="personal-doc-meta">
-                      <span className="doc-id">{id}</span>
+                      <span className="doc-id">{entry ? displayIdOf(entry) : id}</span>
                       {entry && <span className="table-module">{entry.module}</span>}
                       {entry?.progress.mastery && <span className="badge badge-neutral">{entry.progress.mastery}</span>}
                     </div>
@@ -400,7 +450,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                           annotation={a}
                           variant="center"
                           disabled={!canEdit(learning)}
-                          locateTo={entry ? docRoute(entry.path) + '#annotation-' + a.id : undefined}
+                          locateTo={entry && id !== RETIRED_ID ? docRoute(entry.path) + '#annotation-' + a.id : undefined}
                           onSave={(next) =>
                             learning.updatePersonal(id, record, {
                               annotations: record.annotations.map((x) => (x.id === a.id ? next : x)),
@@ -489,7 +539,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 <article className="personal-history-item" key={id}>
                   <div className="history-item-main">
                     <div className="personal-doc-meta">
-                      <span className="doc-id">{id}</span>
+                      <span className="doc-id">{entry ? displayIdOf(entry) : id}</span>
                       {entry && <span className="table-module">{entry.module}</span>}
                       {record.resume && <span className="badge badge-p1">已读至 {record.resume.percent}%</span>}
                       {record.annotations.length > 0 && <span className="badge badge-p0">已收藏 {record.annotations.length} 处</span>}
@@ -500,8 +550,8 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                     </p>
                   </div>
                   {entry && (
-                    <Link className="primary link-button compact-btn" to={docRoute(entry.path) + (record.resume ? '?resume=1' : '')}>
-                      <span>继续阅读</span>
+                    <Link className="primary link-button compact-btn" to={docRoute(entry.path) + (record.resume && id !== RETIRED_ID ? '?resume=1' : '')}>
+                      <span>{id === RETIRED_ID ? '阅读合并后的教程' : '继续阅读'}</span>
                       <IconArrowRight size={14} />
                     </Link>
                   )}

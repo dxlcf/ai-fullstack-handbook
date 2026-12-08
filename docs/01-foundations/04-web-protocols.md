@@ -37,7 +37,7 @@ mastery: null
 
 学习本篇教程后，应当能够理解 HTTP 请求与响应的完整结构，掌握 HTTP 方法、状态码、首部、缓存及消息边界，理解 HTTPS 与 TLS 的安全通信机制，区分 HTTP/1.1、HTTP/2 和 HTTP/3，并掌握 SSE、WebSocket 等实时通信机制的原理及适用场景。
 
-本篇主要负责协议层面的知识。RESTful API 设计、认证与授权、服务端流式响应实现以及前端流式渲染，分别由后续 BE-01、BE-05、BE-07 和 FE-08 教程介绍。
+本篇主要负责协议层面的知识。RESTful API 设计、认证与授权、服务端流式响应实现以及前端流式渲染，分别由后续 BE-05、BE-09、BE-11 和 FE-08 教程介绍。
 
 ---
 
@@ -385,7 +385,7 @@ HTTP 方法本身并不会执行数据库查询或修改数据，而是为客户
 | CONNECT | 建立通信隧道 | HTTP 代理隧道 |
 | TRACE | 执行请求路径的诊断回显 | 协议诊断，实际服务常禁用 |
 
-具体资源路径与业务操作之间如何建立映射，属于 BE-01《RESTful API 与接口设计》的内容。本篇只讨论 HTTP 方法所表达的协议语义。
+具体资源路径与业务操作之间如何建立映射，属于 BE-05《RESTful API 与接口设计》的内容。本篇只讨论 HTTP 方法所表达的协议语义。
 
 ### 5.2 安全方法
 
@@ -486,7 +486,7 @@ POST 和 PATCH 也可以通过具体的业务约束实现幂等效果，但 HTTP
 
 因此，理解 HTTP 方法的幂等语义，是理解后续接口设计与系统可靠性的基础。不过，幂等方法也不意味着所有实际服务都正确实现了幂等性，更不意味着可以无限制地重试。
 
-幂等接口的具体设计归 BE-01，重试、去重与可靠性机制归 SYS-02。
+幂等接口的具体设计归 BE-05，重试、去重与可靠性机制归 SYS-02。
 
 ### 5.5 GET 与 POST 的区别
 
@@ -775,7 +775,7 @@ Bearer Token 是一种常见的凭据使用方式。持有有效 Token 的一方
 - HTTP 负责传递认证凭据，但不会自动完成业务权限验证。
 - HTTPS 负责保护凭据的传输过程，但不能代替服务端的认证与授权。
 
-身份认证、Session、JWT、OAuth 2.0 及权限管理的完整机制归 BE-05《认证、授权与会话管理》。
+身份认证、Session、JWT、OAuth 2.0 及权限管理的完整机制归 BE-09《认证、授权与会话管理》。
 
 ---
 
@@ -1763,7 +1763,7 @@ source.onmessage = (event) => {
 
 因此，**SSE 格式与 EventSource API 并不是完全相同的概念。** 服务器可以通过 POST 请求的响应返回 SSE 格式的数据，而客户端使用 Fetch Streaming 消费这些数据。
 
-这里仅介绍两种机制的能力差异，具体流式读取、增量解码和页面渲染将在 BE-07、FE-04 和 FE-08 中介绍。
+这里仅介绍两种机制的能力差异，具体流式读取、增量解码和页面渲染将在 BE-11、FE-04 和 FE-08 中介绍。
 
 ### 13.6 SSE 断线重连
 
@@ -2178,7 +2178,7 @@ $$
 
 因此，流式输出效果不仅由 SSE 或 WebSocket 协议决定，还取决于整个数据传输链路。
 
-具体的缓冲策略、背压、断开检测和流式任务取消机制归 BE-07《流式响应与实时通信》。
+具体的缓冲策略、背压、断开检测和流式任务取消机制归 BE-11《流式响应与实时通信》。
 
 ---
 
@@ -2474,14 +2474,14 @@ SSE 主要提供服务器向客户端的持续文本事件流；WebSocket 提供
 
 | 教程 | 知识衔接 |
 |---|---|
-| [BE-01《RESTful API 与接口设计》](../04-backend/01-api-design.md) | 将 HTTP 方法、状态码与首部语义应用于资源接口设计 |
-| [BE-05《认证、授权与会话管理》](../04-backend/05-authentication-and-authorization.md) | 基于 Cookie、认证凭据与 HTTP 安全通信实现身份管理 |
-| [BE-07《流式响应与实时通信》](../04-backend/07-streaming-apis.md) | 实现服务端流式响应、事件契约及连接管理 |
-| [FE-04《浏览器与 Web API》](../05-frontend/04-browser-and-web-api.md) | 理解 Fetch、同源策略、CORS 与浏览器缓存 |
-| [FE-08《AI 产品交互与流式界面》](../05-frontend/08-ai-product-ui.md) | 消费流式事件并实现增量界面呈现 |
-| [LM-04《模型 API 与 SDK》](../06-llm/04-model-apis-and-sdks.md) | 理解大模型服务的 HTTP 请求与流式响应事件 |
-| [AG-08《Model Context Protocol（MCP）》](../08-agent/08-mcp.md) | 理解 MCP 消息在相关传输机制上的交换方式 |
-| [EN-06《云服务与反向代理》](../09-engineering/06-cloud-and-reverse-proxy.md) | 理解 HTTPS 部署、TLS 终止及代理通信 |
+| [BE-05《RESTful API 与接口设计》](../03-backend/05-api-design.md) | 将 HTTP 方法、状态码与首部语义应用于资源接口设计 |
+| [BE-09《认证、授权与会话管理》](../03-backend/09-authentication-and-authorization.md) | 基于 Cookie、认证凭据与 HTTP 安全通信实现身份管理 |
+| [BE-11《流式响应与实时通信》](../03-backend/11-streaming-apis.md) | 实现服务端流式响应、事件契约及连接管理 |
+| [FE-04《浏览器与 Web API》](../04-frontend/04-browser-and-web-api.md) | 理解 Fetch、同源策略、CORS 与浏览器缓存 |
+| [FE-08《AI 产品交互与流式界面》](../04-frontend/08-ai-product-ui.md) | 消费流式事件并实现增量界面呈现 |
+| [LM-04《模型 API 与 SDK》](../05-llm/04-model-apis-and-sdks.md) | 理解大模型服务的 HTTP 请求与流式响应事件 |
+| [AG-08《Model Context Protocol（MCP）》](../07-agent/08-mcp.md) | 理解 MCP 消息在相关传输机制上的交换方式 |
+| [EN-06《云服务与反向代理》](../08-engineering/06-cloud-and-reverse-proxy.md) | 理解 HTTPS 部署、TLS 终止及代理通信 |
 
 对于 AI 全栈开发工程师而言，学习 Web 通信协议的目的不是记忆所有 HTTP 首部字段或实现一个完整 HTTP 服务器，而是建立准确的通信模型。
 

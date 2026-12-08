@@ -29,7 +29,7 @@ import type { Anchor, Annotation } from '../lib/personal.ts'
 import type { LearningController } from '../lib/useLearning.ts'
 import { MASTERY, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
 import { BRANCH, docRoute, encodePath, GITHUB, resolveDocLink, resolveImage } from '../lib/paths.ts'
-import type { Entry } from '../types.ts'
+import { displayIdOf, type Entry } from '../types.ts'
 
 const MASTERY_DOT: Record<Mastery, string> = {
   了解: 'dot-low',
@@ -364,7 +364,7 @@ export default function Reader({
           <span aria-hidden="true">/</span>
           <span>{entry.module}</span>
           <span aria-hidden="true">/</span>
-          <span className="doc-id">{entry.id}</span>
+          <span className="doc-id">{displayIdOf(entry)}</span>
           <span className={PRIORITY_CLASS[entry.priority] ?? 'badge badge-neutral'}>{entry.priority}</span>
           {readMinutes && (
             <span className="read-time">
@@ -661,7 +661,7 @@ function DocumentBody({
                   <span>上一篇</span>
                 </span>
                 <strong>
-                  <span className="doc-id">{prevEntry.id}</span> {prevEntry.title}
+                  <span className="doc-id">{displayIdOf(prevEntry)}</span> {prevEntry.title}
                 </strong>
               </Link>
             ) : (
@@ -674,7 +674,7 @@ function DocumentBody({
                   <IconArrowRight size={14} />
                 </span>
                 <strong>
-                  <span className="doc-id">{nextEntry.id}</span> {nextEntry.title}
+                  <span className="doc-id">{displayIdOf(nextEntry)}</span> {nextEntry.title}
                 </strong>
               </Link>
             ) : (

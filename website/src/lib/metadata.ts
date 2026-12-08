@@ -27,6 +27,14 @@ function yamlDocument(source: string | null) {
   if (doc.errors.length || !isMap(doc.contents)) throw new Error('文档头部必须是合法且无重复键的 YAML 对象')
   return doc
 }
+// doc_id is a permanent storage key; the README number is only a display code.
+export function readDocId(source: string, fallback: string): string {
+  const { yaml } = splitFrontMatter(source)
+  const value = yamlDocument(yaml).get('doc_id')
+  const id = value === undefined ? fallback : value
+  if (typeof id !== 'string' || !/^[A-Z]+-\d+$/.test(id)) throw new Error('非法稳定教程 ID')
+  return id
+}
 export function readProgress(source: string): Progress {
   const { yaml } = splitFrontMatter(source)
   if (yaml === null) return { ...DEFAULT_PROGRESS }
