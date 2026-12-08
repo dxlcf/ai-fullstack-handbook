@@ -13,7 +13,7 @@
 | [01. 计算机与开发基础](docs/01-foundations/) | 计算机系统、操作系统、网络、数据结构、算法及开发工具 |
 | [02. Python 与软件开发](docs/02-python/) | Python 进阶机制（重构过渡期） |
 | [03. 数据库与数据存储](docs/03-data/) | 关系数据库、缓存、向量数据库及数据检索 |
-| [04. 后端开发](docs/04-backend/) | 编程基础与抽象机制、对象模型与类型系统、开发环境与依赖管理、并发与异步编程、API 设计、Web 服务、认证授权、异步任务与后端架构 |
+| [04. 后端开发](docs/04-backend/) | 编程基础与抽象机制、对象模型与类型系统、开发环境与依赖管理、并发与异步编程、API 设计、Web 服务、认证授权、后台任务与后端架构 |
 | [05. 前端开发](docs/05-frontend/) | Web 基础、TypeScript、React 与 AI 产品交互 |
 | [06. 大模型与 LLM 应用开发](docs/06-llm/) | 大模型原理、模型调用、提示词工程、上下文工程与模型评测 |
 | [07. 检索增强生成（RAG）](docs/07-rag/) | 文档处理、知识检索、重排序、可信生成与系统评测 |
@@ -81,7 +81,7 @@
 | BE-03 | [Web 服务开发](docs/04-backend/03-fastapi.md) | P0 | ASGI、路由、请求响应、依赖注入、中间件、异常处理、资源生命周期与多 Worker。 |
 | BE-04 | [数据访问与事务管理](docs/04-backend/04-orm-and-migrations.md) | P0 | 数据访问抽象、ORM、Engine、Session、连接池、事务边界、异步访问、查询性能与 Alembic 迁移。 |
 | BE-05 | [认证、授权与会话管理](docs/04-backend/05-authentication-and-authorization.md) | P0 | 身份认证、Session、JWT、OAuth、OIDC、RBAC 与租户隔离。 |
-| BE-06 | [异步任务与消息队列](docs/04-backend/06-background-jobs.md) | P0 | 后台任务、消息队列、生产者消费者模型、任务状态与重试机制。 |
+| BE-06 | [后台任务与消息队列](docs/04-backend/06-background-jobs.md) | P0 | 后台执行模型、消息队列、投递与确认、业务任务状态、执行租约、幂等、可靠投递及 Celery。 |
 | BE-07 | [流式响应与实时通信](docs/04-backend/07-streaming-apis.md) | P0 | SSE、WebSocket、流式 API、事件契约、断连、取消与背压。 |
 | BE-08 | [后端应用架构](docs/04-backend/08-backend-architecture.md) | P1 | 后端分层、领域逻辑、数据访问、依赖管理及服务拆分。 |
 
