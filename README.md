@@ -23,7 +23,7 @@
 
 ## 2. 知识索引
 
-点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（87 篇已完成教程、4 篇待生成）。
+点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（88 篇已完成教程、3 篇待生成）。
 
 <details>
 <summary><b>01. 计算机与开发基础</b></summary>
@@ -48,7 +48,7 @@
 | --- | --- | --- | --- |
 | DB-01 | [关系数据建模](docs/02-data/01-relational-data-modeling.md) | P0 | 关系模型、ER 模型、主外键、完整性约束、数据库范式、表结构设计。 |
 | DB-02 | [SQL 查询与数据操作](docs/02-data/02-sql-and-data-operations.md) | P0 | DDL、DML、条件查询、聚合、JOIN、子查询、CTE、窗口函数。 |
-| DB-03 | [数据库索引与查询优化](docs/02-data/03-indexes-and-query-optimization.md) | P0 | **待生成。** 存储结构、索引类型与设计、查询优化器、执行计划及性能诊断。 |
+| DB-03 | [数据库索引与查询优化](docs/02-data/03-indexes-and-query-optimization.md) | P0 | 存储结构、索引类型与设计、查询优化器、执行计划及性能诊断。 |
 | DB-04 | [数据库事务、并发控制与持久化](docs/02-data/04-transactions-and-durability.md) | P0 | **待生成。** ACID、事务隔离、MVCC、锁、日志、持久化与崩溃恢复。 |
 | DB-05 | [键值存储与缓存](docs/02-data/05-key-value-storage-and-caching.md) | P0 | 键值模型、Redis 数据结构、TTL、持久化、缓存模式与一致性。 |
 | DB-06 | [文件与对象存储](docs/02-data/06-file-and-object-storage.md) | P1 | 文件元数据、对象存储、上传下载、签名 URL 与生命周期管理。 |
@@ -56,7 +56,7 @@
 | DB-08 | [全文检索与搜索引擎](docs/02-data/08-full-text-search.md) | P1 | **待生成。** 倒排索引、分词、全文检索、Elasticsearch 与 OpenSearch。 |
 | DB-09 | [文档数据库与图数据库](docs/02-data/09-document-and-graph-databases.md) | P2 | MongoDB 文档模型、Neo4j 图模型及适用场景。 |
 
-本模块正在重构。DB-01、DB-02 已完成重新撰写，DB-05、DB-06、DB-09 已迁移并可阅读；其余四篇仅保留待生成专题入口，不包含原正文。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)，后续按新目录逐篇生成。
+本模块正在重构。DB-01、DB-02、DB-03 已完成重新撰写，DB-05、DB-06、DB-09 已迁移并可阅读；其余三篇仅保留待生成专题入口，不包含原正文。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)，后续按新目录逐篇生成。
 
 </details>
 
