@@ -82,7 +82,7 @@
 | BE-04 | [数据访问与事务管理](docs/04-backend/04-orm-and-migrations.md) | P0 | 数据访问抽象、ORM、Engine、Session、连接池、事务边界、异步访问、查询性能与 Alembic 迁移。 |
 | BE-05 | [认证、授权与会话管理](docs/04-backend/05-authentication-and-authorization.md) | P0 | 身份认证、Session、JWT、OAuth、OIDC、RBAC 与租户隔离。 |
 | BE-06 | [后台任务与消息队列](docs/04-backend/06-background-jobs.md) | P0 | 后台执行模型、消息队列、投递与确认、业务任务状态、执行租约、幂等、可靠投递及 Celery。 |
-| BE-07 | [流式响应与实时通信](docs/04-backend/07-streaming-apis.md) | P0 | SSE、WebSocket、流式 API、事件契约、断连、取消与背压。 |
+| BE-07 | [流式响应与实时通信](docs/04-backend/07-streaming-apis.md) | P0 | ASGI 流式响应、SSE、WebSocket、AI 事件契约、连接生命周期、事件持久化与断线恢复、背压及工程可靠性。 |
 | BE-08 | [后端应用架构](docs/04-backend/08-backend-architecture.md) | P1 | 后端分层、领域逻辑、数据访问、依赖管理及服务拆分。 |
 
 </details>

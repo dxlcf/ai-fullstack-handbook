@@ -4,100 +4,73 @@ is_read: false
 mastery: null
 ---
 
-# 流式响应与实时通信
+# BE-07 流式响应与实时通信
 
-- **教程 ID：** BE-07
-- **所属模块：** 04-backend（后端开发）
-- **学习优先级：** P0（核心）
-- **前置知识：** [BE-03《Web 服务开发》](03-fastapi.md)
-- **适用版本与规范：** 通用 StreamingResponse 与 WebSocket 示例基于现代 FastAPI/Starlette；原生 SSE 示例以 FastAPI 0.140.13 及以上支持该 API 的版本为参考基线（SSE 支持始于 0.135.0）。协议依据为 WHATWG HTML Living Standard、RFC 6455 和 ASGI HTTP/WebSocket 子规范。官方资料查阅日期：2026-11-30。
+| 基本信息 | 内容 |
+|---|---|
+| 教程 ID | BE-07 |
+| 所属模块 | 04. 后端开发 |
+| 学习优先级 | P0（核心） |
+| 前置知识 | [PY-04《并发与异步编程》](04-concurrency.md)、[BE-03《Web 服务开发》](03-fastapi.md)、[BE-06《后台任务与消息队列》](06-background-jobs.md) |
+| 技术体系 | ASGI、FastAPI、StreamingResponse、SSE、WebSocket |
+| 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
 
-## 1. 学习目标与适用范围
+## 1. 基本概念与知识体系
 
-普通 Web API 往往在业务操作全部完成后返回一个完整 JSON 对象。对于大模型生成、Agent 多步骤执行、日志订阅或工业数据监控，这种方式可能让用户在较长时间内看不到任何反馈。流式响应和实时通信的意义在于：数据尚未全部产生时，系统就能够传输已经可用的部分，并让接收方及时处理。
+传统 Web 服务通常采用请求与响应模式。客户端发送请求，服务器完成全部业务处理后，再将结果一次性返回给客户端。
 
-但“实时”并不意味着每个事件都零延迟到达，也不意味着网络断开后任务可以自动恢复。实际的流式服务同时涉及增量生产、应用层事件格式、传输、资源生命周期、错误与取消，以及慢客户端带来的背压。
+然而，在 AI 应用中，大模型生成、Agent 多步骤执行、文档索引构建和工业数据分析等操作可能需要较长时间。如果服务器始终等待所有操作完成后才返回结果，用户将无法及时了解系统的运行情况。
 
-本篇重点掌握：
+流式响应（Streaming Response）允许服务器在数据尚未全部生成时，持续向客户端发送已经产生的数据。实时通信（Real-time Communication）则是一个更广泛的概念，强调系统能够及时传递状态变化、业务事件及交互消息，但并不意味着具有严格的实时性保证。
 
-- 普通响应、HTTP 流式响应与 WebSocket 会话的服务端执行模型。
-- ASGI 如何承载增量响应，以及 FastAPI StreamingResponse 和原生 SSE 的实现方式。
-- 面向 AI 产品的事件契约、错误传播、终止与断线恢复。
-- WebSocket 连接的建立、消息处理、连接管理和并发边界。
-- 客户端断连、业务取消、上游模型流的关闭与资源释放。
-- 背压、缓冲、心跳、反向代理与长连接的运行约束。
+![图 1　普通响应、流式响应与双向通信的区别，时间从左向右推进](assets/07-streaming-apis/01-communication-models.svg)
 
-HTTP、SSE 和 WebSocket 的协议定义及格式基础已经由 [CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md) 系统介绍；Python 异步迭代与取消机制见 [PY-04《Python 并发与异步编程》](../02-python/04-concurrency.md)。本篇聚焦服务端应用机制，不重复协议握手的字节细节、不讲浏览器增量解析与 React 页面渲染（[FE-08《AI 产品交互与流式界面》](../05-frontend/08-ai-product-ui.md)），也不绑定任何一家模型供应商的 SDK（[LM-04《模型 API 与 SDK》](../06-llm/04-model-apis-and-sdks.md)）。
+*图 1　普通响应、流式响应与双向通信的区别，时间从左向右推进*
 
-## 2. 流式响应的执行模型与技术选择
+在后端开发中，需要区分以下几种通信方式。
 
-### 2.1 一次性返回与增量返回
+| 通信方式 | 核心机制 | 典型应用 |
+|---|---|---|
+| 短轮询（Polling） | 客户端周期性查询服务器 | 低频任务状态更新 |
+| 长轮询（Long Polling） | 服务器等待数据产生或超时后响应 | 简单实时通知 |
+| HTTP Streaming | 在一次 HTTP 响应中持续传输数据 | 文件、文本、日志、音视频 |
+| SSE | 基于 HTTP 持续发送文本事件 | AI 对话、Agent 执行进度 |
+| WebSocket | 建立持续的双向消息通信通道 | 协同编辑、实时语音、交互式控制 |
 
-假设一个模型需要不断生成文本。普通 JSON API 可以先在服务端收集所有文本，再将完整答案一次性返回。流式 API 则在文本产生过程中逐步发送已生成的内容，客户端无需等待最后一个片段。
+HTTP Streaming、SSE 和 WebSocket 的协议原理由 [CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md) 负责。本篇主要研究如何在后端应用中实现和管理这些通信方式。
 
-![图 1　普通响应、HTTP 流式响应与 WebSocket 会话的服务端执行模型](assets/07-streaming-apis/01-communication-models.svg)
+对于大多数文本型 AI 应用，普通 RESTful API 与 SSE 的组合已经能够满足需求。只有当系统需要频繁、低延迟的双向交互时，才需要重点考虑 WebSocket。
 
-流式响应主要改善首次可用内容到达的时间和用户感知延迟，不保证缩短总生成耗时。它还可能减少服务端为完整响应所需的内存，但前提是应用及中间组件确实增量处理，而不是在其他层重新缓冲整个响应。
+## 2. 流式响应的运行机制
 
-需要区分以下几个时间指标：
+### 2.1 从异步生成器到客户端
 
-| 指标 | 含义 |
-| --- | --- |
-| TTFB（Time to First Byte） | 从请求起点到首次收到响应字节的时间；具体测量点可能是响应首部 |
-| TTFT（Time to First Token） | 从模型请求或应用请求起点到首个有效模型生成单元到达的时间，应明确测量边界 |
-| 首个业务事件延迟 | 从应用请求开始到首个可处理业务事件的时间 |
-| 事件间隔 | 相邻业务事件到达的时间差，反映输出连续程度 |
-| 端到端完成耗时 | 从提交业务请求到客户端确认任务终止或取得最终结果的时间 |
+在 Python 后端中，流式响应通常通过生成器或异步生成器逐步产生数据。FastAPI 和 Starlette 将这些数据转换为 ASGI 响应消息，再由 Uvicorn 等 ASGI 服务器通过网络发送给客户端。
 
-HTTP 首部、SSE 心跳和模型文本是不同类型的数据。收到 HTTP 200 或心跳不代表首个模型 Token 已生成。前端看到首个字符的时间也可能受到代理、网络、解析与渲染影响，不能直接等同于模型服务记录的 TTFT。
+![图 2　AI 应用的端到端流式响应链路](assets/07-streaming-apis/02-asgi-stream-pipeline.svg)
 
-### 2.2 服务端通信方案的比较
+*图 2　AI 应用的端到端流式响应链路*
 
-| 方案 | 服务端执行特点 | 常见用途 |
-| --- | --- | --- |
-| 短轮询 | 多次独立请求读取当前状态 | 低频任务状态、简单通知 |
-| 长轮询 | 暂时挂起请求，出现数据或超时后返回 | 受持续连接能力限制的环境 |
-| HTTP Streaming | 一次响应逐步产生响应体，格式由应用约定 | 文件、日志、二进制流、增量 JSON |
-| SSE（Server-Sent Events） | HTTP 响应中持续发送结构化文本事件 | AI 对话、任务进度、通知 |
-| WebSocket | 建立持续的双向消息会话，双方均可主动发送 | 协作编辑、双向语音、交互式控制台 |
-
-HTTP Streaming 是一种传输响应体的方式，不是统一业务消息格式。SSE 则为 HTTP 文本流提供标准事件边界及可选事件标识。也可以采用 NDJSON（Newline Delimited JSON，每行一个 JSON 值）等格式，或直接流式传输二进制内容。
-
-对于典型的 AI 对话，客户端提交一次问题，服务器持续返回生成事件，SSE 通常足够；如果需要在生成期间持续发送音频、交互命令等双向数据，则更适合评估 WebSocket。仅因为系统需要“实时显示”并不足以说明必须采用 WebSocket。
-
-### 2.3 流式响应与后台任务的区别
-
-[BE-06《异步任务与消息队列》](06-background-jobs.md) 解决的是业务任务如何被独立受理、调度和恢复。本篇解决的是结果或事件如何传给客户端。
-
-一次请求内的流式模型调用仍然可能依赖当前 Web 请求；独立 Worker 执行的 Agent 任务也可以通过 SSE 或 WebSocket 报告进度。两者不是替代关系。关键问题是：**关闭传输连接后，业务任务应当停止，还是继续独立运行？** 这必须由产品与服务端契约决定。
-
-## 3. ASGI 与流式响应的运行机制
-
-### 3.1 从异步生成器到网络传输
-
-ASGI（Asynchronous Server Gateway Interface）定义了 Python 应用与异步协议服务器之间的接口。对于一次 HTTP 请求，应用可以依次发送响应开始消息和多次响应体消息，而无需一次性提供全部内容。
-
-![图 2　异步生成器、FastAPI/Starlette、ASGI 与网络传输的关系](assets/07-streaming-apis/02-asgi-stream-pipeline.svg)
-
-以下是简化的 ASGI 发送序列，用于说明消息契约，而不是要求业务开发者手工实现整个协议服务器：
+从 ASGI 的角度来看，一次 HTTP 流式响应可以简化为以下过程：
 
 ```python
-# ASGI 应用内部的示意代码；send 由 ASGI 服务器提供。
 await send({
     "type": "http.response.start",
     "status": 200,
-    "headers": [(b"content-type", b"text/plain; charset=utf-8")],
+    "headers": [
+        (b"content-type", b"text/plain")
+    ],
 })
 
 await send({
     "type": "http.response.body",
-    "body": b"first ",
+    "body": b"Hello ",
     "more_body": True,
 })
 
 await send({
     "type": "http.response.body",
-    "body": b"second",
+    "body": b"World",
     "more_body": True,
 })
 
@@ -108,21 +81,13 @@ await send({
 })
 ```
 
-通常响应开始消息确定状态码与首部；随后发送多个 body，最后以 more_body=False 结束响应（不考虑响应尾部扩展）。应用不负责 HTTP/1.1 的分块传输编码或 HTTP/2 的 DATA 帧生成，这些由协议服务器及网络链路处理。
+其中，`http.response.start` 用于开始 HTTP 响应，`http.response.body` 用于发送响应体，`more_body` 表示后续是否还有响应数据。参见 [ASGI HTTP & WebSocket Specification](https://asgi.readthedocs.io/en/stable/specs/www.html)。
 
-ASGI 规范允许服务器在收到首个 body 前暂缓刷新响应开始信息，但应用不能依赖这种行为来更改已经发送的状态码。Uvicorn 等实现可以在收到 response.start 时就发送响应首部。
+对于应用开发人员，通常不需要直接构造这些 ASGI 消息，FastAPI 和 Starlette 已经封装了相应机制。
 
-### 3.2 网络数据块不等于业务事件
+### 2.2 使用 StreamingResponse
 
-异步生成器一次 yield 的数据、ASGI body 消息、HTTP 传输帧、代理缓冲区和客户端读取到的字节块不是同一层次的边界。
-
-例如，服务端生成了两个完整 SSE 事件，客户端可能一次读到两个事件，也可能分别读到半个事件，甚至一个 UTF-8 汉字的编码跨越多个读取块。业务消息必须依靠协议规定的事件分隔或应用定义的帧格式恢复，不能假定每次读取都是一条完整 JSON。
-
-类似地，模型 SDK 返回的增量片段也不一定对应一个 Token：它可能包含空字符串、多个 Token、结构化工具调用片段或其他事件。因此后端需要按业务语义转换，而不是用网络分块推断模型输出结构。
-
-### 3.3 StreamingResponse 的最小实现
-
-FastAPI 的 StreamingResponse 接收同步迭代器或异步迭代器，并将其产生的内容用作响应体。
+`StreamingResponse` 是 FastAPI 提供的通用流式响应接口，可以接收同步迭代器或异步迭代器。
 
 ```python
 import asyncio
@@ -134,193 +99,284 @@ from fastapi.responses import StreamingResponse
 app = FastAPI()
 
 
-async def generate_text() -> AsyncIterator[bytes]:
-    for i in range(3):
+async def generate() -> AsyncIterator[str]:
+    for text in ["人工智能", "正在改变", "软件开发方式。"]:
         await asyncio.sleep(0.5)
-        yield f"part {i + 1}\n".encode("utf-8")
+        yield text
 
 
-@app.get("/demo/text")
-async def stream_text():
+@app.get("/stream")
+async def stream():
     return StreamingResponse(
-        generate_text(),
+        generate(),
         media_type="text/plain",
-        headers={"Cache-Control": "no-store"},
     )
 ```
 
-这里只演示增量发送普通文本，没有 SSE 事件格式。异步生成器不会在构造对象时执行全部工作，通常由响应发送流程逐次消费。同步迭代器则由框架通过适当的线程池迭代机制处理。
+启动服务：
 
-异步生成器内部应使用可等待的 I/O 和合理的取消检查点。将 time.sleep、长时间 CPU 计算或同步阻塞 SDK 直接放在 async def 中，仍会阻塞事件循环；需要按 PY-04 的并发模型选择线程、进程或独立 Worker。
+```bash
+uv run uvicorn main:app --reload
+```
 
-不要将全部上游结果先转换成列表或完整字符串，再传入 StreamingResponse。即使 HTTP 响应最终分多次写出，也失去了边生成边传输的主要价值。
+使用 curl 测试：
 
-## 4. SSE 服务端实现
+```bash
+curl -N http://localhost:8000/stream
+```
 
-### 4.1 SSE 格式与响应首部
+`-N` 表示关闭 curl 的输出缓冲，以便直接观察逐步返回的数据。
 
-SSE 在 HTTP 响应中使用 text/event-stream 媒体类型与 UTF-8 编码。每个事件以空行结束。事件的 data 可以承载 JSON，event 表示自定义事件类型，id 可提供恢复游标，retry 可提示重连间隔（毫秒）。以冒号开头的注释行可用于保活，不作为普通业务消息派发。
+在这个过程中，FastAPI 并不等待 `generate()` 生成全部内容，而是不断获取生成器产生的数据并发送给客户端。
 
-例如，下面的 HTTP 首部与响应体片段共同构成 SSE 流的一部分：
+需要注意，使用异步生成器并不意味着其中的操作都是非阻塞的。如果在生成器中直接执行耗时的同步 I/O 或 CPU 密集型计算，仍然可能阻塞事件循环。相关机制参见 [PY-04《并发与异步编程》](04-concurrency.md)。
+
+### 2.3 数据块、Token 与业务事件
+
+流式通信中存在多种不同层次的数据单位。
+
+| 数据单位 | 所属层次 | 含义 |
+|---|---|---|
+| Token | 模型层 | 大模型处理和生成的基本单位 |
+| Delta | 应用层 | 新增的文本或结构化内容 |
+| Event | 应用协议层 | 具有明确业务语义的事件 |
+| Chunk | 传输或读取层 | 一次传输或读取的数据块 |
+| Message | 业务层 | 一条完整的用户消息或 AI 消息 |
+
+这些概念之间并不存在固定的一一对应关系。例如，一次大模型 SDK 返回可能包含多个 Token，一个 SSE 事件可能包含多个文本片段，而客户端一次网络读取也可能包含多个 SSE 事件，或者只包含一个事件的一部分。
+
+![图 3　模型输出、应用事件与网络读取边界并不一致](assets/07-streaming-apis/06-data-unit-boundaries.svg)
+
+*图 3　模型输出、应用事件与网络读取边界并不一致*
+
+因此，客户端必须按照约定的事件格式进行增量解析，不能直接将每次网络读取的数据视为一个完整 JSON 对象。
+
+## 3. SSE 流式服务开发
+
+### 3.1 SSE 的应用方式
+
+SSE（Server-Sent Events，服务器发送事件）是一种基于 HTTP 的服务器到客户端的文本事件传输机制。
+
+一个 SSE 响应通常具有以下媒体类型：
 
 ```http
-HTTP/1.1 200 OK
 Content-Type: text/event-stream
-Cache-Control: no-store
-X-Accel-Buffering: no
+```
 
-id: 7
+服务器返回的数据可以包含多个连续事件：
+
+```text
+id: 1
 event: message.delta
-data: {"run_id":"run-001","seq":7,"payload":{"text":"设备"}}
+data: {"text":"设备当前"}
 
-: heartbeat
-
-id: 8
+id: 2
 event: message.delta
-data: {"run_id":"run-001","seq":8,"payload":{"text":"运行正常"}}
+data: {"text":"运行正常。"}
+
+id: 3
+event: run.completed
+data: {"status":"succeeded"}
 
 ```
 
-注意：空行是 SSE 事件的逻辑结束边界；网络读到 EOF 不能补齐一个尚未结束的事件。多行 data 的解析按规范在各数据行之间加入换行。因此手动编码任意多行内容时，要么正确处理每一行，要么使用 JSON 序列化使字符串内部换行成为转义字符。
+其中，`id` 表示事件标识，`event` 表示事件名称，`data` 表示事件内容，每个事件以空行结束。
 
-Cache-Control: no-store 是本文对私有 AI 输出的示例策略，no-cache 不等于禁止存储。X-Accel-Buffering: no 是部分代理识别的响应首部，不是 SSE 协议规定或所有代理必须遵循的指令。不要手工添加 Transfer-Encoding: chunked 或 Connection: keep-alive 等与具体 HTTP 版本有关的首部。
+对于 AI 全栈开发，主要存在两种 SSE 使用方式。
 
-### 4.2 使用 StreamingResponse 手动编码 SSE
+| 使用方式 | 浏览器接口 | 典型场景 |
+|---|---|---|
+| GET + SSE | EventSource | 订阅已有任务的运行事件 |
+| POST + SSE | Fetch Streaming | 提交问题并立即获取模型输出 |
 
-下面示例独立于第 3 节，模拟一次短暂的文本生成。SSE 编码器只接受可信的事件名称与整数序号，数据通过 JSON 序列化，避免将不可信文本直接拼接成额外的 SSE 字段。
+SSE 本身并不限制 HTTP 请求必须使用 GET。浏览器原生 `EventSource` 接口仅支持 GET，也不能任意设置自定义请求首部；如果需要 POST 请求体或 Bearer Token 等自定义首部，可以使用 Fetch 读取 SSE 响应。参见 [WHATWG：Server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) 和 [FastAPI：Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/)。
+
+### 3.2 使用 StreamingResponse 实现 SSE
+
+SSE 可以通过普通 `StreamingResponse` 实现，只需要按照 SSE 格式编码事件。
 
 ```python
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
 
 app = FastAPI()
-EVENTS = {"run.started", "message.delta", "run.completed"}
-
-
-class Prompt(BaseModel):
-    text: str = Field(min_length=1, max_length=1000)
 
 
 def encode_sse(
-    event: str, seq: int, run_id: str, payload: dict
-) -> bytes:
-    if event not in EVENTS or seq < 1:
-        raise ValueError("invalid event metadata")
-    body = json.dumps(
-        {"v": 1, "run_id": run_id, "seq": seq,
-         "type": event, "payload": payload},
+    event: str,
+    data: dict,
+    event_id: int,
+) -> str:
+    payload = json.dumps(
+        data,
         ensure_ascii=False,
-        allow_nan=False,
-        separators=(",", ":"),
     )
+
     return (
-        f"id: {seq}\n"
+        f"id: {event_id}\n"
         f"event: {event}\n"
-        f"data: {body}\n\n"
-    ).encode("utf-8")
+        f"data: {payload}\n\n"
+    )
 
 
-async def stream_run(
-    run_id: str, text: str
-) -> AsyncIterator[bytes]:
-    yield encode_sse("run.started", 1, run_id, {})
-    seq = 1
-    for part in text:
-        await asyncio.sleep(0.05)
-        seq += 1
+async def generate_events() -> AsyncIterator[str]:
+    chunks = ["设备", "当前", "运行正常。"]
+
+    for seq, text in enumerate(chunks, start=1):
+        await asyncio.sleep(0.3)
+
         yield encode_sse(
-            "message.delta", seq, run_id, {"text": part}
+            event="message.delta",
+            data={"text": text},
+            event_id=seq,
         )
-    yield encode_sse("run.completed", seq + 1, run_id, {})
+
+    yield encode_sse(
+        event="run.completed",
+        data={"status": "succeeded"},
+        event_id=len(chunks) + 1,
+    )
 
 
-@app.post("/demo/runs/stream")
-async def create_stream(prompt: Prompt):
-    run_id = str(uuid4())
+@app.get("/events")
+async def events():
     return StreamingResponse(
-        stream_run(run_id, prompt.text),
+        generate_events(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-store",
+            "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
         },
     )
 ```
 
-示例中的字符循环只模拟生成过程，并非模型分词。这个 POST 接口使用 SSE 格式传输数据，但浏览器原生 EventSource 不支持自定义 POST 请求体，因此实际客户端通常使用 Fetch Streaming 等能够处理 POST 响应的机制，具体消费及渲染归 FE-08。
+这里的 `encode_sse()` 负责将应用层事件转换为 SSE 文本格式。
 
-示例没有业务数据库、认证、事件保留、超时心跳或恢复逻辑；run_id 与序号仅用于当前流。它不能作为可靠 Agent 执行服务直接上线。对于实际长连接，如果生产器长时间没有数据，还需要能够独立发送心跳并处理断连，不能仅在下一条模型数据产生时才检查连接。
+实际项目中，事件名称和事件 ID 应由服务端控制或进行严格验证，避免非法换行破坏事件边界。手动实现还需要自行处理心跳、断连、错误及资源释放。
 
-### 4.3 FastAPI 原生 SSE 支持
+### 3.3 FastAPI 原生 SSE 支持
 
-FastAPI 从 0.135.0 引入原生 SSE。现代版本提供 fastapi.sse.EventSourceResponse 与 ServerSentEvent，能够在路径操作生成器中将对象编码为 SSE。以下示例采用已包含后续 SSE 格式与状态码修复的 0.140.13 作为参考基线，而不要求仓库主技术栈升级到某个未经验证的最新版。
+FastAPI 从 **0.135.0** 开始提供原生 SSE 支持，可以通过 `fastapi.sse` 中的 `EventSourceResponse` 和 `ServerSentEvent` 实现流式事件接口。参见 [FastAPI：Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/)。
+
+下面给出一个模拟 AI 对话的接口：
 
 ```python
 import asyncio
 from collections.abc import AsyncIterable
+from uuid import uuid4
 
 from fastapi import FastAPI
-from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.sse import (
+    EventSourceResponse,
+    ServerSentEvent,
+)
+from pydantic import BaseModel
 
 app = FastAPI()
 
 
-@app.get(
-    "/demo/events",
+class ChatRequest(BaseModel):
+    prompt: str
+
+
+@app.post(
+    "/chat/stream",
     response_class=EventSourceResponse,
 )
-async def event_stream() -> AsyncIterable[ServerSentEvent]:
-    for seq in range(1, 4):
-        await asyncio.sleep(0.5)
+async def chat(
+    request: ChatRequest,
+) -> AsyncIterable[ServerSentEvent]:
+
+    run_id = str(uuid4())
+    message_id = str(uuid4())
+
+    chunks = [
+        "针对您的问题，",
+        "建议首先检查设备状态，",
+        "再分析历史运行数据。",
+    ]
+
+    for seq, text in enumerate(chunks, start=1):
+        await asyncio.sleep(0.3)
+
         yield ServerSentEvent(
-            event="progress",
             id=str(seq),
-            data={"completed": seq, "total": 3},
+            event="message.delta",
+            data={
+                "v": 1,
+                "run_id": run_id,
+                "seq": seq,
+                "type": "message.delta",
+                "payload": {
+                    "message_id": message_id,
+                    "text": text,
+                },
+            },
         )
+
+    seq = len(chunks) + 1
+
     yield ServerSentEvent(
+        id=str(seq),
         event="run.completed",
-        id="4",
-        data={"status": "SUCCEEDED"},
+        data={
+            "v": 1,
+            "run_id": run_id,
+            "seq": seq,
+            "type": "run.completed",
+            "payload": {
+                "status": "succeeded",
+            },
+        },
     )
 ```
 
-在 FastAPI 的路径操作 SSE 编码机制中：
+该示例使用模拟文本代替真实的大模型调用，主要用于说明事件生成与传输机制。
 
-- 可以 yield 普通 JSON 可序列化对象，也可以 yield ServerSentEvent 指定事件名称、id、retry 等字段。
-- data 会经过 JSON 序列化，即使传入字符串也会得到带 JSON 引号的表示；raw_data 则用于按原始文本发送，两者不能同时设置。
-- 官方教程描述的默认行为包括空闲时发送 SSE 注释心跳（15 秒）、设置 Cache-Control: no-cache 和 X-Accel-Buffering: no。对私有数据仍需根据应用要求设置合适的缓存策略。
+调用接口：
 
-原生 EventSourceResponse 也支持 POST 等 HTTP 方法。注意其自动编码逻辑与 FastAPI 的路径操作生成器集成有关，不要仅把普通响应类换成 EventSourceResponse，就假定任意手工构造的迭代内容一定会自动转换为 SSE。
+```bash
+curl -N \
+  -X POST http://localhost:8000/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"如何分析设备故障？"}'
+```
 
-较旧项目可以继续使用手动 StreamingResponse，或选择兼容版本的第三方 SSE 响应实现，例如 sse-starlette；第三方库和 fastapi.sse 的参数、心跳及取消行为不完全相同，应分别查阅对应文档。
+FastAPI 原生 SSE 接口提供以下能力。
 
-第 4.2、4.3 节示例用于解释 API 和编码方式，并未构成生产项目。原生 SSE 示例中的数据为模拟进度；它不是可续传的事件日志，自动重连可能重新获得一组模拟事件。
+| 能力 | 说明 |
+|---|---|
+| 自动编码 | 将 `data` 转换为 JSON 并编码成 SSE 事件 |
+| 事件字段 | 支持 `event`、`id`、`retry` 和 `comment` |
+| 原始数据 | 通过 `raw_data` 返回未经 JSON 编码的文本 |
+| 自动心跳 | 在空闲期间发送保活注释 |
+| 缓冲控制 | 设置适用于 SSE 的相关响应首部 |
 
-## 5. AI 应用的流式事件契约
+需要注意，原生 SSE 的自动编码等行为与 FastAPI 路由机制有关。推荐使用官方文档中的 `response_class=EventSourceResponse` 与 `yield` 配合，而不是简单地将任意数据生成器传入响应类并假定具有完全相同的行为。参见 [FastAPI：SSE Reference](https://fastapi.tiangolo.com/reference/sse/)。
 
-### 5.1 从文本流到业务事件流
+对于支持原生 SSE 的 FastAPI 项目，可以优先采用这一实现。旧版本项目也可以使用 `StreamingResponse` 或 `sse-starlette`。
 
-如果后端仅返回字符串片段，前端很难区分文本增量、检索进度、引用来源、工具执行、错误与完成状态。对于具有 Agent 或 RAG 能力的应用，应将流式响应设计为有类型的业务事件流。
+## 4. AI 应用的流式事件契约
 
-一个通用设计可以包含以下字段：
+### 4.1 从文本流到业务事件流
 
-| 字段 | 含义 |
-| --- | --- |
-| v | 事件契约版本 |
-| run_id | 一次业务运行的稳定标识 |
-| seq | 该运行或订阅范围内的事件顺序号 |
-| type | 事件类型，决定 payload 的结构 |
-| payload | 与事件类型对应的数据 |
-| message_id / tool_call_id | 可选，标识某个输出消息或工具调用 |
-| timestamp | 可选，记录事件产生时间；不代替顺序号 |
+简单的大模型对话接口只需要返回不断生成的文本。但是，对于 RAG 和 Agent 应用，系统往往还需要向客户端传递知识检索、工具调用、任务进度、人工审批及运行结果等信息。
 
-示例：
+因此，后端应建立独立于具体模型供应商的业务事件契约。
+
+![图 4　不同 AI 组件的输出转换为统一业务事件](assets/07-streaming-apis/07-event-contract.svg)
+
+*图 4　不同 AI 组件的输出转换为统一业务事件*
+
+通过这样的设计，前端不需要理解 OpenAI、Anthropic、LangGraph 等组件各自的事件结构，只需要消费后端定义的业务事件。
+
+### 4.2 事件数据模型
+
+一个通用的 AI 业务事件可以采用以下结构：
 
 ```json
 {
@@ -335,446 +391,882 @@ async def event_stream() -> AsyncIterable[ServerSentEvent]:
 }
 ```
 
-事件类型和 payload 应作为 API 契约进行管理，例如使用 Pydantic 模型或以 type 为判别字段的联合类型。相关数据模型知识见 [BE-02《Pydantic 与数据验证》](02-pydantic.md)。
+| 字段 | 含义 |
+|---|---|
+| `v` | 事件契约版本 |
+| `run_id` | 一次 AI 业务运行的唯一标识 |
+| `seq` | 当前运行范围内的事件顺序号 |
+| `type` | 事件类型 |
+| `payload` | 事件对应的业务数据 |
+| `timestamp` | 可选，记录事件产生时间 |
 
-如果 SSE 的 event 字段与 JSON 中的 type 同时存在，服务端应保证两者一致；若使用 SSE id 作为恢复游标，也应明确其与 seq 的映射。id 在规范中本质上是字符串，不必采用整数。本篇使用按运行递增的整数序号作为应用约定，而非 SSE 强制规则。
+对于复杂业务，还可以在载荷中增加 `message_id`、`tool_call_id`、`step_id` 等标识，用于区分同一次运行中的不同消息、工具及执行步骤。
 
-### 5.2 建议的事件类型
+事件标识和顺序号是实现事件排序、重复检测及断线恢复的重要基础。
 
-| 事件类型 | 语义 |
-| --- | --- |
-| run.started | 业务运行已开始 |
-| message.delta | 指定消息新增的文本或结构化增量 |
-| retrieval.completed | 检索阶段完成，可附安全的来源标识 |
-| tool.started | 指定工具调用开始 |
-| tool.progress | 工具的可公开进度更新 |
-| tool.completed | 工具调用结束，可附受控的结果摘要 |
-| approval.required | 运行等待具备权限的人工操作 |
-| run.completed | 业务运行成功终止 |
-| run.failed | 业务运行失败终止 |
-| run.cancelled | 业务运行按约定取消终止 |
+可以使用 Pydantic 的可辨识联合类型建立事件契约：
 
-这些名称是应用设计示例，不是模型供应商通用协议。服务端适配层可以将不同 SDK 的事件映射到统一契约；模型工具调用的语义、增量参数拼接与执行策略由后续 LM-04、LM-06、AG-03 等专题负责。
+```python
+from typing import Annotated, Literal
 
-某个工具调用失败并不意味着整个运行必须失败；Agent 可能按策略改用其他工具。工具级错误、连接级错误与运行级终态必须区分。应用终止事件建议使用 run.failed 等明确名称，避免与浏览器 EventSource 的传输 error 事件混淆。
+from pydantic import BaseModel, Field
 
-### 5.3 增量、快照和最终结果
 
-Delta（增量）表示相对于已有状态的变化，例如向指定消息追加文本；Snapshot（快照）表示某一时点完整的可观察状态；最终结果则表示业务完成后的权威输出。
+class EventBase(BaseModel):
+    v: Literal[1] = 1
+    run_id: str
+    seq: int = Field(ge=1)
 
-若客户端把同一个 delta 应用两次，就可能重复显示文字。对于可恢复的持久事件流，需要稳定事件身份及有序应用规则；对于快照，应定义其覆盖范围和版本，不能无条件用过期快照覆盖更新状态。
 
-终止事件不应在业务结果尚未可靠保存时宣称成功（若应用承诺持久结果）。可以先提交最终结果和终止事件，再将它们发送给订阅者。对于仅提供临时生成的接口，应清楚说明成功指当前响应内的生成已正常结束，不承诺历史结果可恢复。
+class MessageDeltaPayload(BaseModel):
+    message_id: str
+    text: str
 
-工具参数、模型内部推理、私有文档和系统提示词不应默认作为事件返回。可公开的工具名称、阶段、结果摘要和引用信息需要经过业务权限与数据过滤。
 
-## 6. 流式接口中的错误传播与终止
+class MessageDelta(EventBase):
+    type: Literal["message.delta"] = "message.delta"
+    payload: MessageDeltaPayload
 
-### 6.1 响应开始前与开始后的错误
 
-![图 3　流开始前的 HTTP 错误与流开始后的应用事件错误](assets/07-streaming-apis/03-error-boundary.svg)
+class RunCompletedPayload(BaseModel):
+    status: Literal["succeeded"] = "succeeded"
 
-响应尚未开始时，可以使用普通 HTTP 错误契约：参数校验失败返回相应 4xx，认证与授权失败返回 401/403，系统不能受理时返回相应的 5xx 或 429。这与 [BE-01《RESTful API 与接口设计》](01-api-design.md) 的接口设计原则一致。
 
-响应状态码与首部已经确定并发送后，不能把此前的 200 改成 500。若仍能发送数据，应通过约定的应用层错误事件报告；若连接已断开或传输本身失败，则可能连错误事件也无法到达。
+class RunCompleted(EventBase):
+    type: Literal["run.completed"] = "run.completed"
+    payload: RunCompletedPayload
 
-特别需要注意，异步生成器函数的函数体通常在迭代开始时才执行，而不是在构造生成器对象时执行。使用 StreamingResponse 时，将认证、资源查找、配额与关键输入检查写在生成器内部，可能使这些失败发生在 HTTP 响应开始之后。应尽量将需要决定 HTTP 状态的检查放在返回响应之前或依赖注入阶段；对于原生 SSE 路由生成器，依赖注入同样适合承载前置授权检查。
 
-### 6.2 错误事件的设计
+class RunFailedPayload(BaseModel):
+    code: str
+    retryable: bool
 
-例如，当前流的上游模型服务超时，且应用判断本次运行已经无法继续，可以尝试发送如下终止事件：
 
-```text
-id: 18
-event: run.failed
-data: {"v":1,"run_id":"run-001","seq":18,"type":"run.failed","payload":{"code":"UPSTREAM_TIMEOUT","retryable":true}}
+class RunFailed(EventBase):
+    type: Literal["run.failed"] = "run.failed"
+    payload: RunFailedPayload
 
+
+StreamEvent = Annotated[
+    MessageDelta | RunCompleted | RunFailed,
+    Field(discriminator="type"),
+]
 ```
 
-retryable 表示按业务策略可能允许重试，不表示客户端应无条件重放原始 POST，也不表示已有外部副作用会被撤销。需要用户可读的错误说明时，可以附经过过滤的 message；不应把完整堆栈、凭证、内部地址或敏感上游响应直接输出。
+通过这种方式，可以根据 `type` 字段区分事件模型，并约束每种事件的数据结构。完整系统还需要补充其他事件类型。
 
-对于持久任务，错误应先写入权威运行状态及必要的事件记录。如果数据库或连接也已失败，必须如实承认当前进度可能不确定，依靠独立恢复机制，而非声称终止事件一定送达。
+数据验证及联合类型的具体机制由 [BE-02《数据建模与数据验证》](02-pydantic.md) 负责。
 
-### 6.3 正常结束、异常 EOF 与取消
+### 4.3 常见 AI 业务事件
 
-对于有明确结束条件的生成流，建议定义互斥的运行终态 run.completed、run.failed、run.cancelled。它们表示业务运行结束，而连接关闭表示传输结束。一个正常关闭的 HTTP 流也可能由于代理行为、程序缺陷或遗漏事件而没有终止事件。
+| 事件类型 | 业务含义 |
+|---|---|
+| `run.started` | 本次运行开始 |
+| `run.progress` | 更新运行进度 |
+| `message.delta` | 新增文本或结构化内容 |
+| `message.completed` | 单条消息生成完成 |
+| `retrieval.completed` | 知识检索完成 |
+| `citation.added` | 新增引用来源 |
+| `tool.started` | 工具开始执行 |
+| `tool.progress` | 工具执行进度 |
+| `tool.completed` | 工具执行成功 |
+| `tool.failed` | 工具执行失败 |
+| `approval.required` | 等待人工审批 |
+| `run.completed` | 整次运行成功结束 |
+| `run.failed` | 整次运行失败结束 |
+| `run.cancelled` | 整次运行取消结束 |
 
-如果客户端看到 EOF 但未收到预期终态，不应单凭 HTTP 200 判定任务成功。对于持久任务，应查询任务状态或恢复事件流；对于绑定请求的临时生成，应提示结果可能不完整。
+上述名称属于应用层设计，而不是 SSE 或 WebSocket 的协议规定。
 
-SSE 注释心跳不是进度或业务完成事件；WebSocket 的正常关闭码 1000 也不能单独证明 Agent 已成功完成。传输结果、业务状态和用户可见结果是三个不同层次。
+例如，某个工具执行失败后，Agent 仍然可以尝试其他工具。因此，`tool.failed` 并不一定意味着 `run.failed`。
 
-## 7. 断连、取消与资源生命周期
+本篇沿用现有 BE-07 和 FE-08 的 `run.*` 事件命名。BE-01 中的 `task.*` 则是任务接口设计示例。实际系统应统一命名，并明确业务任务 `task_id` 与运行标识 `run_id` 的对应关系。
 
-### 7.1 如何感知连接断开
+### 4.4 增量、快照与最终结果
 
-客户端关闭页面、主动取消请求、网络切换或代理超时都可能导致连接断开。ASGI 对 HTTP 提供 http.disconnect 消息，对 WebSocket 提供 websocket.disconnect 消息。ASGI HTTP/WebSocket 子规范 2.4 起还规定关闭连接上的 send() 应抛出服务器特定的 OSError 子类；较旧实现不一定如此，发送错误也可能先于断连事件出现。
+AI 业务事件可以采用三种主要的数据表达方式。
 
-Starlette 提供 await request.is_disconnected()，可在适当场景检查 HTTP 连接状态。但它是观察当前连接的辅助方法，而不是保证下一次发送成功的锁，也不应与仍在读取请求体或框架自己的 receive 消费者随意并发调用。断连处理应依赖所用响应类和 ASGI 服务器的实际生命周期机制，并覆盖发送异常和取消。
+| 表达方式 | 含义 | 适用场景 |
+|---|---|---|
+| Delta | 只传输新增或变化的内容 | 文本生成、增量更新 |
+| Snapshot | 传输某一时刻的完整状态 | 任务进度、断线恢复 |
+| Final Result | 传输或引用最终业务结果 | 完成确认、历史记录 |
 
-当生成器长时间阻塞在同步函数、远程 I/O 或 CPU 计算中时，单纯在每次 yield 后检查断连并不足够。应采用可取消等待、上游调用超时和受控的并发结构。
+**增量事件模拟**
 
-### 7.2 请求绑定与独立运行
+| 事件序号 | 本次 Delta | 当前 Snapshot | 业务运行状态（示意） |
+|---|---|---|---|
+| 1 / 4 | 设备 | 设备 | running |
+| 2 / 4（默认） | 当前 | 设备当前 | running |
+| 3 / 4 | 运行 | 设备当前运行 | running |
+| 4 / 4 | 正常。 | 设备当前运行正常。 | succeeded |
 
-| 模型 | 断开连接后 | 适用场景 |
-| --- | --- | --- |
-| 请求绑定（Request-bound） | 按策略取消上游生成并释放资源 | 不需要离线继续的临时问答 |
-| 独立运行（Detached Run） | 当前订阅结束，业务 Worker 可继续执行 | 需持久化、重连、审计的长时间任务 |
+![增量事件模拟：默认第 2 个事件](assets/07-streaming-apis/08-delta-snapshot.svg)
 
-请求绑定的模式可以在客户端不再需要结果时及时停止不必要的生成；独立运行的模式则避免页面刷新导致整项任务丢失。
+观察增量事件如何构成完整消息。这里假设最后一个文本片段之后还会发送完成事件。
 
-对于独立运行，客户端应使用明确的取消 API，例如 POST /runs/{run_id}/cancel，由任务服务持久化取消请求、通知执行端并按照 BE-06 的状态转换规则确认终态。关闭某个订阅连接不能默认取消整个运行，因为同一运行可能存在多个订阅者。
+Delta 可以减少传输数据量，但要求消费者按照正确顺序处理事件。Snapshot 可以直接恢复某一时刻的状态，但频繁发送完整状态会增加传输开销。
 
-即使是请求绑定模式，本地取消成功也不代表远端模型服务或外部工具已经停止，更不保证已经发生的调用费用或业务副作用被撤销。
+实际 AI 应用通常采用增量事件进行实时展示，同时在服务端保存必要的状态快照和最终结果。
 
-### 7.3 上游流和资源清理
+## 5. 连接生命周期、错误与取消
 
-服务端往往同时维持下游客户端连接及上游模型 HTTP 流。客户端断开后，需要正确处理上游响应、连接池借用、数据库会话、生产协程和临时缓存。
+### 5.1 流式响应的错误边界
 
-一种基础的上游资源管理模式如下，仅展示 HTTPX 的异步流上下文，不是完整的代理接口：
+普通 HTTP API 可以通过 HTTP 状态码及 JSON 响应体表示错误，而流式响应存在一个特殊问题：响应首部可能已经发送，但业务操作尚未完成。
+
+例如，服务器先返回 HTTP 200，并开始向客户端发送文本。随后，大模型服务可能因为超时而停止生成。
+
+此时已经不能将原来的 HTTP 200 修改为 HTTP 500。
+
+![图 5　流式响应开始前与开始后的错误处理边界](assets/07-streaming-apis/03-error-boundary.svg)
+
+*图 5　流式响应开始前与开始后的错误处理边界*
+
+| 错误发生阶段 | 处理方式 |
+|---|---|
+| 请求参数验证失败 | HTTP 422 等普通错误响应 |
+| 用户认证失败 | HTTP 401 |
+| 用户缺少访问权限 | HTTP 403 |
+| 响应开始前，上游服务不可用 | HTTP 502、503 等适当状态码 |
+| 响应开始后，模型生成失败 | 在连接仍可用时发送业务错误事件 |
+| 网络连接已经断开 | 清理资源，按需要保存业务状态 |
+
+因此，应尽可能在开始流式响应前完成必要的参数验证、权限检查和资源检查。尤其需要注意，写在生成器函数体中的检查可能要等到生成器实际开始迭代时才执行。
+
+响应开始后，可以使用统一业务错误事件：
+
+```json
+{
+  "v": 1,
+  "run_id": "run-001",
+  "seq": 18,
+  "type": "run.failed",
+  "payload": {
+    "code": "UPSTREAM_TIMEOUT",
+    "retryable": true
+  }
+}
+```
+
+`retryable` 表示按照业务策略可能允许重试，而不是允许客户端无条件重新执行整个任务。
+
+**HTTP 请求成功、流式连接正常结束和 AI 业务运行成功是三个不同的概念。**
+
+如果客户端在未收到业务终态事件的情况下遇到 EOF（End of File，数据流结束），不能仅凭 HTTP 200 判断任务成功。
+
+### 5.2 请求绑定与独立运行
+
+这是 AI 流式服务设计中最重要的生命周期问题之一。
+
+在请求绑定模式（Request-bound）中，AI 生成过程与当前 HTTP 请求绑定。当客户端关闭页面或取消请求时，服务器可以按照设计停止上游生成并释放资源。
+
+在独立运行模式（Detached Run）中，AI 任务具有独立的业务生命周期。客户端建立的 SSE 连接只是观察任务运行状态的一种方式。
+
+![图 6　两种 AI 流式执行生命周期](assets/07-streaming-apis/09-run-lifecycle.svg)
+
+*图 6　两种 AI 流式执行生命周期*
+
+| 对比维度 | 请求绑定 | 独立运行 |
+|---|---|---|
+| 运行入口 | HTTP 请求 | 任务服务或 Worker |
+| 连接断开 | 可以触发取消 | 通常仅结束订阅 |
+| 页面刷新 | 可能丢失当前生成 | 可以重新订阅 |
+| 状态持久化 | 根据需要 | 通常需要 |
+| 实现复杂度 | 较低 | 较高 |
+| 典型应用 | 简单对话、文本生成 | 长时间 Agent、文档处理 |
+
+独立运行模式的任务调度、状态管理和故障恢复由 [BE-06《后台任务与消息队列》](06-background-jobs.md) 负责。
+
+### 5.3 连接断开与业务取消
+
+客户端关闭网络连接可能来自多种原因：
+
+- 用户主动停止生成。
+- 用户关闭页面或刷新浏览器。
+- 网络切换或通信异常。
+- 反向代理关闭空闲连接。
+- 服务重启。
+
+这些原因具有不同的业务含义。因此，不能简单地将连接断开视为用户明确要求取消任务。
+
+在 ASGI 中，HTTP 和 WebSocket 连接可以分别通过 `http.disconnect` 和 `websocket.disconnect` 感知断连。关闭连接上的发送操作也可能抛出异常。参见 [ASGI HTTP & WebSocket Specification](https://asgi.readthedocs.io/en/stable/specs/www.html)。
+
+对于独立运行的 Agent 任务，应通过专门的业务接口请求取消：
+
+```http
+POST /tasks/task-001/cancel
+```
+
+取消请求被接受后，任务服务记录取消意图，Worker 在适当的执行检查点停止后续操作，最终将任务转换为取消状态。
+
+还需要区分以下几个动作。
+
+| 动作 | 实际影响 |
+|---|---|
+| AbortController.abort() | 中止浏览器 Fetch 请求 |
+| EventSource.close() | 关闭当前 SSE 订阅 |
+| Task.cancel() | 请求取消 Python 异步任务 |
+| 关闭模型响应流 | 释放本地上游流资源，并尝试中止相关传输 |
+| 业务取消接口 | 请求停止整个业务任务 |
+
+本地协程取消并不保证远程模型已经停止推理，也不能撤销已经发生的工具调用、业务操作或模型费用。
+
+### 5.4 上游流与资源释放
+
+AI 后端通常同时维护两个方向的连接：一条连接面向大模型服务，另一条连接面向用户客户端。
+
+![上游流与下游 SSE 的断连和清理](assets/07-streaming-apis/10-upstream-cleanup.svg)
+
+客户端断连后，请求绑定的流式服务不仅要停止向客户端发送数据，还需要处理上游模型连接、生产协程、临时缓存和其他相关资源。
+
+例如，使用 HTTPX 时，可以通过异步上下文管理器管理上游 HTTP 流：
 
 ```python
 import httpx
 from collections.abc import AsyncIterator
 
 
-async def read_upstream(
-    client: httpx.AsyncClient, url: str
+async def upstream_stream(
+    client: httpx.AsyncClient,
+    url: str,
 ) -> AsyncIterator[bytes]:
-    async with client.stream("GET", url) as response:
+
+    async with client.stream(
+        "GET",
+        url,
+    ) as response:
+
         response.raise_for_status()
+
         async for chunk in response.aiter_bytes():
             yield chunk
 ```
 
-client 应由应用的生命周期或适当作用域管理；url 必须来自可信配置，而不能直接使用未经校验的用户地址。异步上下文管理器能在正常退出及异常退出时执行资源释放逻辑。
+这里的 `url` 应来自可信配置，而不是未经验证的用户输入。
 
-此处仍需要额外的流式响应生命周期管理：如果下游发送失败时上游生成器正停在 yield，不能假设任意框架版本都会立即显式关闭该生成器。生产实现应通过响应生命周期或受控任务作用域明确关闭拥有的上游流和异步迭代器（例如在合适的所有者作用域调用 aclose），确保清理能够在取消条件下完成；必要时为清理设置有界的取消屏蔽。HTTPX 的手动流模式也要求最终调用 Response.aclose()。不要依赖垃圾回收完成及时释放。
+当异步生成器正常退出或被正确关闭时，上下文管理器会释放相关 HTTP 资源。但是，如果下游发送失败时生成器正暂停在 `yield`，仍需要由响应生命周期或所属任务作用域保证其关闭，不能依赖垃圾回收及时释放资源。
 
-如果先返回 StreamingResponse、再在生成器内部打开上游 HTTP 连接，那么 response.raise_for_status() 可能发生在下游响应已开始之后。需要将上游拒绝映射为普通 HTTP 状态时，应在下游响应开始前完成必要的上游握手及校验，同时明确将流资源所有权交给随后负责关闭的响应生命周期。
+对于长期运行的流式接口，还应避免持续持有数据库事务和不必要的数据库连接。例如，可以在建立流之前完成用户认证、资源查询及权限检查，再将所需标识传递给流式生成逻辑。需要持久化事件时，采用独立的短事务。
 
-### 7.4 数据库依赖与长期连接
+## 6. 断线重连与事件恢复
 
-FastAPI 的 yield 依赖退出时机经历过版本变化。0.118.0 恢复了请求范围 yield 依赖在响应发送结束后退出的行为；0.121.0 起可为适当的 yield 依赖指定 Depends(scope="function")，使其在普通路径操作函数结束后、发送响应之前退出。
+### 6.1 自动重连不等于业务恢复
 
-对于普通返回 StreamingResponse 的路径操作函数，若认证数据库会话仅用于前置验证，可以在该阶段结束会话，避免整个流期间持有连接。若流式生成逻辑还需使用某个依赖，就不能选择在其消费前已经关闭的作用域。原生流式路径操作生成器的具体作用域行为应结合所用 FastAPI 版本确认，不要机械套用普通函数的退出时间。
+SSE 支持事件 ID 和自动重连机制。
 
-一般建议将认证与数据读取转换为短时数据库操作，再将必要的稳定标识或不可变数据传给生成器。避免在等待模型输出、用户输入或网络发送期间长期持有数据库事务。业务需要记录中间事件时，可用独立的短事务或可靠写入队列，相关事务知识见 [BE-04《SQLAlchemy 与数据库访问》](04-orm-and-migrations.md)。
+假设客户端已经接收到以下事件：
 
-## 8. SSE 重连、事件恢复与持久状态
+```text
+id: 7
+event: message.delta
+data: {"text":"设备运行"}
 
-### 8.1 Last-Event-ID 只是恢复游标
+```
 
-原生 EventSource 在规范允许的情况下会尝试重新连接。若接收过程中记录了有效事件 ID，重连时可以使用 Last-Event-ID 告知服务器最后记录的游标。
+当连接断开后，原生 EventSource 在允许重连的情况下，可以向服务端携带：
 
-但自动重连不等于自动恢复。SSE 协议不规定业务事件必须持久化，也不规定服务器如何按 ID 查询历史记录。Last-Event-ID 也不是客户端已经持久处理事件的业务确认。
+```http
+Last-Event-ID: 7
+```
 
-对于只有内存生成器的简单接口，重连可能从头创建一个新的模型调用，导致重复计费或重复显示。具有恢复需求的应用应显式区分创建运行的请求与订阅既有运行的请求。
+服务端据此确定客户端最后记录的事件 ID。
 
-### 8.2 分离运行创建与事件订阅
+但 SSE 协议本身并不负责保存历史事件。如果服务器仅使用临时生成器发送数据，而没有保存历史内容，那么即使客户端携带 `Last-Event-ID`，服务器也可能无法恢复之前的运行。
 
-一种适合长时间 AI 任务的接口设计如下：
+因此，**SSE 提供重连机制，应用系统负责恢复机制。**
 
-| 接口 | 职责 |
-| --- | --- |
-| POST /runs | 受理业务任务并返回 run_id，可使用 HTTP 202 |
-| GET /runs/{run_id} | 查询权威状态、最终结果或恢复信息 |
-| GET /runs/{run_id}/events | 按游标订阅同一运行的已有及后续事件 |
-| POST /runs/{run_id}/cancel | 按权限请求业务取消 |
+### 6.2 运行创建与事件订阅分离
 
-![图 4　独立运行、持久事件记录与断线后的续传](assets/07-streaming-apis/04-resumable-run.svg)
+对于需要支持断线恢复的 AI 应用，推荐将运行创建、事件订阅、状态查询及业务取消分离。
 
-运行创建接口可以结合 BE-06 中的幂等键和 Outbox 可靠受理任务；Worker 按业务顺序追加事件并提交结果；订阅接口只读取事件，不再次启动模型。事件记录可以采用数据库表、具有保留与读取能力的日志或其他满足业务要求的持久存储。
+| 接口 | 功能 |
+|---|---|
+| `POST /tasks` | 创建独立运行任务 |
+| `GET /tasks/{id}` | 查询任务的权威状态 |
+| `GET /tasks/{id}/events` | 订阅任务执行事件 |
+| `GET /tasks/{id}/result` | 获取最终结果 |
+| `POST /tasks/{id}/cancel` | 请求取消任务 |
 
-对支持自定义游标的客户端，也可约定 after 参数；应明确它与 Last-Event-ID 同时出现时的优先级，并校验游标属于当前运行，避免跨租户读取。
+![图 7　独立任务的事件订阅与断线续传](assets/07-streaming-apis/04-resumable-run.svg)
 
-### 8.3 先回放再追踪，避免事件空洞
+*图 7　独立任务的事件订阅与断线续传*
 
-假设客户端已收到 seq=7，重连时希望读取 seq>7 的事件。服务器可以按序查询历史记录，发送剩余记录，再继续等待新增事件。
+后台 Worker 持续执行任务并保存事件，SSE 接口仅负责读取和传输事件，不负责重新启动模型或 Agent。
 
-如果简单执行“读取完历史记录，然后注册实时订阅”，在两个步骤之间产生的事件可能被遗漏。可靠实现需要建立无缝的读写边界，例如：
+这样可以避免用户刷新页面时重复启动同一个任务。
 
-- 将持久事件记录作为唯一恢复来源，持续按 cursor 查询更大的 seq。
-- 使用通知机制唤醒读取，但始终回到持久记录检查 cursor 之后的数据；即使通知丢失，也能通过周期性检查补齐。
-- 或使用具有明确消费游标的日志系统，通过一致的读取机制连续获取历史与新事件。
+### 6.3 持久化事件日志
 
-应用应为每个运行或订阅范围分配稳定有序的事件标识。若契约要求连续序号，需由同一运行的受控序号分配及事务写入保证，而不是假定数据库自增主键或时间戳天然无空洞。多个生产者写同一运行时尤其需要明确排序和并发控制。
+一种简单的事件持久化方案是在 PostgreSQL 中建立事件表。
 
-对重复传输的事件，客户端可按 run_id 与 seq 等稳定标识去重。服务端与客户端都不能单靠 TCP 有序传输推导跨连接恰好一次处理。
+```sql
+CREATE TABLE run_events (
+    run_id UUID NOT NULL,
+    seq BIGINT NOT NULL,
+    event_type TEXT NOT NULL,
+    payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-### 8.4 游标过期、快照及终态
+    PRIMARY KEY (run_id, seq)
+);
+```
 
-事件保留期是系统成本和恢复能力之间的权衡。若用户提交的游标早于最早保留事件，服务器无法承诺完整回放；可以在响应开始前返回应用约定的恢复错误，例如 410，或返回明确的重置指示并让客户端获取快照。
+当客户端重新订阅时，可以根据运行标识及上一次接收到的顺序号查询后续事件：
 
-对于原生 EventSource，普通 JavaScript 事件监听并不直接提供全部 HTTP 错误响应体，实际恢复通常结合状态查询接口或约定的应用事件。若使用快照恢复，应确保快照内容与其 watermark（已覆盖的最大事件序号）具有一致的边界，随后继续读取更大的序号。
+```sql
+SELECT seq, event_type, payload
+FROM run_events
+WHERE run_id = :run_id
+  AND seq > :last_seq
+ORDER BY seq
+LIMIT :batch_size;
+```
 
-如果运行已经终止，仍可按约定回放缺失事件和终止事件。若客户端已完整接收终态，则应停止订阅；原生 EventSource 可由客户端 close() 结束，服务端也可在后续合适的 HTTP 请求中以 204 告知不再重连。不能在已开始的 200 响应中途改发 204。
+其中，`(run_id, seq)` 共同确定事件的身份和顺序。
 
-## 9. 背压、缓冲与慢客户端
+如果同一次运行具有多个事件生产者，必须保证序号分配与可见顺序的一致性。例如，通过单一写入者或受事务保护的运行序号分配机制，避免较大的序号先提交、较小的序号后提交，导致消费者遗漏事件。
 
-### 9.1 为什么长连接会积累数据
+可采用的事件存储技术包括：
 
-背压（Backpressure）指消费者速度不足时，将压力反馈给生产者，从而限制继续生产或限制待发送数据。Python 进程内有界队列的原理见 PY-04；流式 API 还必须考虑协议服务器、操作系统、代理和客户端等多个缓冲层。
+| 技术 | 特点 |
+|---|---|
+| PostgreSQL | 事务一致性较强，便于结合业务状态查询 |
+| Redis Streams | 支持日志式存储、事件 ID 和阻塞读取 |
+| Redis Pub/Sub | 适合实时通知，不提供历史事件回放 |
+| Kafka | 支持大规模持久事件流，系统复杂度较高 |
 
-![图 5　上游生成、应用有界缓冲与下游网络背压](assets/07-streaming-apis/05-backpressure.svg)
+对于中小规模 AI 应用，可以优先使用 PostgreSQL 保存必要的运行事件，通过 Redis Pub/Sub 等机制发送实时通知；当通知到达时，订阅者仍然以持久记录为准读取后续事件。
 
-如果上游每秒产生 120 个事件，而下游每秒只能处理 40 个事件，在不考虑合并、限速及其他开销的简化模型下，积压将以每秒约 80 个事件增加。假设每个待发送事件平均占用 2 KiB，单连接持续积压 10 秒，就可能积累约 1.56 MiB 的事件数据，尚未计算 Python 对象、网络缓冲和其他内存开销。
+### 6.4 历史回放与实时订阅的衔接
 
-异步 I/O 并不会自动消除这种积压。如果上游持续 push，而应用无界收集所有事件，系统仍可能因慢消费者耗尽内存。
+一种常见的错误实现是：
 
-### 9.2 ASGI 写流控的作用与边界
+1. 查询并发送所有历史事件。
+2. 注册实时事件订阅。
+3. 等待后续事件。
 
-在常见的拉取式 StreamingResponse 中，框架获取一个生成器片段，等待 ASGI send，再获取下一片段。Uvicorn 的 HTTP 写流控在传输缓冲区达到高水位后延迟 send() 返回，直到缓冲区降至低水位。因此，一个设计得当的按需生成器可以间接感知部分下游发送压力。
+如果某个新事件恰好在第一步与第二步之间产生，客户端就可能永远无法收到该事件。
 
-但 send() 返回只表示当前实现接受或处理了待发送数据，不代表用户已读到、解析或持久保存事件。反向代理可能仍在缓冲；独立的模型生产协程或上游 SDK 也可能继续产生数据。应用需要根据整个链路设计资源上限，而不能把单个 await 视为端到端背压保证。
+可靠的实现方式是使用统一的持久事件日志和消费游标。
 
-### 9.3 有界队列及溢出策略
+![基于持久日志和游标的事件回放与订阅流程](assets/07-streaming-apis/11-replay-loop.svg)
 
-生产和发送如果需要独立协程，可以在两者之间使用有界 asyncio.Queue。例如下面的伪代码仅说明队列约束与发送职责，并非完整响应实现：
+一种简化的订阅逻辑如下：
 
 ```python
-# 伪代码：两协程需要由同一受控任务作用域管理。
-queue = asyncio.Queue(maxsize=64)
+# 伪代码：repository 和 notifier 为业务组件。
 
-async def produce():
-    async for event in upstream:
-        await queue.put(event)  # 队列满时等待
-
-async def consume():
+async def subscribe_events(
+    run_id: str,
+    cursor: int,
+):
     while True:
-        event = await queue.get()
-        try:
-            await send_event(event)
-        finally:
-            queue.task_done()
+
+        events = await repository.read_after(
+            run_id=run_id,
+            seq=cursor,
+            limit=100,
+        )
+
+        for event in events:
+            yield event
+
+            cursor = event.seq
+
+            if event.type in {
+                "run.completed",
+                "run.failed",
+                "run.cancelled",
+            }:
+                return
+
+        if not events:
+            await notifier.wait(
+                run_id,
+                timeout=1.0,
+            )
 ```
 
-实际实现还应处理正常结束哨兵、生产异常、消费断连、任务取消与资源清理。若发送失败，生产者可能正阻塞在 queue.put()；应取消并等待该生产者退出，而不是只停止消费循环。maxsize 按对象数量计量，实际系统还应限制单事件字节数和累计缓冲量。
+通知机制主要用于减少空轮询和等待时间。即使某一次通知丢失，订阅程序也可以通过定时唤醒继续从持久日志中读取事件。
 
-不同事件对溢出的处理要求不同：
+实际实现还需要处理任务不存在、权限验证、运行已经结束、客户端断连以及历史事件过期等情况。
 
-| 数据类型 | 合理策略示例 |
-| --- | --- |
-| 必须按序交付的文本增量 | 限制生产、按顺序合并相邻增量，或关闭慢订阅后按游标恢复 |
-| 最新值型进度 | 可合并为最新进度快照，前提是业务允许跳过中间状态 |
-| 高频工业监测数据 | 视用途降采样、聚合或仅保留最新值；告警另设可靠通道 |
-| 终态、审批、关键业务事件 | 不可作为普通可丢弃消息，应持久记录并支持查询或回放 |
+### 6.5 快照与事件保留
 
-不能为了防止积压而任意丢弃文本 delta，否则后续内容会不完整。对多个订阅者，应限制各连接的缓冲，避免一个慢订阅者阻塞所有订阅者。独立 Worker 的可靠任务不应因为某个订阅者过慢而无限暂停。
+持续保存所有文本增量事件可能产生较大的存储开销。实际系统通常需要根据业务要求设置事件保留期限，或定期生成运行状态快照。
 
-## 10. 心跳、代理缓冲与连接容量
+例如：
 
-### 10.1 心跳与超时
+- 当前运行已经产生 1000 个事件。
+- 服务端保存了覆盖前 800 个事件的完整快照。
+- 事件日志只保留第 801 至 1000 个事件。
 
-SSE 可以定期发送注释心跳，例如冒号开头的 heartbeat 注释和空行。WebSocket 协议提供 Ping/Pong 控制帧，由协议栈处理；如果业务还需要验证应用层活跃状态，可额外约定应用心跳消息。
+当客户端的恢复游标早于快照边界时，可以先获取快照，再订阅后续事件。
 
-心跳的主要价值是减少空闲连接被中间设备关闭的概率，并辅助识别故障。它不能证明模型正在生成内容，也不能保证远端业务处于健康状态。心跳间隔应小于需要防范的空闲超时，并留出网络与调度余量。
+**事件恢复模拟**
 
-应分别设计连接建立超时、上游读取空闲超时、下游发送超时、业务运行总截止时间以及空闲会话清理。Uvicorn 的 HTTP keep-alive timeout 主要控制请求之间的空闲连接，不等于正在发送的长响应的业务执行超时。
+![事件恢复模拟：默认游标 650，快照覆盖 1～800，日志保留 801～1000](assets/07-streaming-apis/12-snapshot-recovery.svg)
 
-如果模型长时间没有数据，而应用需要维持 SSE，心跳不能依赖该模型下一次 yield。需要独立的定时机制、支持心跳的响应实现或受控的并发事件生产方式；在持续写阻塞时，心跳本身也可能无法送出。
+| 客户端已接收事件序号（游标） | 恢复方式 | 处理步骤 |
+|---|---|---|
+| 0～799（默认示例 650） | 获取快照，再回放日志 | 先加载覆盖前 800 个事件的完整快照，再读取第 801～1000 个事件，共 200 个增量事件。 |
+| 800～999 | 直接回放日志 | 从游标 + 1 对应的事件开始恢复，共需要读取 1000 - 游标个增量事件。 |
+| 1000 | 无需回放 | 当前已接收全部示例事件，应根据业务状态决定结束订阅或等待新事件。 |
 
-### 10.2 为什么本地正常、部署后却一次性显示
+原交互示例的游标范围为 0～1000，步长为 50，默认值为 650。
 
-实际请求链路可能是：
+快照必须明确记录其已覆盖的最大事件序号，即 Watermark。快照内容与 Watermark 之间需要保持一致，否则仍然可能出现重复应用或遗漏事件。
 
-客户端 → CDN / 负载均衡器 → Nginx → ASGI 服务器 → FastAPI → 模型服务。
+## 7. WebSocket 服务开发
 
-其中任何一层都可能缓冲、压缩、合并数据或设置空闲超时。如果本地逐步输出、经过代理后却集中到达，应沿链路测量数据何时被生成、何时被发送及何时到达，而不是首先修改 React 渲染逻辑。
+### 7.1 WebSocket 的应用模型
 
-以 Nginx 的 HTTP 代理为例，下列片段仅说明流式路由的相关设置，并非完整生产部署配置：
+与 SSE 主要用于服务器向客户端发送数据不同，WebSocket 提供持续的双向消息通信能力。
 
-```nginx
-location /api/runs/ {
-    proxy_pass http://api_backend;
-    proxy_http_version 1.1;
+WebSocket 更适合以下 AI 应用场景：
 
-    proxy_buffering off;
-    proxy_cache off;
-    proxy_read_timeout 90s;
-}
-```
+| 场景 | 双向通信需求 |
+|---|---|
+| 实时语音助手 | 持续上传音频并接收模型音频 |
+| 多人协同编辑 | 实时同步多个用户的操作 |
+| 数字孪生交互 | 持续提交交互指令并获取仿真状态 |
+| Agent 交互式终端 | 输入命令、返回日志及运行结果 |
+| 实时遥测监控 | 高频推送数据并接收控制指令 |
 
-proxy_buffering off 关闭该位置的响应缓冲；X-Accel-Buffering: no 也可在符合 Nginx 配置时控制响应缓冲。proxy_read_timeout 控制从上游两次读取之间的空闲时间，而不是整条响应的总耗时；90 秒只是示意值，应与心跳、上游延迟和部署限制协调。
+对于文本型 AI 对话，用户提交问题与模型生成通常可以分别通过 HTTP 请求和 SSE 完成，不必为了实现打字机效果而使用 WebSocket。
 
-此外，普通压缩中间件可能为了提高压缩效率而缓冲流式内容。现代 Starlette 的 GZipMiddleware 默认排除 text/event-stream，以避免这种问题；其他媒体类型、第三方代理或 CDN 仍需要单独确认。
+### 7.2 FastAPI WebSocket 接口
 
-WebSocket 的 HTTP/1.1 代理握手涉及 Upgrade 和 Connection 等逐跳首部，通常需要按 Nginx WebSocket 代理文档配置转发。不要将 WebSocket 升级配置与普通 SSE 响应混为一谈。反向代理的完整部署机制归后续工程化专题。
-
-### 10.3 长连接的容量与关闭
-
-每条长连接会占用套接字、服务器任务、内存缓冲，可能还占用上游连接、订阅与模型配额。异步服务器能够有效组织 I/O 等待，但不能提供无限连接。
-
-应控制每用户或租户并发流数量、全局并发流、事件大小、缓冲字节数、上游模型并发及任务截止时间。对于达到限制的请求，在尚未开始流时返回明确的拒绝状态，而不是无上限等待。
-
-滚动重启时需要停止接受新连接，并在配置的关闭期限内结束或转移现有流。持久运行与事件日志使客户端可以连接到其他实例后恢复。不要将只存在旧进程内的订阅表或生成器视为可跨进程恢复的业务状态。
-
-## 11. FastAPI WebSocket 服务端
-
-### 11.1 WebSocket 会话生命周期
-
-WebSocket 在建立握手后，为双方提供持续的消息通道。ASGI 为 WebSocket 连接定义了 websocket.connect、websocket.accept、websocket.receive、websocket.send、websocket.disconnect 与 websocket.close 等消息。
-
-服务端通常需要完成以下阶段：校验握手与身份、接受连接、读取和验证应用消息、发送响应或订阅事件、处理关闭及释放资源。
-
-与 SSE 不同，WebSocket 的主要抽象不是 HTTP 响应体，而是连接上的文本或二进制消息。协议服务器负责帧和控制消息，应用负责业务消息格式及会话规则。
-
-### 11.2 最小 WebSocket 消息处理示例
-
-以下示例独立于前面的 HTTP 应用，只说明 WebSocket 的接收与发送接口。它不包含真实用户认证，仅适合本地教学。
+FastAPI 支持通过 `@app.websocket()` 声明 WebSocket 路由。
 
 ```python
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import (
+    FastAPI,
+    WebSocket,
+    WebSocketDisconnect,
+)
 
 app = FastAPI()
 
-ALLOWED_ORIGINS = {"http://localhost:5173"}
 
+@app.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket,
+):
+    await websocket.accept()
 
-@app.websocket("/ws/demo")
-async def websocket_demo(ws: WebSocket):
-    if ws.headers.get("origin") not in ALLOWED_ORIGINS:
-        await ws.close(code=1008)
-        return
-
-    await ws.accept()
     try:
         while True:
-            text = await ws.receive_text()
-            if len(text.encode("utf-8")) > 4096:
-                await ws.close(code=1009)
-                return
-            await ws.send_json({
-                "type": "echo",
-                "payload": {"text": text},
+
+            message = await websocket.receive_json()
+
+            await websocket.send_json({
+                "type": "message.received",
+                "payload": message,
             })
+
     except WebSocketDisconnect:
         pass
 ```
 
-在接受连接前调用 close 通常由 ASGI 服务器拒绝 HTTP 握手（标准 close 行为为 HTTP 403），而不是先建立 WebSocket 再发送关闭帧。因此浏览器不一定能观察到调用中给出的关闭码 1008。
+其中，主要接口包括：
 
-接受连接后，receive_text() 获取文本消息，send_json() 发送 JSON 编码的消息。WebSocketDisconnect 表示连接已经断开。代码中的 4096 字节限制是应用层示意，不能替代协议服务器在完整消息组装前设置的最大消息大小限制。若需要支持二进制消息或混合消息，应显式设计接收类型与验证逻辑。
+| 方法 | 功能 |
+|---|---|
+| `accept()` | 接受 WebSocket 连接 |
+| `receive_text()` | 接收文本消息 |
+| `receive_bytes()` | 接收二进制消息 |
+| `receive_json()` | 接收 JSON 消息 |
+| `send_text()` | 发送文本消息 |
+| `send_bytes()` | 发送二进制消息 |
+| `send_json()` | 发送 JSON 消息 |
+| `close()` | 主动关闭连接 |
 
-### 11.3 并发读写与连接管理
+生产系统应在接受连接前完成必要的认证及 Origin 检查，并对每条具有业务意义的消息进行参数验证与权限判断。上述代码只是通信机制的最小示例。参见 [FastAPI：WebSockets](https://fastapi.tiangolo.com/advanced/websockets/)。
 
-简单的“接收一条、处理一条、发送一条”循环适合短处理操作，但若其中执行数十秒模型生成，服务端在这段时间可能不再读取客户端的取消消息。
+### 7.3 连接管理
 
-复杂连接通常将接收与发送职责分开：一个受控读取任务负责解析入站消息，一个发送任务消费有界出站队列，业务任务在独立作用域内运行。单一读取者与受控发送者可以减少并发读写竞争，并清楚定义事件顺序。任一连接任务失败或断开时，应取消相关连接级任务并清理注册信息；独立业务任务是否取消则仍按第 7 节的契约处理。
+当服务器需要同时管理多个 WebSocket 客户端时，通常需要维护连接注册表（Connection Registry）。
 
-如果在服务端维护连接注册表，记录连接所属用户、租户及订阅主题，不应把所有事件广播给全部连接。连接注册表通常属于当前进程；多个 Uvicorn Worker 或多实例部署时，需要受控的跨实例消息分发或共享事件日志。Redis Pub/Sub 可用于允许丢失的即时通知，但不能承担需要断线回放的唯一事件来源，相关机制见 [DB-03《Redis 与缓存》](../03-data/03-redis.md)。
+```python
+from fastapi import WebSocket
 
-### 11.4 WebSocket 消息契约与关闭
 
-WebSocket 可复用第 5 节的服务端事件类型，并为入站命令定义独立 Schema，例如：
+class ConnectionManager:
+
+    def __init__(self):
+        self.connections: set[WebSocket] = set()
+
+    async def connect(
+        self,
+        websocket: WebSocket,
+    ):
+        await websocket.accept()
+        self.connections.add(websocket)
+
+    def disconnect(
+        self,
+        websocket: WebSocket,
+    ):
+        self.connections.discard(websocket)
+```
+
+连接注册表可以进一步记录用户 ID、会话 ID、租户 ID 和订阅主题等信息。
+
+需要注意，注册表中保存的是当前进程实际拥有的 WebSocket 连接，不能直接通过 Redis 将 WebSocket 对象共享给其他进程。
+
+在多 Worker 或多实例部署环境中，需要引入跨实例消息分发机制。
+
+![图 8　多实例 WebSocket 连接与事件分发](assets/07-streaming-apis/13-multi-instance.svg)
+
+*图 8　多实例 WebSocket 连接与事件分发*
+
+这一模式也适用于多实例 SSE 服务。跨实例分发用于通知各服务器，而真正的网络发送操作始终由拥有对应客户端连接的服务器完成。
+
+### 7.4 并发读写与消息契约
+
+在复杂的 WebSocket 服务中，接收消息和发送消息通常需要独立执行。例如，服务器正在持续生成模型响应时，还需要能够接收用户的停止指令。
+
+此时可以在每条连接内部建立接收协程和发送协程，并通过有界队列协调发送操作。
+
+![WebSocket 连接的接收协程、业务处理与发送协程](assets/07-streaming-apis/14-websocket-concurrency.svg)
+
+通常建议对每条连接使用单一受控接收循环和发送路径，避免多个协程无序读取或写入同一连接。连接断开时，应协调终止相关协程并清理注册表。
+
+WebSocket 也需要明确的消息契约。例如，客户端发送：
 
 ```json
 {
-  "v": 1,
   "type": "run.cancel",
-  "request_id": "cmd-001",
-  "payload": {"run_id": "run-001"}
+  "request_id": "req-001",
+  "payload": {
+    "run_id": "run-001"
+  }
 }
 ```
 
-命令应关联 request_id，并定义验证错误、受理结果与最终业务状态的区别。收到“取消已受理”只表示取消请求进入业务处理流程，不能直接认定运行已经 CANCELLED。
+服务器返回：
 
-常见 WebSocket 关闭码包括 1000（正常关闭）、1008（违反策略）、1009（消息过大）与 1011（服务端遇到意外情况）。1006 表示异常关闭的观察结果，不能作为线上发送的关闭帧状态码。关闭理由应避免暴露敏感数据。WebSocket 在断连后也没有自动恢复应用会话的保证，需要自行建立重连、恢复游标或查询状态的契约。
-
-## 12. 认证授权与数据安全边界
-
-### 12.1 HTTP 流式接口
-
-SSE 与普通 HTTP API 一样需要身份认证与资源级授权。原生 EventSource 无法像 fetch 一样自由指定 Authorization 首部与请求体，可结合适当的 Cookie 会话、同源后端或受控的短期订阅凭据设计。不要把长效访问令牌直接放进查询字符串，因为它可能出现在访问日志及其他记录中。
-
-如果采用 Cookie 会话，应按 [BE-05《认证、授权与会话管理》](05-authentication-and-authorization.md) 处理相关会话安全、跨站请求与租户隔离。订阅 GET 不应隐式创建收费任务或执行副作用；创建任务与取消等状态变更应使用合适的接口和防护措施。
-
-### 12.2 WebSocket 的授权
-
-浏览器 WebSocket 构造接口也不提供任意自定义握手首部的能力。应在接受连接前完成合适的认证与 Origin 策略检查，避免浏览器携带 Cookie 建立跨站未授权连接。Origin 校验不是用户身份认证；非浏览器客户端可能自行设置 Origin，不能仅凭它判断用户身份。
-
-普通 HTTP CORS 配置不能替代 WebSocket 的握手 Origin 检查。需要根据受信客户端类型建立策略，并在连接内对每条命令、订阅和资源操作独立授权。不要因为连接已经认证，就假设所有请求的 run_id、文档 ID 或租户 ID 都属于该用户。
-
-### 12.3 长连接特有的风险
-
-长时间连接可能跨越令牌到期、用户权限撤销、资源删除和租户配置变更。应根据业务风险定义会话最长持续时间、授权重新检查与撤销机制。即使传输使用 HTTPS/WSS，也不能忽略业务资源授权、消息大小、发送频率与并发限制。
-
-服务器发送的内容只应包含当前用户有权访问的数据；对 RAG 引用、工具输出和日志进行筛选，不暴露内部推理或系统密钥。对于模型生成的 Markdown 或 HTML 等内容，渲染安全属于 [FE-08《AI 产品交互与流式界面》](../05-frontend/08-ai-product-ui.md) 和 [EN-03《Web 与应用安全》](../09-engineering/03-application-security.md)、[EN-04《AI 应用安全》](../09-engineering/04-ai-security.md)，本篇不重复展开。
-
-## 13. AI 应用中的工程组合与问题定位
-
-### 13.1 典型架构：流式对话与 Agent 执行
-
-对于短时间 AI 问答，可采用请求绑定的 POST SSE：FastAPI 校验请求，模型适配层读取上游流，事件编码器将内容增量与完成状态转换为统一事件，响应发送流程逐步向客户端传输；断连时按策略释放上游资源。
-
-对于 RAG 文档入库、长时间 Agent 或工业分析任务，可采用独立运行模式：POST 创建持久任务，Worker 执行，权威任务状态与事件记录持续更新，SSE 订阅接口读取并发送事件，用户断连后能够重新查询或恢复。若需要实时双向语音或频繁交互控制，可在相同业务运行基础上增加 WebSocket 传输。
-
-这里的模型适配、任务执行、事件存储和传输端点分别解决不同问题。更换某种模型供应商或前端框架，不应迫使整个应用事件契约重写。
-
-### 13.2 常见问题及诊断顺序
-
-| 现象 | 优先检查 |
-| --- | --- |
-| HTTP 200，但很久没有文本 | 上游首个事件时间、模型适配、应用缓冲、代理缓冲与心跳 |
-| 本地正常，代理后一次性返回 | 代理响应缓冲、压缩、CDN、客户端实际读取方式 |
-| 部分 JSON 无法解析 | SSE 空行或 NDJSON 行分隔、UTF-8 增量解码、是否错误假定读取边界 |
-| 中途断流且没有错误事件 | 连接异常、代理空闲超时、上游异常、发送失败及持久任务状态 |
-| 重新打开页面后重复生成 | 创建运行与订阅是否混用、幂等键、恢复游标 |
-| 输出文字重复或缺失 | delta 去重、事件顺序、游标与历史回放边界 |
-| 慢客户端导致内存增加 | 无界队列、单事件大小、预读、代理缓冲及订阅者溢出策略 |
-| 用户已取消却仍产生调用 | 上游取消传播、业务取消检查点、外部操作结果不确定性 |
-| WebSocket 偶发握手拒绝 | 认证、Origin 策略、代理 Upgrade 转发与协议支持 |
-| 多实例订阅事件不完整 | 连接注册表是否进程内隔离，跨实例分发和持久记录是否一致 |
-
-### 13.3 最小可观测性与验证
-
-流式服务应记录请求或运行 ID、连接 ID、首个业务事件时间、最后事件序号、事件间隔、已发送字节数、连接时长、终止原因及上游取消结果。持久运行的执行耗时与订阅连接耗时应独立统计。
-
-调试本地 HTTP 流时，可以使用禁用 curl 输出缓冲的命令。以下命令对应第 4.2 节教学接口，假设应用已在本机 8000 端口运行：
-
-```bash
-curl -N -X POST http://localhost:8000/demo/runs/stream \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"hello"}'
+```json
+{
+  "type": "run.cancel.accepted",
+  "request_id": "req-001",
+  "payload": {
+    "run_id": "run-001"
+  }
+}
 ```
 
-curl 的 -N 仅关闭自身输出缓冲，不保证服务器、代理或其他网络层没有缓冲。测试应覆盖任意数据块边界、早期验证失败、首个事件之后的异常、客户端中途断连、慢消费者、重复事件、游标过期、运行终态和多实例恢复等场景。
+这里的 `run.cancel.accepted` 表示取消请求被受理，并不表示任务已经完成取消。任务真正停止后，仍需发送相应的业务终态事件。
 
-本篇代码是原理与接口示例，未进行实际 ASGI 服务、浏览器及反向代理的端到端联调，不将其视为生产配置。具体测试方法与可观测性体系归 [EN-01《软件测试与质量保障》](../09-engineering/01-software-testing.md)、[EN-02《日志、监控与可观测性》](../09-engineering/02-observability.md)。
+## 8. 流式通信的工程可靠性
 
-## 14. 知识自检
+### 8.1 背压与慢客户端
 
-- 能否区分 HTTP Streaming、SSE、NDJSON 与 WebSocket 的不同层次和适用场景？
-- 能否解释一次 yield、ASGI body 与网络读取块为什么不一定具有相同边界？
-- FastAPI StreamingResponse 与原生 fastapi.sse 分别承担哪些工作？
-- 为什么响应已开始后不能通过抛出 HTTPException 将 200 改成 500？
-- 如何为 AI 对话定义增量、工具事件、终止事件与错误契约？
-- 为什么收到 EOF、SSE 心跳或 WebSocket 正常关闭并不代表业务成功？
-- 客户端断连和业务任务取消之间有什么区别？如何释放上游模型流？
-- Last-Event-ID 能保证什么，不能保证什么？如何避免历史回放与实时订阅切换时漏掉事件？
-- 为什么异步服务器仍可能因慢客户端而耗尽内存？如何为不同事件设计背压策略？
-- 为什么代理部署后可能失去逐步输出效果？如何从上游、应用、代理和客户端逐层定位？
-- 如何为持久 Agent 任务设计运行创建、状态查询、事件订阅和授权边界？
-- WebSocket 长连接为什么需要独立的握手安全、命令授权与并发读写策略？
+背压（Backpressure）是指消费者的处理速度低于生产者时，将压力反馈至生产端或采取相应的资源控制措施。
 
-本篇核心判断是：**流式响应解决增量传输，事件契约赋予数据业务意义，持久状态与恢复机制保证运行可追踪，而取消、背压和资源生命周期决定服务能否稳定运行。**
+在流式 AI 应用中，上游模型可能持续生成内容，但客户端由于网络延迟、浏览器处理缓慢或代理阻塞，无法及时接收数据。
+
+![图 9　流式服务的生产、缓冲与消费](assets/07-streaming-apis/05-backpressure.svg)
+
+*图 9　流式服务的生产、缓冲与消费*
+
+如果系统不断将事件加入无界队列，待发送的数据就会持续积压。
+
+假设生产速度为 $\lambda_p$，消费速度为 $\lambda_c$，在两者保持稳定的简化条件下，经过时间 $t$ 后新增积压的事件数量约为：
+
+$$
+N(t)=\max(0,\lambda_p-\lambda_c)t
+$$
+
+**流式缓冲积压估算**
+
+| 输入参数 | 默认示例值 | 原交互范围 |
+|---|---:|---:|
+| 事件生产速度 | 120 个/秒 | 10～200 个/秒，步长 10 |
+| 事件消费速度 | 40 个/秒 | 10～200 个/秒，步长 10 |
+| 持续时间 | 10 秒 | 1～60 秒 |
+| 平均每事件占用 | 2 KiB | 固定 |
+
+待发送事件数量为 $N(t)$，估计数据占用为 $N(t)\times 2/1024$ MiB。
+
+![流式缓冲积压估算：默认参数下积压 800 个事件，约 1.56 MiB](assets/07-streaming-apis/15-backlog-estimate.svg)
+
+假设平均每个事件占用 2 KiB，且初始积压为零，不计 Python 对象、代理缓冲及其他开销。
+
+实际系统可以通过有界队列限制等待发送的事件数量：
+
+```python
+import asyncio
+
+queue = asyncio.Queue(maxsize=64)
+
+
+async def producer(upstream):
+    async for event in upstream:
+        await queue.put(event)
+```
+
+当队列已满时，`await queue.put()` 会等待消费者释放空间，从而形成进程内背压。
+
+但仅有这段代码还不够，实际服务必须同时管理生产者与消费者的正常结束、异常、取消和资源释放，避免消费者断连后生产者永久阻塞。
+
+对于不同类型的事件，应采用不同的积压处理策略。
+
+| 事件类型 | 处理策略 |
+|---|---|
+| 文本增量 | 按顺序合并、限制生产速度或断连后恢复 |
+| 进度更新 | 可以合并为最新进度 |
+| 高频遥测数据 | 根据业务要求降采样或聚合 |
+| 工具执行结果 | 根据恢复要求进行持久化 |
+| 业务终态、审批及关键事件 | 保存权威记录，不可随意丢弃 |
+
+需要注意，ASGI 的 `await send()` 返回，并不意味着浏览器已经接收或处理了对应事件。代理和网络缓冲仍然可能暂存数据。因此，进程内有界队列不能单独保证端到端背压。
+
+### 8.2 心跳与超时
+
+流式连接可能长时间没有产生业务数据。例如，Agent 正在调用一个耗时的工业算法工具。
+
+为了降低连接因长时间空闲而被关闭的概率，可以采用心跳（Heartbeat）机制。
+
+SSE 通常通过注释发送心跳：
+
+```text
+: heartbeat
+
+```
+
+WebSocket 则可以使用协议层 Ping/Pong，或者根据需要增加应用层心跳消息。
+
+心跳仅用于维持连接或辅助判断连接活跃性，不代表模型正在生成，也不代表业务任务正在正常执行。
+
+长连接通常涉及多种超时控制。
+
+| 超时类型 | 管理对象 |
+|---|---|
+| 连接建立超时 | 建立上游或下游连接的时间 |
+| 上游读取超时 | 等待模型或外部服务返回数据的时间 |
+| 下游发送超时 | 向客户端发送数据的等待时间 |
+| 代理空闲超时 | 两次网络读写之间允许的空闲时间 |
+| 业务运行超时 | 整个 AI 任务允许的执行时间 |
+
+心跳间隔应小于需要防范的代理空闲超时，并预留调度及网络延迟余量。
+
+FastAPI 原生 SSE 已经提供空闲心跳支持。对于手动实现的 SSE，如果上游可能长时间不产生事件，心跳应通过独立的定时机制或受控并发任务实现，而不能依赖模型下一次返回数据。
+
+### 8.3 反向代理与缓冲
+
+流式接口在本地正常运行，但部署之后一次性返回全部内容，是 AI 全栈开发中的常见问题。
+
+原因可能是反向代理、压缩中间件、CDN 或客户端读取方式产生了额外缓冲。
+
+![模型服务到浏览器的流式代理链路](assets/07-streaming-apis/16-proxy-path.svg)
+
+每一层都可能影响最终的数据到达时间。
+
+对于 Nginx，可以针对流式路由关闭响应缓冲：
+
+```nginx
+location /api/chat/stream {
+    proxy_pass http://backend;
+
+    proxy_http_version 1.1;
+
+    proxy_buffering off;
+    proxy_cache off;
+
+    proxy_read_timeout 90s;
+}
+```
+
+其中，`proxy_buffering off` 用于关闭相应位置的代理响应缓冲，`proxy_read_timeout` 控制从上游连续两次读取之间的允许等待时间，而不是整次请求的总执行时长。90 秒仅为示例，应根据实际服务设计进行调整。参见 [Nginx HTTP Proxy Module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。
+
+应用还可以通过响应首部：
+
+```http
+X-Accel-Buffering: no
+```
+
+请求支持该机制的 Nginx 代理关闭相应响应的缓冲。
+
+WebSocket 在使用 HTTP/1.1 代理升级连接时，还需要配置相关的 Upgrade 首部转发，其部署配置与 SSE 不完全相同。
+
+完整的反向代理及部署知识归 [EN-06《云服务与反向代理》](../09-engineering/06-cloud-and-reverse-proxy.md) 负责。
+
+### 8.4 长连接的容量控制
+
+异步服务器能够高效管理大量等待 I/O 的连接，但每条连接仍然需要消耗资源。
+
+这些资源主要包括套接字、文件描述符、协程、应用缓冲、网络缓冲，以及可能存在的上游模型连接。
+
+因此，需要分别限制：
+
+| 资源 | 控制目标 |
+|---|---|
+| 每用户并发流数量 | 防止单个用户占用过多连接 |
+| 每租户并发流数量 | 保证不同租户的资源公平性 |
+| 全局连接数量 | 控制服务器资源消耗 |
+| 每连接缓冲大小 | 防止慢客户端耗尽内存 |
+| 上游模型并发数量 | 控制模型配额及调用成本 |
+| 业务运行时间 | 防止任务无限期执行 |
+
+其中，SSE 连接数量与正在执行的大模型请求数量并不一定相等。例如，一个独立运行的 Agent 可以同时被多个客户端订阅，而一个客户端也可能通过 WebSocket 订阅多个业务运行。
+
+因此，应分别对通信资源和业务执行资源进行容量管理。
+
+### 8.5 认证与安全边界
+
+流式通信不会改变后端的认证与授权要求，但长期连接会带来额外的权限管理问题。
+
+| 场景 | 注意事项 |
+|---|---|
+| SSE 接口 | 建立连接时验证身份及任务访问权限 |
+| SSE 重连 | 重新检查身份、权限及恢复游标 |
+| WebSocket 握手 | 检查认证信息及 Origin |
+| WebSocket 消息 | 根据具体业务操作执行权限检查 |
+| 长连接中的权限变化 | 根据策略重新验证、撤销订阅或关闭连接 |
+| 多租户事件分发 | 确保事件只发送给有权限的订阅者 |
+
+尤其对于 Agent 工具调用事件，不能直接将内部系统日志、完整工具参数、敏感数据、API Key 或模型内部推理信息发送到客户端。对外事件应经过明确的业务映射和数据过滤。
+
+认证、授权及租户隔离机制由 [BE-05《认证、授权与会话管理》](05-authentication-and-authorization.md) 负责。
+
+## 9. AI 全栈应用中的流式架构
+
+### 9.1 普通 AI 对话
+
+普通 AI 对话可以采用 POST + SSE 的请求绑定模式。
+
+![图 10　请求绑定的 AI 对话架构](assets/07-streaming-apis/17-chat-architecture.svg)
+
+*图 10　请求绑定的 AI 对话架构*
+
+这种架构相对简单，适用于普通文本问答、文本摘要、内容生成等业务。
+
+当用户主动停止生成时，后端可以按照请求生命周期取消上游读取并释放资源。如果业务需要保存部分生成结果，可以在取消处理过程中按照约定进行持久化。
+
+### 9.2 长时间 Agent 执行
+
+对于需要多轮模型调用、工具执行、人工审批及故障恢复的 Agent，通常更适合将运行生命周期与 SSE 连接分离。
+
+![图 11　支持持久运行与断线恢复的 Agent 架构](assets/07-streaming-apis/18-agent-architecture.svg)
+
+*图 11　支持持久运行与断线恢复的 Agent 架构*
+
+在这一架构中，Agent Runtime 负责业务执行，事件日志负责保存可公开的运行事件，SSE 服务负责将事件传递给用户。
+
+即使某个用户关闭页面，Agent 仍然可以按照业务要求继续运行。用户重新进入页面时，可以查询当前任务状态并恢复事件订阅。
+
+人工审批也不要求必须使用 WebSocket。完全可以通过 SSE 通知前端需要审批，再通过普通 POST 接口提交审批决定。
+
+### 9.3 通信技术选型
+
+| AI 应用场景 | 推荐方案 |
+|---|---|
+| 简单文本问答 | POST + SSE |
+| RAG 知识库问答 | POST + SSE |
+| 文件解析与入库进度 | 后台任务 + 轮询或 SSE |
+| 长时间 Agent | 独立运行 + 持久事件 + SSE |
+| Agent 人工审批 | SSE + 普通审批 API |
+| 实时语音交互 | WebSocket 或 WebRTC |
+| 多用户协同编辑 | WebSocket |
+| 工业设备状态监控 | SSE 或 WebSocket |
+| 数字孪生双向交互 | WebSocket |
+| 大文件及二进制数据下载 | HTTP Streaming |
+
+对于以文本交互为主的 AI 全栈应用，建议优先掌握 **RESTful API + SSE + 独立后台任务**。WebSocket 作为持续双向交互场景下的补充能力。
+
+### 9.4 流式接口的性能指标
+
+流式服务不能只使用普通 API 的响应时间评价性能，还需要关注数据是否及时、连续、可靠地到达用户。
+
+| 指标 | 含义 |
+|---|---|
+| TTFB | 从请求开始到收到首个响应字节的时间 |
+| TTFT | 从指定测量起点到模型首个有效生成单元到达的时间 |
+| 首个业务事件延迟 | 用户收到第一个有效业务事件的等待时间 |
+| 事件间隔 | 相邻事件到达之间的时间 |
+| Token 吞吐量 | 单位时间内生成的 Token 数量 |
+| 活跃连接数 | 当前正在维持的流式连接数量 |
+| 异常断连率 | 未按预期结束的流式连接比例 |
+| 恢复成功率 | 需要恢复的连接成功重建业务展示状态的比例 |
+| 缓冲积压 | 尚未发送或消费的事件及字节数量 |
+
+![图 12　流式 AI 应用的主要延迟指标](assets/07-streaming-apis/19-latency-metrics.svg)
+
+*图 12　流式 AI 应用的主要延迟指标*
+
+流式响应主要改善首个有效内容的到达时间及用户感知延迟，不一定能够缩短任务总执行时间。
+
+此外，TTFT 的测量边界需要明确。模型服务器记录的首 Token 延迟，与用户界面显示第一个字符的时间并不相同。
+
+### 9.5 常见问题与故障定位
+
+| 故障现象 | 优先检查内容 |
+|---|---|
+| 流式内容一次性返回 | 代理缓冲、压缩、客户端读取方式 |
+| HTTP 200 后长期没有文本 | 模型首 Token 延迟、应用缓冲 |
+| 输出中文乱码 | UTF-8 增量解码 |
+| JSON 解析失败 | SSE 事件边界、网络数据块边界 |
+| 关闭页面后模型仍在运行 | 请求生命周期、上游取消与清理 |
+| 用户停止后 Agent 仍执行 | 业务取消机制、执行检查点 |
+| 页面刷新后内容丢失 | 事件持久化、运行与连接是否分离 |
+| 重连后内容重复 | 事件 ID、游标和去重机制 |
+| 重连后部分事件缺失 | 历史回放与实时订阅的衔接 |
+| 长连接占用大量内存 | 无界缓冲、慢客户端、资源泄漏 |
+| 多实例下部分用户收不到事件 | 跨实例事件分发及连接注册表 |
+| SSE 频繁断连 | 心跳、代理空闲超时、网络异常 |
+| WebSocket 握手失败 | 认证、Origin、代理升级配置 |
+
+流式接口的验证应覆盖正常结束、上游异常、客户端断连、业务取消、重复事件、慢客户端、历史事件过期及多实例恢复等情况，而不仅仅验证服务器是否能够逐字输出文本。
+
+## 10. 知识自检
+
+**BE-07 知识掌握进度（0 / 18）**
+
+### 流式响应基础
+
+- [ ] 理解普通响应、HTTP Streaming、SSE 和 WebSocket 的区别
+- [ ] 理解异步生成器与 ASGI 流式响应的关系
+- [ ] 理解 Token、Delta、Event 和 Chunk 的区别
+- [ ] 能够使用 StreamingResponse 和 FastAPI 原生 SSE
+
+### 事件契约与生命周期
+
+- [ ] 能够设计统一的 AI 业务事件模型
+- [ ] 理解增量事件、状态快照与最终结果
+- [ ] 理解响应开始前后的错误处理边界
+- [ ] 理解请求绑定与独立运行的区别
+- [ ] 理解连接断开、协程取消与业务取消的区别
+
+### 连接恢复与实时通信
+
+- [ ] 理解 Last-Event-ID 的作用及限制
+- [ ] 能够设计持久化事件日志与恢复游标
+- [ ] 理解历史回放与实时订阅之间的竞态问题
+- [ ] 能够实现基本的 FastAPI WebSocket 接口
+- [ ] 理解多实例连接管理与事件分发
+
+### AI 应用工程
+
+- [ ] 理解慢客户端、缓冲与背压机制
+- [ ] 理解心跳、超时及反向代理缓冲
+- [ ] 能够为普通对话及长时间 Agent 选择合适的流式架构
+- [ ] 能够分析流式响应的延迟指标及常见故障
 
 ## 参考资料
 
-以下官方文档及规范查阅于 2026-11-30；涉及版本特性的描述以本文明确的参考版本和实际安装版本为准。
-
-- [WHATWG HTML Living Standard：Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html)
-- [RFC 6455：The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455.html)
-- [ASGI：HTTP & WebSocket Message Format](https://asgi.readthedocs.io/en/latest/specs/www.html)
-- [FastAPI：Custom Response / StreamingResponse](https://fastapi.tiangolo.com/advanced/custom-response/#streamingresponse)
-- [FastAPI：Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/)
-- [FastAPI：EventSourceResponse and ServerSentEvent API Reference](https://fastapi.tiangolo.com/reference/sse/)
-- [FastAPI：Release Notes（原生 SSE 及后续修复）](https://fastapi.tiangolo.com/release-notes/)
-- [FastAPI：Advanced Dependencies](https://fastapi.tiangolo.com/advanced/advanced-dependencies/)
-- [FastAPI：WebSockets](https://fastapi.tiangolo.com/advanced/websockets/)
-- [Starlette：Requests](https://www.starlette.io/requests/)
-- [Starlette：Middleware](https://www.starlette.io/middleware/)
-- [Uvicorn：Server Behavior](https://uvicorn.dev/server-behavior/)
-- [Uvicorn：Settings](https://uvicorn.dev/settings/)
-- [HTTPX：Async Support / Streaming Responses](https://www.python-httpx.org/async/#streaming-responses)
-- [Nginx：HTTP Proxy Module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
-- [Nginx：WebSocket Proxying](https://nginx.org/en/docs/http/websocket.html)
+| 官方资料 | 主要内容 |
+|---|---|
+| [FastAPI：Custom Response](https://fastapi.tiangolo.com/advanced/custom-response/) | StreamingResponse |
+| [FastAPI：Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/) | 原生 SSE 实现 |
+| [FastAPI：SSE Reference](https://fastapi.tiangolo.com/reference/sse/) | EventSourceResponse、ServerSentEvent |
+| [FastAPI：WebSockets](https://fastapi.tiangolo.com/advanced/websockets/) | WebSocket 接口 |
+| [FastAPI：Advanced Dependencies](https://fastapi.tiangolo.com/advanced/advanced-dependencies/) | 依赖作用域与资源释放 |
+| [ASGI HTTP & WebSocket Specification](https://asgi.readthedocs.io/en/stable/specs/www.html) | ASGI 消息与断连机制 |
+| [WHATWG：Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) | SSE 标准 |
+| [RFC 6455：The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455) | WebSocket 协议规范 |
+| [HTTPX：Async Support](https://www.python-httpx.org/async/) | 异步 HTTP 与流式资源管理 |
+| [Redis Streams](https://redis.io/docs/latest/develop/data-types/streams/) | 持久事件流 |
+| [Nginx HTTP Proxy Module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html) | 代理缓冲与超时 |
