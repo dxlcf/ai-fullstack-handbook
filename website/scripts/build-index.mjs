@@ -52,6 +52,7 @@ for (const doc of documents) {
   for (const match of body.matchAll(/\]\((<?)([^\s)>]+)(>?)/g)) {
     const href = match[2]
     if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) continue
+    if (!/\.(?:md|svg|png|jpe?g|gif|webp|avif)$/i.test(href.split(/[?#]/)[0])) continue
     const url = new URL(href, 'https://handbook.invalid/' + doc.path)
     const path = decodeURIComponent(url.pathname.slice(1))
     if (!/^docs\//.test(path) || !/\.(?:md|svg|png|jpe?g|gif|webp|avif)$/i.test(path)) continue
