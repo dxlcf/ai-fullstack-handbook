@@ -83,7 +83,7 @@
 | BE-05 | [认证、授权与会话管理](docs/04-backend/05-authentication-and-authorization.md) | P0 | 身份认证、Session、JWT、OAuth、OIDC、RBAC 与租户隔离。 |
 | BE-06 | [后台任务与消息队列](docs/04-backend/06-background-jobs.md) | P0 | 后台执行模型、消息队列、投递与确认、业务任务状态、执行租约、幂等、可靠投递及 Celery。 |
 | BE-07 | [流式响应与实时通信](docs/04-backend/07-streaming-apis.md) | P0 | ASGI 流式响应、SSE、WebSocket、AI 事件契约、连接生命周期、事件持久化与断线恢复、背压及工程可靠性。 |
-| BE-08 | [后端应用架构](docs/04-backend/08-backend-architecture.md) | P1 | 后端分层、领域逻辑、数据访问、依赖管理及服务拆分。 |
+| BE-08 | [后端应用架构](docs/04-backend/08-backend-architecture.md) | P1 | 分层架构、领域建模、依赖倒置、端口与适配器、业务模块边界、Agent Runtime 与业务后端协作及架构演进。 |
 
 </details>
 

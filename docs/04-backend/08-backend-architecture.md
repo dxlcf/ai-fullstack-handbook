@@ -4,201 +4,306 @@ is_read: false
 mastery: null
 ---
 
-# 后端应用架构
+# BE-08 后端应用架构
 
-- **教程 ID：** BE-08
-- **所属模块：** 后端开发
-- **学习优先级：** P1
-- **前置知识：** [BE-04《SQLAlchemy 与数据库访问》](04-orm-and-migrations.md)、[BE-05《认证、授权与会话管理》](05-authentication-and-authorization.md)、[BE-06《异步任务与消息队列》](06-background-jobs.md)
-- **技术背景：** Python、FastAPI、Pydantic、SQLAlchemy
-
-## 1. 后端应用架构概述
-
-后端应用架构（Backend Application Architecture）是指后端应用内部的代码组织方式、模块职责、依赖关系及组件协作机制。
-
-在简单的 AI 应用中，可以直接在 FastAPI 路由函数中查询数据库、调用大语言模型并返回结果。但是，当系统逐渐增加 RAG、Agent、用户管理、知识库和后台任务等功能时，这种方式会导致代码难以维护、测试和复用。
-
-后端应用架构主要遵循以下设计原则：
-
-| 原则 | 含义 |
+| 基本信息 | 内容 |
 |---|---|
-| 关注点分离（SoC） | 将不同性质的功能交给不同组件处理 |
-| 单一职责（SRP） | 每个模块具有相对明确的职责和变化原因 |
-| 高内聚（High Cohesion） | 将密切相关的功能组织在一起 |
-| 低耦合（Low Coupling） | 减少模块之间对具体实现的依赖 |
-| 依赖倒置（DIP） | 核心业务逻辑不直接绑定底层技术实现 |
-| 信息隐藏（Information Hiding） | 通过明确的接口隐藏内部实现细节 |
+| 教程 ID | BE-08 |
+| 所属模块 | 04. 后端开发 |
+| 学习优先级 | P1（重要） |
+| 前置知识 | [BE-03《Web 服务开发》](03-fastapi.md)、[BE-04《数据访问与事务管理》](04-orm-and-migrations.md)、[BE-05《认证、授权与会话管理》](05-authentication-and-authorization.md) |
+| 技术体系 | 分层架构、模块化设计、领域建模、依赖倒置、端口与适配器 |
+| 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
 
-架构设计的核心目标不是增加代码层次，而是**降低业务变化、技术变化和系统扩展带来的维护成本**。
+## 1. 基本概念与知识体系
+
+### 1.1 什么是后端应用架构
+
+后端应用架构（Backend Application Architecture）是指后端应用内部的模块划分、代码组织、职责分配、依赖关系以及组件之间的协作机制。
+
+在简单的 FastAPI 应用中，可以直接在路由函数中完成参数验证、数据库查询、模型调用和结果返回。但是，当应用逐渐增加用户管理、知识库、AI 对话、Agent 执行、文件管理和后台任务等功能时，这种组织方式就容易出现业务逻辑分散、模块相互依赖、技术实现与业务规则耦合等问题。
+
+后端应用架构主要解决以下问题：
+
+| 设计问题 | 核心内容 |
+|---|---|
+| 模块划分 | 系统应当包含哪些业务模块 |
+| 职责分配 | 不同组件分别负责什么 |
+| 依赖管理 | 模块之间允许建立哪些依赖 |
+| 数据边界 | 不同层次如何表示和传递数据 |
+| 业务协调 | 如何组织完整的业务操作 |
+| 架构演进 | 如何在系统扩展过程中降低修改成本 |
+
+需要区分代码设计、应用架构和系统架构三个层次。
+
+![图 1　软件设计的三个层次](assets/08-backend-architecture/be08-01-design-levels.svg)
+
+*图 1　软件设计的三个层次*
+
+本篇主要关注后端应用内部的组织方式。对象与接口的基础机制参见 [PY-02《对象模型与类型系统》](02-objects-and-typing.md)，跨服务的系统设计参见 [SYS-01《系统设计基础与架构思维》](../10-system-design/01-system-design-foundations.md)。
+
+### 1.2 核心设计原则
+
+| 设计原则 | 英文名称 | 核心思想 |
+|---|---|---|
+| 关注点分离 | Separation of Concerns | 将不同性质的问题交给不同组件处理 |
+| 单一职责 | Single Responsibility Principle | 一个组件应具有相对明确的变化原因 |
+| 高内聚 | High Cohesion | 将密切相关的功能组织在一起 |
+| 低耦合 | Low Coupling | 减少模块对其他模块内部实现的依赖 |
+| 信息隐藏 | Information Hiding | 通过明确接口隐藏内部实现 |
+| 依赖倒置 | Dependency Inversion Principle | 核心业务不直接依赖易变化的技术实现 |
+
+例如，AI 对话模块不应该因为更换大模型供应商而需要修改用户管理模块，也不应该因为数据库表结构发生变化而迫使前端修改对话接口。
+
+架构设计的目标不是建立尽可能多的抽象层，而是**控制变化的影响范围，降低系统的开发、测试和维护成本**。
 
 ## 2. 后端分层架构
 
 ### 2.1 分层架构的基本组成
 
-分层架构（Layered Architecture）按照技术职责组织后端代码。对于 Python + FastAPI 应用，可以采用接口层、应用层、领域层和基础设施层的组织方式。
+分层架构（Layered Architecture）按照不同技术职责组织应用内部的组件。在现代后端应用中，可以采用接口层、应用层、领域层和基础设施层的组织方式。
 
-![图 1　后端应用分层及典型运行调用关系](assets/08-backend-architecture/01-layered-architecture.svg)
+![图 2　后端应用的四层架构](assets/08-backend-architecture/be08-02-layered-architecture.svg)
 
-*图 1　后端应用分层及典型运行调用关系*
+*图 2　后端应用的四层架构*
 
 | 层次 | 主要职责 | AI 应用示例 |
 |---|---|---|
-| 接口层 | 接收请求、输入验证、响应转换 | 对话 API、文件上传 API |
-| 应用层 | 组织业务流程、协调多个组件 | RAG 问答、Agent 任务创建 |
-| 领域层 | 表达核心业务规则 | 任务状态转换、知识库访问规则 |
-| 基础设施层 | 实现具体技术能力 | 数据库访问、模型调用、消息投递 |
+| 接口层 | 接收外部请求、转换输入输出 | Chat API、Agent API |
+| 应用层 | 实现用例、协调业务流程 | 问答服务、创建 Agent 任务 |
+| 领域层 | 表达业务对象及核心规则 | 任务状态转换、知识库业务规则 |
+| 基础设施层 | 实现具体技术能力 | PostgreSQL、Redis、LLM SDK |
 
-分层是逻辑上的职责划分，不意味着每一层都需要独立部署。FastAPI 也没有强制规定应用必须采用这种结构。
+分层是一种逻辑组织方式，不代表每一层都需要独立部署，也不意味着所有请求必须依次经过四个层次。
 
-### 2.2 接口层：Router
+### 2.2 接口层：Router 与 Controller
 
-接口层负责处理 HTTP 请求与响应，是客户端访问后端业务能力的入口。
+接口层负责将外部系统的请求转换为应用内部能够处理的业务操作。
 
-主要职责包括参数接收、身份获取、调用应用服务、异常转换和返回响应。
+对于 FastAPI 应用，接口层通常由以下组件构成：
 
-以下是一个简化的示意：
+| 组件 | 职责 |
+|---|---|
+| Router | 路由声明与接口组织 |
+| Controller | 请求处理、调用应用服务 |
+| Request Schema | 输入数据契约 |
+| Response Schema | 输出数据契约 |
+| Exception Handler | 将业务异常转换为 HTTP 响应 |
+
+FastAPI 中的路径操作函数通常同时承担 Controller 的职责，因此不需要额外创建独立的 Controller 类。
+
+例如：
 
 ```python
-@router.post("/chat")
-async def chat(
-    request: ChatRequest,
+@router.post("/conversations/{conversation_id}/messages")
+async def send_message(
+    conversation_id: str,
+    request: MessageRequest,
     user: CurrentUser,
     service: ChatServiceDependency,
 ):
     return await service.chat(
         user_id=user.id,
-        question=request.question,
+        conversation_id=conversation_id,
+        content=request.content,
     )
 ```
 
-路由函数不直接实现 RAG 检索、数据库查询和模型推理，而是将这些业务操作交给应用服务。
+路由函数负责接收参数、获取认证主体、调用应用服务和返回结果，但不直接实现知识检索、模型调用、会话状态管理等业务流程。
 
-这种设计称为薄控制器（Thin Controller）。相反，将大量业务逻辑写入路由函数的方式通常称为胖控制器（Fat Controller）。
+这种设计通常称为薄控制器（Thin Controller）。
 
-FastAPI 路由组织与依赖注入的具体机制参见 [BE-03《Web 服务开发》](03-fastapi.md)。
+接口层可以包含 HTTP 相关的处理逻辑，但不应该成为核心业务规则唯一存在的位置，否则后台任务、CLI 和 MCP Tool 将难以复用这些规则。
 
-### 2.3 应用层：Service
+FastAPI 的具体路由和依赖注入机制参见 [BE-03《Web 服务开发》](03-fastapi.md)。
 
-服务层（Service Layer）定义应用能够提供的业务操作，并协调完成这些操作所需的组件。
+### 2.3 应用层：Application Service
 
-例如，一个 `ChatService` 可以负责组织完整的 AI 问答过程，而不用亲自实现每一个底层能力。
+应用层（Application Layer）负责实现系统对外提供的业务用例（Use Case），协调多个组件共同完成一项完整的业务操作。
 
-![图 2　AI 问答服务的业务协调机制](assets/08-backend-architecture/02-chat-service.svg)
+服务层模式（Service Layer）通过定义应用提供的操作，建立应用与调用方之间的边界，并协调业务逻辑、事务及其他组件。参见 [Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html)。
 
-*图 2　AI 问答服务的业务协调机制*
+例如，在知识库问答系统中，`ChatService` 负责组织问答流程。
 
-常见 AI 后端服务包括：
+![图 3　应用服务协调多个业务组件](assets/08-backend-architecture/be08-03-chat-service.svg)
 
-| 服务 | 职责 |
+*图 3　应用服务协调多个业务组件*
+
+在这个过程中，ChatService 决定何时检查权限、读取历史记录、检索知识、调用模型和保存结果，但不必亲自实现数据库访问、向量检索及模型推理的底层细节。
+
+常见的应用服务包括：
+
+| 应用服务 | 主要业务操作 |
 |---|---|
-| UserService | 用户管理 |
-| ChatService | AI 对话流程 |
-| KnowledgeService | 知识库管理 |
-| DocumentService | 文档管理与入库任务 |
-| AgentService | Agent 任务管理 |
-| DiagnosisService | 工业设备故障诊断 |
+| UserService | 创建用户、更新用户信息 |
+| ChatService | 发送消息、生成回答 |
+| KnowledgeService | 创建知识库、管理知识库 |
+| DocumentService | 上传文档、创建索引任务 |
+| AgentService | 创建、取消和查询 Agent 运行 |
+| AssetService | 管理和检索工业资产 |
 
-应用服务不依赖 HTTP 请求对象，因此可以被 API、后台 Worker、命令行程序及 Agent 工具共同调用。这也是设置独立服务层的重要价值。参见 [Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html)。
+应用服务应当围绕业务操作设计，而不是简单地围绕数据库表建立增删改查方法。
 
 ### 2.4 领域层：Domain
 
-领域层负责表达业务对象及其核心业务规则。
+领域（Domain）是软件系统所解决的业务问题及相关知识的集合。领域层负责表达业务对象、业务状态和核心业务规则。
 
-例如，在工业设备故障诊断系统中：
+例如，在 Agent 任务管理系统中，任务具有待执行、运行中、成功、失败和取消等状态，不同状态之间必须满足一定的转换规则。这些规则与 FastAPI、Celery 或 PostgreSQL 的具体实现无关。
 
-- 已完成的诊断任务不能再次启动。
-- 设备必须具有满足要求的传感器数据才能进行诊断。
-- 未经审核的诊断结果不能直接用于修改生产参数。
+领域驱动设计（Domain-Driven Design，DDD）提供了一系列组织复杂业务逻辑的概念。
 
-这些规则属于业务本身，与 FastAPI、PostgreSQL 或 Celery 无关。
-
-常见领域模型概念包括实体（Entity）、值对象（Value Object）、聚合（Aggregate）和领域服务（Domain Service）。这些概念也是领域驱动设计（Domain-Driven Design，DDD）的重要组成部分。
-
-对于普通 AI 应用，可以先将业务规则组织在 Service 或独立领域模块中，不必完整采用 DDD 架构。只有当业务规则复杂到一定程度时，才需要进一步细化领域模型。
-
-### 2.5 基础设施层：Repository 与 Adapter
-
-基础设施层负责实现业务系统需要的底层技术能力。
-
-其中，Repository（仓储）模式用于封装领域对象的持久化访问，减少业务逻辑对数据库查询细节的依赖。参见 [Repository](https://martinfowler.com/eaaCatalog/repository.html)。
+| 概念 | 英文名称 | 含义 |
+|---|---|---|
+| 实体 | Entity | 具有独立身份及生命周期的业务对象 |
+| 值对象 | Value Object | 通过属性值表达含义的对象 |
+| 聚合 | Aggregate | 作为一致性边界共同管理的一组领域对象 |
+| 聚合根 | Aggregate Root | 对外控制聚合操作的核心实体 |
+| 领域服务 | Domain Service | 不适合归属于单一实体的领域操作 |
+| 领域事件 | Domain Event | 已经发生且具有业务意义的事件 |
 
 例如：
 
 ```python
-class ConversationRepository:
+from dataclasses import dataclass
+from enum import StrEnum
+from uuid import UUID
 
-    async def get_history(self, conversation_id):
+
+class RunStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class InvalidRunState(Exception):
+    pass
+
+
+@dataclass
+class AgentRun:
+    id: UUID
+    status: RunStatus = RunStatus.QUEUED
+
+    def start(self) -> None:
+        if self.status != RunStatus.QUEUED:
+            raise InvalidRunState(
+                "Only queued runs can be started."
+            )
+
+        self.status = RunStatus.RUNNING
+
+    def succeed(self) -> None:
+        if self.status != RunStatus.RUNNING:
+            raise InvalidRunState(
+                "Only running runs can succeed."
+            )
+
+        self.status = RunStatus.SUCCEEDED
+```
+
+这里的 `AgentRun` 不只是存放数据的对象，还负责约束自身的状态变化。
+
+![图 4　简化的 Agent 任务领域状态机](assets/08-backend-architecture/be08-04-agent-run-state.svg)
+
+*图 4　简化的 Agent 任务领域状态机*
+
+上述代码仅展示了部分状态转换规则。真实系统还需要实现失败、取消及相应的并发状态更新机制。领域对象中的状态检查不能替代数据库层的原子更新和并发控制。
+
+领域层并不是所有后端应用都必须完整建立的层次。对于简单的 CRUD 系统，可以将少量业务规则直接组织在应用服务中；当业务规则复杂、状态转换较多时，再建立独立的领域模型。
+
+### 2.5 基础设施层：Repository 与 Adapter
+
+基础设施层（Infrastructure Layer）负责实现应用运行所需的具体技术能力，包括数据库访问、文件存储、缓存、消息投递和外部服务调用。
+
+**Repository（仓储）**
+
+Repository 用于隔离领域对象与数据持久化的具体实现，为上层提供面向业务对象的访问接口。参见 [Repository](https://martinfowler.com/eaaCatalog/repository.html)。
+
+例如：
+
+```python
+from typing import Protocol
+from uuid import UUID
+
+
+class AgentRunRepository(Protocol):
+
+    async def get(self, run_id: UUID) -> AgentRun | None:
         ...
 
-    async def save_message(self, message):
+    async def save(self, run: AgentRun) -> None:
         ...
 ```
 
-业务服务通过 Repository 读取历史消息，而不用直接编写 SQL 查询。
+具体实现可以是 `SQLAlchemyAgentRunRepository`，由它负责完成 ORM 对象与领域对象之间的转换，以及对应的数据库访问。
 
-对于大模型、向量数据库、消息队列等外部能力，可以通过 Client 或 Adapter 进行封装。
+需要注意，Repository 接口不一定属于基础设施层。在采用依赖倒置的架构中，接口通常由应用层或领域层定义，具体实现位于基础设施层。
 
-| 组件 | 封装对象 |
+**Adapter（适配器）**
+
+Adapter 用于将外部组件的接口转换为应用自身需要的接口。
+
+| 组件 | 封装的具体技术 |
 |---|---|
-| Repository | SQLAlchemy、数据库查询 |
-| LLMClient | 大模型 API、SDK |
-| VectorStore | 向量数据库 |
-| CacheClient | Redis |
-| TaskPublisher | 消息队列 |
-| InferenceAdapter | 工业算法与模型推理 |
+| AgentRunRepository 实现 | SQLAlchemy、PostgreSQL |
+| LLMAdapter | OpenAI 或其他模型供应商 SDK |
+| VectorStoreAdapter | pgvector、Qdrant |
+| StorageAdapter | 本地文件系统、S3 兼容对象存储 |
+| TaskPublisher | Celery、消息中间件 |
+| SimulationAdapter | 工业仿真软件与外部计算工具 |
 
-这种封装能够减少业务逻辑对具体技术实现的直接依赖，但不意味着所有第三方库都必须额外包装一层。是否进行抽象应根据变化风险和复用需求决定。
+Repository 更关注业务对象的持久化访问，而 Adapter 是一种更广泛的接口适配机制。
 
-## 3. 数据模型与层间边界
+并不是每个第三方库都需要封装。如果某个技术实现简单、稳定，并且替换它的可能性很低，直接使用通常更加合理。
 
-后端应用中的数据模型具有不同职责。
+## 3. 依赖管理与架构模式
 
-| 数据模型 | 主要用途 | 常见实现 |
-|---|---|---|
-| Request Schema | API 输入验证 | Pydantic |
-| Response Schema | API 输出契约 | Pydantic |
-| DTO | 层间数据传输 | dataclass、Pydantic |
-| Domain Model | 业务状态与规则 | Python 类 |
-| ORM Model | 数据库持久化 | SQLAlchemy |
+### 3.1 运行时调用与源码依赖
 
-DTO（Data Transfer Object，数据传输对象）主要用于在不同组件之间传递数据。
+理解后端架构时，需要区分两种关系。
 
-![图 3　一种层间数据模型转换方式，简单业务可以合并部分模型](assets/08-backend-architecture/03-data-model-boundaries.svg)
+**运行时调用（Runtime Call）** 描述程序实际运行时，一个组件调用另一个组件的过程。
 
-*图 3　一种层间数据模型转换方式，简单业务可以合并部分模型*
+**源码依赖（Source Code Dependency）** 描述一个组件在代码层面依赖哪些接口、类型或具体实现，例如 Python 中的 `import` 关系。
 
-不同数据模型的验证职责也有所区别：
+两者不一定具有相同的方向。
 
-- **接口验证：** 输入的数据类型、长度和格式是否合法。
-- **业务验证：** 当前操作是否符合业务规则。
-- **数据库约束：** 数据持久化时是否满足唯一性、外键及其他完整性要求。
-
-例如，Pydantic 可以验证知识库 ID 的格式，但无法仅凭格式判断用户是否拥有该知识库的访问权限。后者需要应用层根据实际业务数据完成授权判断。
-
-不必为每个业务对象机械地创建四套模型，应根据边界是否需要独立演进决定是否分离。
-
-## 4. 依赖注入与依赖倒置
-
-### 4.1 为什么需要依赖倒置
-
-假设一个问答服务直接依赖某个模型供应商的 SDK：
+假设 ChatService 直接创建模型供应商的客户端：
 
 ```python
 class ChatService:
 
     def __init__(self):
-        self.llm = ProviderClient()
+        self.client = ProviderClient()
 ```
 
-此时，ChatService 负责创建具体的模型客户端。如果更换模型供应商或者进行不调用真实模型的单元测试，就可能需要修改业务代码。
+此时，ChatService 不仅在运行时调用模型客户端，还在源码层面依赖具体的 `ProviderClient`。
 
-更合理的方式是让业务服务依赖抽象接口。
+如果更换模型供应商，就可能需要修改 ChatService。进行单元测试时，也需要处理真实模型客户端的创建问题。
+
+通过定义稳定的接口，可以改变源码依赖关系。
+
+![图 5　直接依赖与依赖倒置的源码关系](assets/08-backend-architecture/be08-05-dependency-inversion.svg)
+
+*图 5　直接依赖与依赖倒置的源码关系*
+
+依赖倒置之后，高层业务代码不再直接依赖具体模型客户端，而是依赖自己所需要的能力接口。
+
+### 3.2 依赖倒置与依赖注入
+
+依赖倒置原则（Dependency Inversion Principle，DIP）强调高层业务逻辑与底层技术实现应当依赖合理的抽象。
+
+依赖注入（Dependency Injection，DI）则是指将一个组件所需要的依赖由外部提供，而不是由该组件自行创建或查找。参见 [Dependency Injection](https://martinfowler.com/articles/injection.html)。
+
+例如：
 
 ```python
 from typing import Protocol
 
 
-class LLMClient(Protocol):
+class LLMPort(Protocol):
 
     async def generate(self, prompt: str) -> str:
         ...
@@ -206,49 +311,87 @@ class LLMClient(Protocol):
 
 class ChatService:
 
-    def __init__(self, llm: LLMClient):
+    def __init__(self, llm: LLMPort):
         self.llm = llm
 
     async def chat(self, question: str) -> str:
         return await self.llm.generate(question)
 ```
 
-具体模型客户端由外部创建并传入。这种设计体现了两个不同的概念：
+可以定义一个模拟模型：
 
-| 概念 | 含义 |
+```python
+class FakeLLM:
+
+    async def generate(self, prompt: str) -> str:
+        return "模拟模型返回的结果"
+```
+
+在创建 ChatService 时注入具体实现：
+
+```python
+service = ChatService(llm=FakeLLM())
+```
+
+正式运行时，可以将 `FakeLLM` 替换为实现相同接口的真实模型适配器，而不需要修改 ChatService。
+
+| 概念 | 主要解决的问题 |
 |---|---|
-| 依赖倒置（DIP） | 高层业务逻辑依赖抽象接口，而不是具体实现 |
-| 依赖注入（DI） | 将组件所需的依赖从外部传入 |
+| 依赖倒置 DIP | 应当依赖什么 |
+| 依赖注入 DI | 如何获得依赖对象 |
+| 控制反转 IoC | 如何将部分控制权交给外部机制 |
+| FastAPI Depends | 如何在 FastAPI 中解析和提供依赖 |
 
-依赖倒置是一种设计原则，依赖注入是一种实现依赖管理的方式。参见 [Dependency Injection](https://martinfowler.com/articles/injection.html)。
+FastAPI 的 `Depends()` 是依赖注入的一种框架实现方式，但依赖注入本身并不依赖 FastAPI。普通 Python 构造函数就可以实现依赖注入。
 
-### 4.2 依赖方向
+### 3.3 组合根
 
-![图 4　大模型调用中的依赖倒置关系](assets/08-backend-architecture/04-dependency-inversion.svg)
+组合根（Composition Root）是应用中负责创建、配置和组装各种组件的位置，通常位于程序的启动入口附近。
 
-*图 4　大模型调用中的依赖倒置关系*
+![图 6　组合根负责组件组装](assets/08-backend-architecture/be08-06-composition-root.svg)
 
-对于 AI 全栈应用，这种设计具有实际价值：
+*图 6　组合根负责组件组装*
 
-- 切换不同大模型供应商。
-- 在云端模型和本地模型之间切换。
-- 替换向量检索服务。
-- 使用模拟组件测试 RAG 或 Agent 业务流程。
+组合根可以根据运行环境选择不同的组件实现。例如，生产环境使用 PostgreSQL 和真实 LLM，测试环境使用模拟 Repository 和 FakeLLM。
 
-在应用启动入口或专门的依赖组装模块中，可以统一创建具体实现，再注入相应服务。这个负责组装组件的位置称为组合根（Composition Root）。
+在 Web 应用和后台 Worker 中，可以分别建立组合入口，并复用共同的组件工厂。对于数据库 Session 等具有较短生命周期的资源，应当在具体请求或任务上下文中创建，而不是统一作为全局单例。
 
-FastAPI 的 `Depends()` 可以用于管理接口所需的服务依赖，但核心业务类也可以通过普通 Python 构造函数实现依赖注入，而不必依赖 FastAPI。
+### 3.4 常见应用架构模式
 
-## 5. 后端项目目录结构
+分层架构、六边形架构和整洁架构是常见的后端应用组织方式。
 
-### 5.1 按技术职责组织
+| 架构模式 | 英文名称 | 核心思想 |
+|---|---|---|
+| 分层架构 | Layered Architecture | 按照不同职责划分应用层次 |
+| 六边形架构 | Hexagonal Architecture | 通过端口与适配器隔离内部业务和外部技术 |
+| 洋葱架构 | Onion Architecture | 将领域模型置于核心，依赖向内 |
+| 整洁架构 | Clean Architecture | 隔离业务规则、用例和外部框架 |
 
-对于规模较小的 FastAPI 应用，可以采用以下结构：
+这些架构模式存在大量共同思想，并不是相互排斥的方案。
+
+其中，六边形架构尤其适合用来理解 AI 应用中的多种访问入口和外部能力集成。它将应用与外部环境的交互划分为端口（Port）与适配器（Adapter），使核心应用能够脱离特定用户界面和数据库进行开发与测试。参见 [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/)。
+
+![图 7　六边形架构在 AI 应用中的表现形式](assets/08-backend-architecture/be08-07-hexagonal-architecture.svg)
+
+*图 7　六边形架构在 AI 应用中的表现形式*
+
+入站适配器（Inbound Adapter）将 HTTP 请求、消息、命令行输入或 MCP 工具调用转换为应用用例；出站适配器（Outbound Adapter）则实现应用访问数据库、大模型和其他外部系统的能力。
+
+对于 AI 全栈开发岗位，没有必要完整记忆各种架构模式的形式化定义。重点掌握业务与技术分离、依赖方向控制、接口隔离和组件可替换等共同思想。
+
+## 4. 业务模块划分与项目组织
+
+### 4.1 按技术层次组织
+
+按层组织（Package by Layer）是指将相同技术职责的代码集中放置。
 
 ```text
 app/
 ├── main.py
 ├── api/
+│   ├── users.py
+│   ├── chat.py
+│   └── agents.py
 ├── schemas/
 ├── services/
 ├── domain/
@@ -256,36 +399,27 @@ app/
 ├── models/
 ├── integrations/
 ├── workers/
-├── core/
-└── dependencies.py
+└── core/
 ```
 
-| 目录 | 职责 |
-|---|---|
-| api | HTTP 路由 |
-| schemas | 请求与响应模型 |
-| services | 业务流程 |
-| domain | 核心业务规则 |
-| repositories | 数据访问 |
-| models | ORM 模型 |
-| integrations | LLM、向量数据库等外部集成 |
-| workers | 后台任务入口 |
-| core | 配置、公共基础能力 |
-| dependencies.py | 依赖组装 |
+这种组织方式具有直观、简单的特点，适合业务规模较小、功能数量有限的项目。
 
-这种方式通常称为按层组织（Package by Layer），结构简单，容易理解，适合业务规模较小的应用。
+随着业务复杂度增长，它容易出现一个问题：同一业务功能的代码分散在大量目录中。例如修改 Agent 任务功能，可能需要同时修改 `api/`、`schemas/`、`services/`、`repositories/` 和 `models/`。
 
-FastAPI 官方文档提供了通过 `APIRouter` 拆分多文件应用的机制，但具体目录组织由开发者决定。参见 [Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/)。
+### 4.2 按业务功能组织
 
-### 5.2 按业务功能组织
+按功能组织（Package by Feature）是指优先按照业务模块划分代码，每个业务模块内部再根据需要进行分层。
 
-当系统逐渐包含大量业务功能时，可以按照业务模块进行组织，即 Package by Feature。
+![图 8　两种代码组织方式的区别](assets/08-backend-architecture/be08-08-package-organization.svg)
 
-例如，一个 AI 应用可以采用以下结构：
+*图 8　两种代码组织方式的区别*
+
+一个具有用户管理、RAG 和 Agent 功能的 AI 后端可以采用如下目录结构：
 
 ```text
 app/
 ├── main.py
+├── bootstrap.py
 ├── core/
 │   ├── config.py
 │   ├── database.py
@@ -294,177 +428,402 @@ app/
 │   ├── users/
 │   ├── conversations/
 │   ├── knowledge/
-│   ├── agents/
-│   └── jobs/
+│   └── agents/
 ├── integrations/
 │   ├── llm/
 │   ├── vector_store/
-│   └── storage/
+│   ├── storage/
+│   └── mcp/
 └── workers/
 ```
 
-每个业务模块根据实际需要包含自己的 Router、Service、Schema、Repository 和领域模型。
-
-例如：
+其中，一个相对完整的 Agent 业务模块可以组织为：
 
 ```text
-knowledge/
+agents/
 ├── router.py
 ├── schemas.py
 ├── service.py
+├── domain.py
+├── ports.py
 ├── repository.py
 ├── models.py
-└── domain.py
+└── runtime.py
 ```
 
-两种组织方式的区别如下：
+| 文件 | 主要职责 |
+|---|---|
+| router.py | HTTP 访问入口 |
+| schemas.py | 请求与响应模型 |
+| service.py | Agent 业务用例 |
+| domain.py | 任务对象及业务规则 |
+| ports.py | 业务所依赖的抽象接口 |
+| repository.py | 数据访问实现 |
+| models.py | ORM 模型 |
+| runtime.py | Agent 执行能力与运行框架集成 |
 
-| 对比维度 | 按层组织 | 按业务组织 |
+并不要求每个模块都包含上述全部文件。简单模块可以只有 Router、Schema 和 Service，随着业务复杂度增加，再逐步拆分。
+
+FastAPI 提供 `APIRouter` 和多文件应用的组织机制，但不会强制规定项目必须采用哪种目录结构。参见 [Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/)。
+
+### 4.3 业务模块边界与数据归属
+
+业务模块不能只在目录层面相互独立，还需要建立清晰的职责和数据归属。
+
+以 AI 应用为例：
+
+| 业务模块 | 主要管理的数据 | 对外提供的能力 |
 |---|---|---|
-| 划分依据 | 技术职责 | 业务功能 |
-| 初始复杂度 | 较低 | 略高 |
-| 小型应用 | 适合 | 可以使用 |
-| 复杂业务 | 同一功能的代码较分散 | 功能内聚性较好 |
-| 后续服务拆分 | 边界需要重新梳理 | 边界相对明确 |
+| Users | 用户、组织、权限关系 | 身份查询、权限检查 |
+| Conversations | 会话、历史消息 | 创建会话、保存消息 |
+| Knowledge | 知识库、文档、索引元数据 | 文档管理、知识检索 |
+| Agents | Agent 配置、运行记录 | 创建任务、取消任务 |
+| Billing | 用量记录、配额、费用 | 配额检查、用量统计 |
 
-对于具有 RAG、Agent、知识库和用户管理等功能的 AI 应用，推荐逐步采用**业务模块划分与模块内分层相结合的方式**。
+当 Agent 模块需要检索知识时，应该通过 Knowledge 模块提供的检索接口进行访问，而不是直接操作该模块的内部 Repository。
 
-## 6. 后端架构中的关键工程边界
+```text
+Agents
+   │
+   ▼
+KnowledgeService
+   │
+   ▼
+KnowledgeRepository
+```
 
-### 6.1 配置与资源生命周期
+即使所有业务模块共同使用同一个 PostgreSQL 实例，也可以在逻辑上约定数据归属和访问边界。
 
-数据库地址、Redis 地址、模型 API Key、模型名称、超时时间等配置应该与业务代码分离，并通过集中式配置对象管理。
+对于跨模块报表和复杂联合查询，可以建立专门的只读查询服务，不必机械地禁止所有跨表查询。关键是避免其他模块随意修改不属于自己的业务数据，绕过负责该数据的业务规则。
 
-同时，应区分不同资源的生命周期。
+### 4.4 模块之间的协作
 
-| 生命周期 | 典型资源 |
+模块之间通常采用两种主要的协作方式。
+
+| 协作方式 | 特点 | 适用场景 |
+|---|---|---|
+| 直接调用 | 立即获得结果，控制流程明确 | 权限检查、知识检索 |
+| 事件驱动 | 通知其他模块某个事实已经发生 | 文档索引完成、Agent 执行完成 |
+
+例如，Agent 任务结束后，可能需要更新用量记录、发送通知及保存审计记录。Agent 模块可以发布 `AgentRunCompleted` 事件，由相应组件完成后续处理。
+
+但是，事件机制会引入执行时序、异常处理和一致性问题。因此，不应当为了减少直接调用而将所有模块交互都转换为事件。
+
+另一个需要避免的问题是循环依赖。
+
+![图 9　通过独立业务协调组件解除循环依赖](assets/08-backend-architecture/be08-09-circular-dependency.svg)
+
+*图 9　通过独立业务协调组件解除循环依赖*
+
+当两个业务模块出现相互依赖时，可以重新确定职责归属、提取共同能力，或者建立上层协调服务，而不是简单地通过延迟导入隐藏循环依赖问题。
+
+## 5. 数据模型与业务执行边界
+
+### 5.1 不同层次的数据模型
+
+在后端系统中，同一业务对象可能需要采用不同的数据表示形式。
+
+![图 10　不同架构层次的数据表示](assets/08-backend-architecture/be08-10-data-model-boundaries.svg)
+
+*图 10　不同架构层次的数据表示*
+
+| 数据模型 | 主要关注内容 | 常见实现 |
+|---|---|---|
+| API Schema | 外部输入输出的格式和约束 | Pydantic |
+| DTO | 组件之间的数据传递 | dataclass、Pydantic |
+| Command | 表达需要执行的业务操作 | dataclass |
+| Domain Model | 业务状态、行为及规则 | Python 类 |
+| ORM Model | 数据表映射及持久化 | SQLAlchemy |
+
+例如，创建 Agent 任务时：
+
+- API Schema 负责验证 `agent_id` 和输入内容的格式。
+- Command 表达创建任务这一业务操作。
+- Domain Model 表达任务的状态和生命周期。
+- ORM Model 负责将任务映射到数据库表。
+
+不同数据模型可以独立演进。例如，数据库增加内部调度字段 `lease_until`，并不意味着 API 必须向客户端公开该字段。
+
+对于简单业务，可以合并部分数据模型。不应仅仅为了遵循架构形式而为每个对象建立四五套几乎完全相同的类。
+
+数据模型的验证与序列化机制参见 [BE-02《数据建模与数据验证》](02-pydantic.md)。
+
+### 5.2 应用服务与事务边界
+
+业务操作与数据库操作并不总是一一对应。
+
+例如，创建 Agent 任务可能需要同时完成任务记录创建、配额预留及待投递事件记录。虽然这些操作涉及多个 Repository，但从业务角度来看，它们属于一个需要保持一致性的操作。
+
+如果每个 Repository 分别提交数据库事务，就可能出现任务已经创建，但其他关联记录尚未成功保存的情况。
+
+因此，**应用服务或相应的工作单元应当确定业务事务的范围，而不是由每个 Repository 独立决定何时提交。**
+
+工作单元（Unit of Work，UoW）模式用于协调一个业务操作中的多个持久化操作。
+
+以下是事务边界的伪代码：
+
+```python
+async def create_agent_run(command, uow):
+    async with uow:
+        run = AgentRun.create(
+            agent_id=command.agent_id,
+            user_id=command.user_id,
+        )
+
+        await uow.runs.add(run)
+
+        await uow.outbox.add(
+            AgentRunCreated(run_id=run.id)
+        )
+
+        await uow.commit()
+
+    return run.id
+```
+
+在这个示例中，任务记录与待投递事件应当通过同一个数据库事务保存。真正的消息投递由独立组件完成，而不是假设数据库提交和消息队列发送能够自然地保持原子性。
+
+SQLAlchemy Session 已经提供了工作单元相关机制。简单应用可以直接使用 Session 组织事务，不必额外建立复杂的 UoW 框架。
+
+具体事务机制参见 [BE-04《数据访问与事务管理》](04-orm-and-migrations.md)，可靠任务投递参见 [BE-06《后台任务与消息队列》](06-background-jobs.md)。
+
+### 5.3 权限、验证与异常边界
+
+一个完整业务操作通常需要经过多种约束检查。
+
+| 检查类型 | 推荐归属 | 示例 |
+|---|---|---|
+| 输入格式验证 | 接口层 | 参数类型是否合法 |
+| 身份认证 | 访问入口 | 调用者是谁 |
+| 业务授权 | 应用层或业务策略 | 是否有权运行该 Agent |
+| 业务规则 | 领域层或应用层 | 已完成任务不能再次启动 |
+| 数据完整性 | 数据库层 | 唯一约束、外键约束 |
+| 异常转换 | 外部访问入口 | 将业务错误转换为 HTTP 状态码 |
+
+其中，资源级授权不能只依赖 HTTP 路由。因为同一个业务能力还可能被后台任务、内部服务和 MCP Tool 调用。
+
+同样，核心业务逻辑不应该直接抛出 FastAPI 的 `HTTPException`。可以定义业务异常，再由不同入口将其转换为适合当前通信方式的错误结果。
+
+```python
+class RunNotFound(Exception):
+    pass
+
+
+class RunAccessDenied(Exception):
+    pass
+
+
+class InvalidRunState(Exception):
+    pass
+```
+
+| 业务异常 | HTTP 接口中的可能映射 |
 |---|---|
-| 应用级 | 数据库 Engine、连接池、可安全共享的 HTTP 客户端 |
-| 请求级 | 数据库 Session、当前用户上下文 |
-| 任务级 | Worker 执行上下文、任务使用的数据库 Session |
-| 持久化状态 | 用户、历史消息、任务状态、Agent Checkpoint |
+| RunNotFound | 404 Not Found |
+| RunAccessDenied | 403 Forbidden，或按资源隐藏策略返回 404 |
+| InvalidRunState | 409 Conflict |
 
-应用级资源通常在启动阶段初始化，并在关闭阶段释放。请求级和任务级资源分别由对应的执行入口管理，不应将同一个 SQLAlchemy Session 随意共享给多个并发任务。
+MCP Tool 可以将相同的业务异常转换为工具错误结果，后台 Worker 可以将其转换为任务失败状态。
 
-配置管理参见 [PY-05《Python 项目工程化》](../02-python/05-python-engineering.md)，应用生命周期参见 [BE-03《Web 服务开发》](03-fastapi.md)。
+这样，业务逻辑就不需要了解自身是被 HTTP、MCP 还是后台任务调用的。
 
-### 6.2 事务边界
+认证与授权机制参见 [BE-05《认证、授权与会话管理》](05-authentication-and-authorization.md)。
 
-数据库事务应该围绕完整的业务操作设计，而不是由每个 Repository 方法分别决定提交。
+### 5.4 资源与状态的归属
 
-例如，创建会话和保存初始消息需要同时成功时，应由应用服务协调统一事务。如果 Repository 分别自动提交，就可能产生部分成功、部分失败的问题。
+合理的应用架构还需要明确不同资源和状态由谁创建、管理和释放。
 
-Unit of Work（工作单元）模式用于协调一次业务操作中的多个持久化操作及事务提交。SQLAlchemy Session 已经提供了工作单元相关机制，简单应用不必重复实现完整的抽象层。
-
-对于 AI 应用，尤其要避免在数据库事务中长时间等待大模型响应。
-
-![图 5　AI 应用中的短事务边界设计](assets/08-backend-architecture/05-transaction-boundaries.svg)
-
-*图 5　AI 应用中的短事务边界设计*
-
-跨阶段的数据一致性需要结合状态检查、幂等机制等方式保证，而不是依赖一个长时间运行的数据库事务。
-
-### 6.3 权限与异常处理边界
-
-权限检查和异常处理应放在合适的位置。
-
-| 组件 | 职责 |
+| 资源或状态 | 建议管理范围 |
 |---|---|
-| Middleware | 全局请求处理、请求追踪 |
-| Dependency | 身份认证、接口级权限 |
-| Service | 资源级授权、业务规则 |
-| Repository | 数据查询范围、租户隔离条件 |
-| Exception Handler | 将业务异常转换为 HTTP 响应 |
+| 数据库 Engine | 应用进程 |
+| HTTP Client | 应用进程或特定执行环境 |
+| SQLAlchemy Session | 单次请求或任务工作单元 |
+| 当前认证主体 | 单次请求或受控任务上下文 |
+| Agent 执行状态 | Agent Runtime 或 Checkpoint |
+| 业务任务记录 | 业务数据库 |
+| SSE 连接状态 | 当前连接处理组件 |
+| 消息投递状态 | 消息系统及相关持久化记录 |
 
-例如，领域层可以抛出 `InvalidJobState` 异常，接口层再将其转换为符合 API 契约的 HTTP 错误响应。
+特别是在 Agent 应用中，需要区分业务任务状态与 Agent 内部执行状态。
 
-核心业务逻辑不应直接依赖 `HTTPException`，否则同一业务服务在后台任务或 Agent 工具中复用时，会引入不必要的 HTTP 语义。
+业务任务状态面向产品功能，例如用户是否可以取消任务、任务是否已经完成；Agent 内部状态则描述智能体已经执行到哪个节点、调用过哪些工具、当前上下文是什么。
 
-### 6.4 后台任务与业务服务
+两者可以建立关联，但不应该简单地将 Agent 框架的内部状态作为整个应用业务状态的唯一来源。
 
-HTTP API 和后台 Worker 应当作为不同的业务执行入口，根据需要调用相同的应用服务。
+## 6. 面向 AI 全栈应用的架构设计
 
-![图 6　不同执行入口共享应用服务](assets/08-backend-architecture/06-shared-application-service.svg)
+### 6.1 多种业务访问入口
 
-*图 6　不同执行入口共享应用服务*
+传统后端通常以 HTTP API 作为主要入口，而 AI 后端还可能提供后台 Worker、MCP Server、CLI 和定时任务等多种访问方式。
 
-例如，工业设备诊断能力既可以通过 Web API 调用，也可以通过后台 Worker 批量执行，还可以作为 MCP Tool 提供给 Agent。
+![图 11　面向多种访问入口的应用架构](assets/08-backend-architecture/be08-11-shared-application-service.svg)
 
-只需要针对不同入口实现相应的参数转换、身份与权限检查、资源生命周期管理及结果返回方式，而不必重复实现诊断业务逻辑。
+*图 11　面向多种访问入口的应用架构*
 
-后台任务的投递、重试、状态管理与可靠性机制参见 [BE-06《异步任务与消息队列》](06-background-jobs.md)。
+例如，工业资产检索功能既可以提供给前端用户，也可以作为 MCP Tool 供 Agent 调用，还可以在后台任务中进行批量处理。
 
-## 7. 单体架构与微服务架构
+合理的设计是建立独立的 `AssetSearchService`，由不同访问入口进行参数转换、建立可信的调用者上下文，再调用相同的应用服务。
 
-### 7.1 三种常见组织方式
+不合理的设计是分别在 HTTP 路由、MCP 工具和 Worker 中实现三套资产检索逻辑。
 
-![图 7　三种后端架构方式对比](assets/08-backend-architecture/07-monolith-and-microservices.svg)
+### 6.2 Agent Runtime 与业务后端的关系
 
-*图 7　三种后端架构方式对比*
+在智能体应用中，LangGraph、OpenAI Agents SDK 等框架主要解决 Agent 的执行与协调问题，但它们并不能替代整个业务后端。
+
+| 组件 | 主要职责 |
+|---|---|
+| AgentService | 任务创建、业务授权、状态查询、取消请求 |
+| Agent Runtime | 模型调用、任务规划、工具执行、智能体状态 |
+| Model Gateway | 统一模型调用、供应商适配 |
+| Tool Registry | 工具注册与能力管理 |
+| Knowledge Service | 知识检索及相关业务规则 |
+| Repository | 业务数据持久化 |
+| Event Publisher | 运行事件的发布 |
+| SSE Handler | 将事件传递给前端 |
+
+![图 12　Agent 执行框架与业务应用的职责关系（逻辑视图）](assets/08-backend-architecture/be08-12-agent-runtime-boundary.svg)
+
+*图 12　Agent 执行框架与业务应用的职责关系（逻辑视图）*
+
+例如，当用户创建一个 Agent 任务时，AgentService 首先检查用户权限和业务约束，创建任务记录，再根据执行方式启动 Agent Runtime 或提交后台任务。Agent Runtime 负责具体的模型调用、任务规划和工具执行，并通过统一的业务接口访问受保护的资源。
+
+即使未来将 LangGraph 替换为其他 Agent 框架，用户系统、任务管理、权限体系和业务数据模型也不应该因此全部重写。
+
+### 6.3 AI 框架与业务逻辑的边界
+
+AI 应用中通常存在两种不同性质的流程。
+
+| 流程类型 | 示例 | 主要控制方式 |
+|---|---|---|
+| 确定性业务流程 | 创建任务、检查权限、更新数据库 | 普通程序代码 |
+| 智能体执行流程 | 规划步骤、选择工具、分析结果 | LLM、Agent Runtime |
+
+对于必须严格满足的业务约束，应当使用确定性程序逻辑实现，而不是依赖大模型自行遵守提示词。
+
+例如：
+
+- 用户是否有权访问某个知识库，由授权服务决定。
+- 某个任务是否允许取消，由业务状态机决定。
+- 模型是否还有可用配额，由配额管理组件决定。
+- Agent 是否允许修改工业设备参数，由权限策略和审批机制决定。
+
+Agent 可以提出业务操作请求，但实际执行仍应经过应用服务的验证。
+
+**Agent 是业务系统中的智能执行组件，而不是业务规则和权限体系的最终控制者。**
+
+### 6.4 后台执行与实时通信的边界
+
+在具有长时间 Agent 执行能力的应用中，任务执行与客户端通信应当视为两个独立职责。
+
+![图 13　Agent 任务执行与客户端事件传输的职责划分](assets/08-backend-architecture/be08-13-agent-execution-and-streaming.svg)
+
+*图 13　Agent 任务执行与客户端事件传输的职责划分*
+
+任务创建 API 负责建立任务并返回运行标识，Worker 负责执行任务，Agent Runtime 产生运行事件，SSE 接口负责向客户端传递这些事件。
+
+这样的设计使客户端连接的生命周期与后台任务的生命周期相互独立。对于需要持久化执行的任务，即使浏览器断开连接，任务仍然可以按照自身策略继续运行。
+
+具体后台任务机制参见 [BE-06《后台任务与消息队列》](06-background-jobs.md)，事件契约与连接恢复参见 [BE-07《流式响应与实时通信》](07-streaming-apis.md)。
+
+## 7. 架构选型与演进
+
+### 7.1 单体、模块化单体与微服务
+
+单体与微服务主要描述应用的部署和服务边界，而分层架构与六边形架构主要描述应用内部的代码组织方式。因此，两类概念属于不同层次。
+
+一个单体应用可以采用分层架构，一个微服务内部也可以采用六边形架构。
+
+![图 14　三种常见的应用组织方式](assets/08-backend-architecture/be08-14-monolith-and-microservices.svg)
+
+*图 14　三种常见的应用组织方式*
 
 | 对比维度 | 普通单体 | 模块化单体 | 微服务 |
 |---|---|---|---|
-| 部署方式 | 统一部署 | 统一部署 | 独立部署 |
-| 业务边界 | 可能模糊 | 清晰 | 清晰 |
-| 模块通信 | 函数调用 | 模块接口 | 网络、消息 |
-| 独立扩缩容 | 较困难 | 较困难 | 容易实现 |
-| 开发复杂度 | 初期低 | 适中 | 高 |
-| 运维复杂度 | 低 | 低 | 高 |
+| 部署单元 | 单一应用 | 单一应用 | 多个独立服务 |
+| 业务边界 | 可能模糊 | 明确的逻辑边界 | 明确的服务边界 |
+| 内部通信 | 函数调用 | 模块接口 | 网络或消息 |
+| 独立扩缩容 | 较困难 | 较困难 | 相对容易 |
+| 数据一致性 | 相对简单 | 相对简单 | 更复杂 |
+| 开发与运维成本 | 较低 | 适中 | 较高 |
+| 适用场景 | 小型应用 | 中小型及部分大型应用 | 具有独立服务演进需求的系统 |
 
-### 7.2 什么时候需要拆分服务
+模块化单体（Modular Monolith）通过清晰的业务模块和依赖规则控制应用复杂度，同时保留统一部署的便利性。逻辑分层与单体部署可以共存，并不需要通过独立服务才能实现应用内部的职责分离。参见 [Common Web Application Architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)。
 
-微服务并不天然优于单体架构。服务拆分会引入网络延迟、分布式一致性、接口兼容、监控及故障处理等额外问题。
+### 7.2 AI 应用的架构演进路径
 
-对于 AI 应用，以下情况可以考虑拆分：
+对于中小规模 AI 应用，可以按照实际需求逐步演进。
 
-| 场景 | 拆分原因 |
+![图 15　AI 后端应用的渐进式架构演进](assets/08-backend-architecture/be08-15-architecture-evolution.svg)
+
+*图 15　AI 后端应用的渐进式架构演进*
+
+这一演进思路与 Monolith First 的架构实践相一致：在业务边界尚未稳定时，优先避免过早引入分布式系统的复杂性。参见 [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html)。
+
+以下情况可以成为独立部署或服务拆分的依据。
+
+| 场景 | 拆分依据 |
 |---|---|
-| GPU 模型推理 | 独立的硬件资源与扩缩容需求 |
-| RAG 文档索引 | 大量耗时的后台计算任务 |
-| 长时间运行的 Agent | 独立的执行资源及故障隔离需求 |
-| 公共模型网关 | 多个应用共享模型调用能力 |
-| 工业算法服务 | 独立的依赖环境和算法发布周期 |
+| GPU 推理服务 | 特殊硬件资源与扩缩容需求 |
+| RAG 文档索引 | 与在线查询不同的计算负载 |
+| Agent 执行环境 | 长时间运行、资源隔离与安全约束 |
+| 模型网关 | 多个业务系统共享统一模型能力 |
+| 工业算法服务 | 特殊运行环境、独立依赖与发布周期 |
 
-不过，使用独立 Worker 或模型推理服务，并不意味着整个业务后端必须采用微服务架构。
+需要注意，使用独立 Worker、向量数据库或模型推理服务，并不意味着业务应用本身必须采用微服务架构。
 
-对于中小规模 AI 应用，建议优先采用模块化单体，根据实际业务复杂度、资源需求和团队规模逐步拆分。这与 Monolith First 的架构演进思想一致。参见 [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html)。
+分布式系统的通信、一致性及服务治理机制参见 [SYS-03《分布式系统与微服务》](../10-system-design/03-distributed-systems.md)。
 
-分布式系统和微服务的进一步原理归 [SYS-03《分布式系统与微服务》](../10-system-design/03-distributed-systems.md)。
+### 7.3 常见架构问题
 
-## 8. 面向 AI 全栈开发的推荐后端架构
+| 常见问题 | 具体表现 | 改进方式 |
+|---|---|---|
+| 胖控制器 | 路由函数包含大量业务代码 | 提取应用服务 |
+| 万能 Service | 单个服务承担大量无关业务 | 按业务用例和模块拆分 |
+| 循环依赖 | 多个模块相互导入和调用 | 明确依赖方向、提取协调组件 |
+| ORM 模型泄露 | 数据库模型直接作为所有接口契约 | 在必要边界建立独立模型 |
+| 框架耦合 | 所有业务代码依赖 FastAPI 或 LangGraph | 隔离框架相关实现 |
+| 权限逻辑分散 | 不同访问入口各自实现权限规则 | 建立统一业务授权机制 |
+| 公共模块膨胀 | utils、common 成为无关功能的集合 | 将功能归还所属业务模块 |
+| 过度抽象 | 每个类都对应接口和多层包装 | 根据实际变化需求建立抽象 |
+| 过早微服务化 | 简单业务被拆为大量网络服务 | 优先采用模块化单体 |
 
-综合上述知识，一个具有知识库、AI 对话、Agent 和工业算法调用能力的后端应用，可以采用以下组织方式。
+对于 AI 全栈开发，推荐采用**业务模块划分、模块内适度分层、关键外部依赖隔离、按需独立部署**的应用架构。不必为了完整实现 DDD 或 Clean Architecture 而增加大量没有实际职责的组件。
 
-![图 8　面向 AI 全栈应用的后端模块化架构示例](assets/08-backend-architecture/08-ai-backend-architecture.svg)
+## 8. 知识自检
 
-*图 8　面向 AI 全栈应用的后端模块化架构示例*
+### 架构基础
 
-在这一架构中，FastAPI 负责提供访问入口，应用服务负责业务流程，领域模块负责核心业务规则，Repository 负责数据库访问，Adapter 负责外部能力集成，Worker 负责后台执行。
+- [ ] 能够区分代码设计、后端应用架构与系统架构。
+- [ ] 理解关注点分离、高内聚、低耦合与信息隐藏。
+- [ ] 能够解释接口层、应用层、领域层和基础设施层的职责。
+- [ ] 理解 Application Service、Domain Service、Repository 和 Adapter 的区别。
 
-尤其需要注意，LangChain、LangGraph、MCP 和模型 SDK 都是应用使用的技术组件，并不能替代整个后端应用架构。用户管理、业务权限、事务边界、任务生命周期及数据持久化仍然需要由应用自身负责。
+### 依赖与模块设计
 
-## 9. 知识自检
+- [ ] 能够区分运行时调用方向与源码依赖方向。
+- [ ] 理解依赖倒置、依赖注入、控制反转和组合根。
+- [ ] 能够解释六边形架构中的 Port 和 Adapter。
+- [ ] 理解按层组织与按业务模块组织的优缺点。
+- [ ] 能够识别并处理模块之间的循环依赖。
+- [ ] 理解 API Schema、DTO、Domain Model 和 ORM Model 的不同职责。
 
-对于 AI 全栈开发岗位，能够准确解释以下问题，即可认为基本掌握本篇知识。
+### AI 应用架构
 
-### 知识掌握进度
-
-- [ ] 什么是高内聚、低耦合和关注点分离？
-- [ ] 为什么不应该将所有业务逻辑写入 FastAPI 路由函数？
-- [ ] Router、Service、Domain、Repository 和 Adapter 分别负责什么？
-- [ ] Pydantic 模型、领域模型和 ORM 模型有什么区别？
-- [ ] 依赖注入和依赖倒置有什么区别？
-- [ ] 如何降低 AI 应用对特定模型供应商的依赖？
-- [ ] 为什么不应该在数据库事务中长时间等待 LLM 响应？
-- [ ] 如何让 API、Worker 和 Agent Tool 复用相同的业务逻辑？
-- [ ] 按层组织与按业务模块组织有什么区别？
-- [ ] 什么是模块化单体，什么时候需要拆分微服务？
+- [ ] 能够确定业务规则、资源授权及事务的合理归属。
+- [ ] 能够设计 HTTP API、Worker 和 MCP Tool 共享的应用服务。
+- [ ] 理解 AgentService 与 Agent Runtime 的职责区别。
+- [ ] 理解智能体执行状态与业务任务状态的区别。
+- [ ] 能够解释为什么权限和关键业务约束不能完全交给 LLM 决定。
+- [ ] 能够比较普通单体、模块化单体与微服务，并根据需求进行选型。
 
 ## 参考资料
 
-1. [FastAPI — Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/)
-2. [Patterns of Enterprise Application Architecture — Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html)
-3. [Patterns of Enterprise Application Architecture — Repository](https://martinfowler.com/eaaCatalog/repository.html)
-4. [Martin Fowler — Dependency Injection](https://martinfowler.com/articles/injection.html)
-5. [Microsoft Azure Architecture Center — N-tier Architecture](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/n-tier)
-6. [Martin Fowler — Monolith First](https://martinfowler.com/bliki/MonolithFirst.html)
+| 资料 | 主要内容 |
+|---|---|
+| [FastAPI — Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/) | 多文件应用组织 |
+| [Service Layer](https://martinfowler.com/eaaCatalog/serviceLayer.html) | 应用服务层模式 |
+| [Repository](https://martinfowler.com/eaaCatalog/repository.html) | 仓储模式 |
+| [Dependency Injection](https://martinfowler.com/articles/injection.html) | 依赖注入与控制反转 |
+| [Hexagonal Architecture](https://alistair.cockburn.us/hexagonal-architecture/) | 端口与适配器架构 |
+| [Common Web Application Architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) | 分层架构与整洁架构 |
+| [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html) | 单体优先与渐进式架构演进 |
