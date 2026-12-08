@@ -989,7 +989,22 @@ depends_on:
 
 但容器化并不意味着必须采用微服务架构。一个模块化单体 FastAPI 应用，同样可以通过一个后端容器与独立数据库容器组合运行。
 
-### 12.2 API 服务与 Worker 复用镜像
+### 12.2 API 服务与 Worker 容器部署
+
+Worker（工作进程）容器是专门用于执行后台任务的容器。它并不是 Docker 提供的特殊容器类型，而是根据应用程序的运行职责定义的一种服务。
+
+在典型的 AI 应用中，Backend 容器负责接收用户请求、提供业务 API 和实时响应；Worker 容器负责执行文档解析、批量向量化、长时间 Agent 工作流等后台任务。两者通常通过 Redis 等消息中间件实现任务传递。例如，Backend 在可靠受理文档处理任务后即可返回任务 ID，Worker 从任务队列获取任务，独立执行并将业务任务状态及结果保存至数据库。
+
+![Backend 与 Worker 容器的职责分离](assets/05-docker-and-compose/13a-worker-deployment.svg)
+
+*图 13a：Backend 与 Worker 容器的职责分离*
+
+将 Worker 独立部署具有以下优势：
+
+- **请求与任务解耦：** API 服务不必等待耗时任务完成即可响应用户。
+- **资源隔离：** 可以分别为 Backend 和 Worker 配置 CPU、内存及 GPU 资源，减少不同服务之间的资源争抢。
+- **独立扩容：** 根据后台任务数量增加 Worker 容器，而不必同步增加 API 服务实例。
+- **故障隔离：** Worker 进程异常退出不会直接导致 API 服务进程退出。
 
 AI 应用的 Web API 和后台任务 Worker 经常使用相同的 Python 代码与依赖，但运行不同的入口程序。
 
@@ -1016,7 +1031,17 @@ services:
 
 这种方式能够保持 API 与 Worker 的代码版本和依赖环境一致，同时允许两种服务独立启动、停止及扩展。
 
-后台任务和消息队列的工作机制参见 [BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)。
+Worker 通常不需要向宿主机发布端口，因为它主动连接消息队列获取任务，而不是直接接收用户的 HTTP 请求。Backend、Worker 和 Redis 可以通过 Docker Compose 的内部网络通信。
+
+当后台任务数量增加时，可以通过 Docker Compose 扩展 Worker 实例：
+
+```bash
+docker compose up -d --scale worker=3
+```
+
+在各 Worker 连接同一消息代理并订阅同一任务队列的情况下，多个 Worker 容器可以并行消费任务，从而提高整体任务处理能力。实际吞吐量仍受宿主机资源、数据库及外部模型 API 等因素限制。
+
+后台任务的提交、消费、确认、重试及可靠执行机制参见 [BE-10《后台任务与消息队列》](../03-backend/10-background-jobs.md)。
 
 ### 12.3 GPU 容器与本地模型部署
 
