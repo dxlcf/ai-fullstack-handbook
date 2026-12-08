@@ -23,7 +23,7 @@
 
 ## 2. 知识索引
 
-点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（89 篇已完成教程、2 篇待生成）。
+点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（90 篇已完成教程、1 篇待生成）。
 
 <details>
 <summary><b>01. 计算机与开发基础</b></summary>
@@ -52,11 +52,11 @@
 | DB-04 | [数据库事务、并发控制与持久化](docs/02-data/04-transactions-and-durability.md) | P0 | ACID、事务隔离、MVCC、锁、日志、持久化与崩溃恢复。 |
 | DB-05 | [键值存储与缓存](docs/02-data/05-key-value-storage-and-caching.md) | P0 | 键值模型、Redis 数据结构、TTL、持久化、缓存模式与一致性。 |
 | DB-06 | [文件与对象存储](docs/02-data/06-file-and-object-storage.md) | P1 | 文件元数据、对象存储、上传下载、签名 URL 与生命周期管理。 |
-| DB-07 | [向量存储与检索](docs/02-data/07-vector-storage-and-retrieval.md) | P0 | **待生成。** 向量存储、ANN、HNSW、IVF、pgvector 及专用向量数据库。 |
+| DB-07 | [向量存储与检索](docs/02-data/07-vector-storage-and-retrieval.md) | P0 | 向量存储、ANN、HNSW、IVF、pgvector 及专用向量数据库。 |
 | DB-08 | [全文检索与搜索引擎](docs/02-data/08-full-text-search.md) | P1 | **待生成。** 倒排索引、分词、全文检索、Elasticsearch 与 OpenSearch。 |
 | DB-09 | [文档数据库与图数据库](docs/02-data/09-document-and-graph-databases.md) | P2 | MongoDB 文档模型、Neo4j 图模型及适用场景。 |
 
-本模块正在重构。DB-01、DB-02、DB-03、DB-04 已完成重新撰写，DB-05、DB-06、DB-09 已迁移并可阅读；其余两篇仅保留待生成专题入口，不包含原正文。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)，后续按新目录逐篇生成。
+本模块正在重构。DB-01、DB-02、DB-03、DB-04、DB-07 已完成重新撰写，DB-05、DB-06、DB-09 已迁移并可阅读；DB-08 仅保留待生成专题入口，不包含原正文。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)，后续按新目录逐篇生成。
 
 </details>
 
