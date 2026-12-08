@@ -23,7 +23,7 @@
 
 ## 2. 知识索引
 
-点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（90 篇已完成教程、1 篇待生成）。
+点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、91 个专题（91 篇已完成教程）。
 
 <details>
 <summary><b>01. 计算机与开发基础</b></summary>
@@ -53,10 +53,10 @@
 | DB-05 | [键值存储与缓存](docs/02-data/05-key-value-storage-and-caching.md) | P0 | 键值模型、Redis 数据结构、TTL、持久化、缓存模式与一致性。 |
 | DB-06 | [文件与对象存储](docs/02-data/06-file-and-object-storage.md) | P1 | 文件元数据、对象存储、上传下载、签名 URL 与生命周期管理。 |
 | DB-07 | [向量存储与检索](docs/02-data/07-vector-storage-and-retrieval.md) | P0 | 向量存储、ANN、HNSW、IVF、pgvector 及专用向量数据库。 |
-| DB-08 | [全文检索与搜索引擎](docs/02-data/08-full-text-search.md) | P1 | **待生成。** 倒排索引、分词、全文检索、Elasticsearch 与 OpenSearch。 |
+| DB-08 | [全文检索与搜索引擎](docs/02-data/08-full-text-search.md) | P1 | 倒排索引、分词、全文检索、Elasticsearch 与 OpenSearch。 |
 | DB-09 | [文档数据库与图数据库](docs/02-data/09-document-and-graph-databases.md) | P2 | MongoDB 文档模型、Neo4j 图模型及适用场景。 |
 
-本模块正在重构。DB-01、DB-02、DB-03、DB-04、DB-07 已完成重新撰写，DB-05、DB-06、DB-09 已迁移并可阅读；DB-08 仅保留待生成专题入口，不包含原正文。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)，后续按新目录逐篇生成。
+本模块已完成重构，9 篇教程均可阅读。DB-01、DB-02、DB-03、DB-04、DB-07、DB-08 已完成重新撰写，DB-05、DB-06、DB-09 已迁移。原教程与图示见[重构前版本](https://github.com/dxlcf/ai-fullstack-handbook/tree/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data)。
 
 </details>
 
@@ -206,7 +206,7 @@
 | P1 | 进阶知识，根据岗位需求深入学习。 |
 | P2 | 拓展知识，根据个人方向选择性学习。 |
 
-**编号与学习记录：** 表中的编号用于展示和学习顺序；已有学习记录的永久 ID 保持不变，重编号教程通过 YAML `doc_id` 标识。原 Python 模块已并入后端开发；旧 PY-03 的收藏、笔记及学习记录可在网站个人知识中心查看和按需迁移。数据库模块中，原 DB-03、DB-04、DB-08 的永久 ID 分别保留在新 DB-05、DB-06、DB-09；其余旧数据库 ID 已退役，待生成专题采用新永久 ID，旧阅读记录不会自动继承。详见[网站维护说明](website/README.md#教程重编号与旧记录迁移)。
+**编号与学习记录：** 表中的编号用于展示和学习顺序；已有学习记录的永久 ID 保持不变，重编号教程通过 YAML `doc_id` 标识。原 Python 模块已并入后端开发；旧 PY-03 的收藏、笔记及学习记录可在网站个人知识中心查看和按需迁移。数据库模块中，原 DB-03、DB-04、DB-08 的永久 ID 分别保留在新 DB-05、DB-06、DB-09；其余旧数据库 ID 已退役，重新撰写的专题采用新永久 ID，旧阅读记录不会自动继承。详见[网站维护说明](website/README.md#教程重编号与旧记录迁移)。
 
 根据已有知识基础、专题前置依赖及目标岗位安排学习顺序。各知识专题包含学习目标、核心知识、技术原理、工程应用及参考资料。
 
