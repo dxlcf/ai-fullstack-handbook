@@ -167,7 +167,7 @@
 | EN-05 | [Docker 与 Docker Compose](docs/08-engineering/05-docker-and-compose.md) | P0 | 镜像、容器、Dockerfile、网络、数据卷与多服务编排。 |
 | EN-06 | [云服务与反向代理](docs/08-engineering/06-cloud-and-reverse-proxy.md) | P1 | 云服务器、域名、防火墙、Nginx、TLS 终止与服务部署拓扑。 |
 | EN-07 | [CI/CD 与 GitHub Actions](docs/08-engineering/07-ci-cd.md) | P1 | 持续集成、持续交付、自动化测试、构建、发布与回滚。 |
-| EN-08 | [开源模型推理与服务化](docs/08-engineering/08-model-serving.md) | P1 | Ollama、vLLM、模型量化、推理服务、显存管理与性能权衡。 |
+| EN-08 | [大模型私有化部署与算力选型](docs/08-engineering/08-model-serving.md) | P1 | 企业私有化部署、模型规模与量化、NVIDIA 和国产算力、显存与并发容量、性能压测及成本验收。 |
 | EN-09 | [Kubernetes 与容器编排概览](docs/08-engineering/09-kubernetes.md) | P2 | Pod、Deployment、Service、容器调度、存储及扩缩容机制。 |
 | EN-10 | [AI 辅助开发与代码审查](docs/08-engineering/10-ai-assisted-development.md) | P1 | AI Coding、需求拆解、代码生成、重构、调试、审查与测试验证。 |
 
