@@ -19,11 +19,11 @@
 | [07. AI Agent、MCP 与智能体工程](docs/07-agent/) | 智能体原理、任务规划、工具调用、状态管理与智能体框架 |
 | [08. 工程化、部署与安全](docs/08-engineering/) | 软件测试、容器化、持续集成、可观测性与安全防护 |
 | [09. 系统设计与架构](docs/09-system-design/) | 应用架构、系统可靠性、分布式系统与 AI 系统设计 |
-| [10. 智能制造与工业 AI](docs/10-industrial-ai/) | 工业数据、算法服务、工业智能体、数字孪生与工业仿真及行业应用架构 |
+| [10. 智能制造与工业 AI](docs/10-industrial-ai/) | 工业数据、算法服务、工业智能体、数字孪生与工业仿真、AI 工业设计及行业应用架构 |
 
 ## 2. 知识索引
 
-点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、92 个专题（92 篇已完成教程）。
+点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、93 个专题（93 篇已完成教程）。
 
 <details>
 <summary><b>01. 计算机与开发基础</b></summary>
@@ -196,6 +196,7 @@
 | IND-04 | [工业 AI 安全与治理](docs/10-industrial-ai/04-industrial-ai-governance.md) | P1 | OT/IT 安全边界、工业数据治理、操作审批、结果溯源与失效安全。 |
 | IND-05 | [具身智能体与视觉语言动作模型](docs/10-industrial-ai/05-embodied-agents.md) | P2 | 具身智能、VLA、示范学习、动作块预测、闭环执行、机器人仿真与工业应用。 |
 | IND-06 | [数字孪生与工业仿真](docs/10-industrial-ai/06-digital-twin-and-simulation.md) | P1 | 数字孪生对象与资产建模、三维场景、状态同步、工业仿真、系统架构、Agent 集成及虚拟调试。 |
+| IND-07 | [AI 驱动的工业设计](docs/10-industrial-ai/07-ai-driven-industrial-design.md) | P2 | CAD 几何表示、参数化建模、程序化 CAD、Text-to-CAD、多模态生成、工业设计 Agent、工程验证及全栈架构。 |
 
 </details>
 
