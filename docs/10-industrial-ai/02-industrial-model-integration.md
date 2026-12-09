@@ -1,438 +1,282 @@
 ---
+doc_id: IND-02
 read_date: null
 is_read: false
 mastery: null
 ---
 
-# 工业算法与工具服务化
+# IND-02 工业算法与工具服务化
 
 - **教程 ID：** IND-02
-- **所属模块：** 智能制造与工业 AI（`11-industrial-ai`）
+- **所属模块：** 10. 智能制造与工业 AI
 - **学习优先级：** P1（进阶）
-- **前置知识：** [IND-01《工业业务系统与数据体系》](01-industrial-systems-and-data.md)、[AG-03《Agent 工具设计与执行》](../07-agent/03-agent-tools.md)、[BE-08《SQLAlchemy 与数据库访问》](../03-backend/08-orm-and-migrations.md)、[LM-10《大模型应用评测基础》](../05-llm/10-llm-evaluation.md)
-- **参考资料查阅日期：** 2026-12-01
-- **最后更新日期：** 2026-12-01
+- **前置知识：** [IND-01《工业业务系统与数据体系》](01-industrial-systems-and-data.md)、[BE-06《数据建模与数据验证》](../03-backend/06-pydantic.md)、[AG-03《Agent 工具设计与执行》](../07-agent/03-agent-tools.md)
+- **参考资料查阅日期：** 2026-12-09
+- **最后更新日期：** 2026-12-09
 
-## 1. 学习目标与适用范围
+## 1. 工业算法体系及其与 LLM 的关系
 
-工业 AI 应用不仅需要大语言模型（LLM）提供自然语言理解、知识问答和任务规划能力，还需要传统工业算法提供专业的数据分析、预测、诊断、优化和仿真能力。
+工业 AI 并不等同于将大语言模型应用于工业场景。一个完整的工业 AI 系统通常需要将传统科学计算、机器学习、深度学习、运筹优化、工业仿真与大语言模型结合起来，共同完成工业数据分析和业务决策任务。
 
-例如：
+对于 AI 全栈开发工程师而言，除了掌握 LLM、RAG 和 Agent，还需要理解各类专业算法的能力边界，并能够将这些算法转化为业务系统和智能体可以可靠调用的软件服务。
 
-- 使用信号处理与机器学习算法进行设备故障诊断；
-- 使用回归模型预测产品质量；
-- 使用运筹优化算法生成生产调度方案；
-- 使用计算机视觉模型检测产品缺陷；
-- 使用仿真模型评估生产方案。
+### 1.1 工业算法的技术体系
 
-这些算法通常以科研代码、Python 脚本、模型文件、专业软件或独立计算程序的形式存在。
+| 应用方向 | 主要任务 | 代表性算法 | 开源实现 |
+|---|---|---|---|
+| 工业视觉 | 缺陷识别、尺寸检测、目标定位 | CNN、YOLO、图像分割 | Ultralytics、OpenCV |
+| 视觉异常检测 | 未知缺陷检测、异常区域定位 | PatchCore、PaDiM、EfficientAD | Anomalib |
+| 设备状态监测 | 运行异常识别 | Isolation Forest、LOF、自编码器 | PyOD |
+| 设备故障诊断 | 故障类型及原因分析 | FFT、包络分析、时序分类 | SciPy、Aeon |
+| 时序预测 | 温度、能耗、负载趋势预测 | ARIMA、Transformer、时序基础模型 | Chronos、TimesFM |
+| 预测性维护 | 退化趋势、剩余使用寿命预测 | 回归模型、生存分析、退化模型 | scikit-learn、PyTorch |
+| 产品质量预测 | 质量指标、不合格风险预测 | XGBoost、随机森林、神经网络 | XGBoost、scikit-learn |
+| 生产调度 | 任务排序、资源分配 | MILP、CP-SAT、启发式算法 | OR-Tools、frePPLe |
+| 工艺优化 | 工艺参数寻优 | 贝叶斯优化、多目标优化 | Optuna、pymoo |
+| 工业仿真 | 生产系统及物理过程模拟 | 离散事件仿真、物理仿真 | SimPy 等 |
 
-AI 全栈开发工程师需要解决的问题，是如何将这些专业算法转化为能够被 Web 应用、业务系统和 Agent 可靠调用的软件能力。
+工业算法既包括需要训练的机器学习模型，也包括不需要训练的信号处理、数学优化、规则判断和机理计算程序。因此，工业算法服务化的范围比一般意义上的模型推理服务更广。
 
-| 知识内容 | 掌握要求 |
-|---|---|
-| 常见工业算法及其应用 | 理解输入、输出及适用范围 |
-| 工业算法服务化 | 重点掌握 |
-| 算法输入输出契约 | 重点掌握 |
-| 时序数据与特征处理 | 重点掌握工程方法 |
-| 同步推理与异步计算 | 掌握选型 |
-| 算法与模型版本管理 | 重点掌握 |
-| 算法置信度与结果验证 | 重点掌握 |
-| Agent Tool 与 MCP 接入 | 掌握集成方式 |
+### 1.2 工业算法与 LLM 的职责划分
 
-本篇不深入信号处理、机器学习、运筹优化、数字孪生等领域的数学推导，也不重复 FastAPI、MCP 和 Agent 工具的通用 API，而是重点讲解工业算法与 AI 全栈应用之间的工程衔接。
+![图 1　工业算法与 LLM 的能力分工](assets/02-industrial-model-integration/01-industrial-capability-roles.svg)
 
-## 2. 工业算法与大语言模型的关系
+*图 1　工业算法与 LLM 的能力分工*
 
-### 2.1 常见工业算法
+例如，用户提出“分析某台电机最近一小时的振动数据，判断是否存在轴承故障，并给出维修建议”。
 
-工业算法并不局限于深度学习模型，还包括统计分析、规则判断、数学优化和机理仿真等计算方法。
-
-| 应用领域 | 常见算法或技术 | 主要目标 |
-|---|---|---|
-| 故障诊断 | FFT、特征提取、SVM、CNN | 判断设备故障类型 |
-| 异常检测 | 统计阈值、Isolation Forest、自编码器 | 发现异常运行状态 |
-| 预测性维护 | 时序预测、生存分析、剩余寿命预测 | 评估维护需求 |
-| 质量预测 | 线性回归、随机森林、XGBoost、神经网络 | 预测质量指标或不合格风险 |
-| 生产调度 | MILP、CP-SAT、遗传算法 | 优化任务与资源分配 |
-| 工业视觉 | 图像分类、目标检测、图像分割 | 识别产品缺陷 |
-| 工艺优化 | 贝叶斯优化、多目标优化 | 寻找合适的工艺参数 |
-| 工业仿真 | 离散事件仿真、物理机理模型 | 评估生产或工程方案 |
-
-其中：
-
-- FFT（Fast Fourier Transform）：快速傅里叶变换。
-- SVM（Support Vector Machine）：支持向量机。
-- CNN（Convolutional Neural Network）：卷积神经网络。
-- MILP（Mixed-Integer Linear Programming）：混合整数线性规划。
-- CP-SAT：基于约束规划与 SAT 求解技术的求解器。
-
-对于 AI 全栈开发岗位，不要求重新研究所有工业算法，但需要理解它们能够解决什么问题、需要什么数据，以及计算结果具有什么含义。
-
-### 2.2 工业算法与 LLM 的职责划分
-
-传统工业算法与大语言模型具有不同的能力特点。
+在合理的系统架构中，LLM 负责理解需求、识别设备、确定分析范围并选择工具；工业数据服务负责获取振动信号；信号处理和诊断算法负责计算频谱、提取特征和识别候选故障；RAG 系统负责检索设备手册与维修规程；最终由 LLM 综合计算结果与知识证据，生成诊断报告。
 
 | 对比维度 | 专业工业算法 | 大语言模型 |
 |---|---|---|
-| 主要输入 | 数值、信号、图像、约束条件 | 文本、多模态内容、工具结果 |
-| 主要输出 | 数值、分类、预测、优化方案 | 自然语言、结构化内容、工具调用请求 |
-| 核心优势 | 专业计算、定量分析、约束求解 | 语义理解、知识整合、任务协调 |
-| 结果验证 | 数值误差、领域规则、约束检查 | 事实一致性、任务完成度、证据支持 |
-| 适用范围 | 明确的计算任务 | 灵活的语言与综合分析任务 |
+| 核心能力 | 数值计算、预测、识别、约束求解 | 语义理解、任务协调、知识整合 |
+| 输入 | 数值、图像、信号、约束条件 | 文本、多模态内容、工具结果 |
+| 输出 | 数值、类别、预测序列、优化方案 | 自然语言、结构化内容、工具调用请求 |
+| 结果评价 | 数值误差、分类指标、约束满足情况 | 事实一致性、任务完成度、证据支持 |
+| 主要局限 | 依赖任务定义、数据质量及适用条件 | 幻觉、数值计算不可靠、执行结果不确定 |
 
-例如，当用户提出：
+**工业算法负责专业计算，LLM 负责理解、协调与解释，业务规则和专业人员负责必要的验证与决策。**
 
-> 分析 MOTOR-001 最近一小时的振动数据，判断是否存在轴承故障，并给出检查建议。
+## 2. 工业视觉与异常检测
 
-合理的职责划分是：
+### 2.1 工业视觉的主要任务
 
-1. LLM 理解用户意图，确定设备和时间范围。
-2. 数据查询服务获取设备振动数据。
-3. 信号处理算法提取时域和频域特征。
-4. 故障诊断模型识别可能的故障类型。
-5. RAG 检索设备手册和维修规程。
-6. LLM 综合算法结果与文档证据，生成分析报告。
+工业视觉（Industrial Vision）主要通过相机、图像处理算法和机器学习模型获取产品或生产环境的信息，应用于表面缺陷检测、装配检查、尺寸测量、机器人定位等场景。
 
-![图 1　LLM、工业算法与知识检索的职责分工（逻辑关系，不代表并行执行顺序）](assets/02-industrial-model-integration/01-llm-algorithm-roles.svg)
+根据任务目标，可以将工业视觉划分为以下几种类型。
 
-*图 1　LLM、工业算法与知识检索的职责分工（逻辑关系，不代表并行执行顺序）*
+![图 2　不同工业视觉任务的输出形式示意](assets/02-industrial-model-integration/02-vision-output-types.svg)
 
-**专业算法负责计算，LLM 负责理解、协调与解释，业务规则和专业人员负责必要的验证与确认。**
+*图 2　不同工业视觉任务的输出形式示意*
 
-不应让 LLM 直接替代经过验证的数值计算、故障识别、数学优化或工业控制程序。
+| 视觉任务 | 主要输出 | 工业应用 |
+|---|---|---|
+| 图像分类 | 图像所属类别 | 产品合格与不合格判断 |
+| 目标检测 | 类别、检测框、评分 | 裂纹、划痕、零部件缺失检测 |
+| 图像分割 | 像素级掩码 | 缺陷面积计算、精细定位 |
+| 异常检测 | 异常评分、异常热力图 | 未知类型的表面缺陷识别 |
+| 关键点检测 | 特征点坐标 | 装配检查、姿态估计 |
+| 传统机器视觉 | 尺寸、距离、轮廓等 | 尺寸测量、几何检测 |
 
-## 3. 工业算法的服务化
+工业视觉不一定需要深度学习。例如，在光照稳定、产品形状固定的检测环境中，OpenCV 提供的阈值分割、边缘检测和轮廓分析可能已经能够满足要求。
 
-### 3.1 什么是算法服务化
+### 2.2 Ultralytics：目标检测与图像分割
 
-算法服务化（Algorithm Serving）是指将原本独立运行的算法封装为具有明确输入输出契约、可通过程序调用、可独立管理和验证的软件能力。
+[Ultralytics](https://github.com/ultralytics/ultralytics) 提供了 YOLO 系列模型的训练、验证、推理和部署接口，适合开发目标检测、图像分割及其他视觉应用。
 
-例如，在科研环境中，一个故障诊断程序可能需要人工完成以下操作：
+在工业缺陷检测场景中，如果已经拥有划痕、裂纹、凹坑等类别的标注数据，可以训练相应的检测模型，再将训练完成的权重封装为视觉检测服务。
 
-```text
-读取 CSV 文件
-    ↓
-数据预处理
-    ↓
-特征提取
-    ↓
-加载训练好的模型
-    ↓
-执行故障诊断
-    ↓
-输出结果和图表
+**安装依赖：**
+
+```bash
+uv add ultralytics
 ```
 
-完成服务化后，业务系统只需要提交设备标识和分析时间范围，算法服务负责执行内部计算，并返回标准化的诊断结果。
+**调用已训练的工业缺陷检测模型：**
 
-| 对比维度 | 科研算法代码 | 工程化算法服务 |
-|---|---|---|
-| 使用方式 | 人工运行脚本 | 函数、API 或工具调用 |
-| 输入 | 本地文件、手动变量 | 标准化数据契约 |
-| 输出 | 控制台、图表、文件 | 结构化结果及资源引用 |
-| 参数管理 | 修改代码 | 配置与请求参数 |
-| 模型管理 | 本地模型文件 | 明确的模型版本 |
-| 异常处理 | 人工排查 | 标准化异常与状态 |
-| 执行环境 | 个人计算机 | 可部署的运行环境 |
-| 结果追溯 | 实验记录 | 持久化运行记录 |
-| 使用者 | 算法研究人员 | Web 应用、业务系统、Agent |
+```python
+from ultralytics import YOLO
 
-算法服务化并不意味着必须使用微服务架构。它首先是一种**计算能力封装与工程化交付方式**。
+detector = YOLO("weights/industrial-defects.pt")
 
-### 3.2 算法服务的内部结构
 
-一个具有代表性的工业算法服务可以划分为以下几个部分。
+def detect_defects(image_path: str) -> list[dict]:
+    result = detector.predict(
+        source=image_path,
+        conf=0.5,
+        verbose=False
+    )[0]
 
-![图 2　工业算法服务的内部逻辑结构](assets/02-industrial-model-integration/02-algorithm-service-architecture.svg)
+    defects = []
 
-*图 2　工业算法服务的内部逻辑结构*
+    for box in result.boxes:
+        class_id = int(box.cls.item())
 
-其中，算法核心应尽可能独立于 Web 框架、数据库和 Agent 框架，以便进行单元测试、算法替换以及多场景复用。
+        defects.append({
+            "category": result.names[class_id],
+            "score": float(box.conf.item()),
+            "bbox": box.xyxy[0].cpu().tolist()
+        })
 
-### 3.3 不同的算法封装方式
+    return defects
+```
 
-| 封装方式 | 主要特点 | 适用场景 |
-|---|---|---|
-| Python 函数或模块 | 直接调用，开发成本低 | 小型算法、同一应用内部使用 |
-| REST API | 跨进程、跨语言、接口明确 | 独立算法服务 |
-| gRPC | 强类型契约，支持高效的二进制通信 | 有明确性能需求的内部服务 |
-| 消息队列与 Worker | 支持耗时任务和资源隔离 | 调度优化、复杂仿真 |
-| 专用模型推理服务 | 面向模型推理和计算资源管理 | 深度学习、工业视觉 |
-| MCP Server | 向 AI 应用提供标准化工具接入 | Agent 和 Copilot 集成 |
+其中，`industrial-defects.pt` 是自行训练或获取的、适用于目标工业场景的模型权重，并非 Ultralytics 自带的通用工业缺陷模型。
 
-这些方式可以组合使用。例如，MCP Server 可以调用 REST API，而 REST API 可以将耗时任务提交给后台 Worker。
+Ultralytics 的 `Results` 对象提供检测框、类别、评分以及分割掩码等结果，可进一步转换为业务系统需要的 JSON 数据。参见 [Predict Mode](https://docs.ultralytics.com/modes/predict/)。
 
-对于规模适中的工业 AI 应用，优先采用 **Python 算法模块 + FastAPI + 按需引入的后台 Worker**，不必从一开始就建设复杂的算法服务平台。
-
-## 4. 常见工业算法的服务接口
-
-工业算法服务设计的第一步，是明确算法能够接收什么数据、完成什么计算，以及返回什么结果。
-
-### 4.1 设备故障诊断
-
-设备故障诊断（Fault Diagnosis）主要用于识别设备是否存在异常及可能的故障类型。
-
-典型计算流程为：
-
-![图 3　基于特征提取的典型设备故障诊断流程（示意信号，非真实测量数据）](assets/02-industrial-model-integration/03-fault-diagnosis-flow.svg)
-
-*图 3　基于特征提取的典型设备故障诊断流程（示意信号，非真实测量数据）*
-
-部分深度学习模型也可以直接使用原始信号或信号转换后的表示，不一定需要人工构造全部特征。
-
-| 输入 | 输出 |
-|---|---|
-| 设备标识 | 异常状态 |
-| 分析时间窗口 | 候选故障类型 |
-| 振动、温度、电流等数据 | 模型评分或概率估计 |
-| 采样频率、传感器信息 | 关键特征 |
-| 设备转速、负载等工况 | 数据质量与适用性说明 |
-
-接口示例：`POST /api/v1/diagnoses`
-
-需要注意，异常检测与故障诊断并不完全相同。发现设备偏离正常状态，不代表已经确定具体故障原因。
-
-### 4.2 产品质量预测
-
-质量预测（Quality Prediction）主要根据生产条件和过程数据，预测产品质量指标或不合格风险。
-
-| 输入 | 输出 |
-|---|---|
-| 产品、批次或工单标识 | 预测质量指标 |
-| 工艺参数 | 不合格概率估计 |
-| 设备运行数据 | 预测区间（若模型支持） |
-| 原材料属性 | 模型适用性说明 |
-| 工艺版本 | 相关影响因素 |
-
-接口示例：`POST /api/v1/quality-predictions`
-
-例如，利用加工温度、压力、速度和原材料特征预测产品尺寸偏差。
-
-工程实现中需要特别关注预测时点：如果目标是在产品加工结束前预测质量，就不能使用该时点之后才产生的质量检测结果作为输入特征。
-
-### 4.3 生产调度与优化
-
-生产调度（Production Scheduling）需要在资源和业务约束下，寻找合理的任务执行方案。
-
-| 输入 | 输出 |
-|---|---|
-| 生产订单 | 任务执行顺序 |
-| 设备与人员资源 | 设备分配结果 |
-| 工序依赖关系 | 计划开始和结束时间 |
-| 加工时长及交付期限 | 目标函数值 |
-| 调度约束及优化目标 | 求解状态、最优性信息 |
-
-例如，最小化所有生产任务的最大完工时间（Makespan）：
-
-$$
-\min C_{\max}
-$$
-
-其中：
-
-$$
-C_{\max}=\max_i C_i
-$$
-
-$C_i$ 表示第 $i$ 个任务的完成时间。
-
-实际求解还需要考虑设备容量、工序顺序、资源冲突、维护计划等约束。
-
-![图 4　生产调度算法返回的甘特图示例（虚构任务及计算结果）](assets/02-industrial-model-integration/04-scheduling-gantt.svg)
-
-*图 4　生产调度算法返回的甘特图示例（虚构任务及计算结果）*
-
-调度服务不能只返回任务列表，还应明确求解状态。例如，OR-Tools CP-SAT 定义了以下状态。参见 [CP-SAT Solver](https://developers.google.com/optimization/cp/cp_solver)。
-
-| 求解状态 | 含义 |
-|---|---|
-| `OPTIMAL` | 找到可行解，并证明其最优性 |
-| `FEASIBLE` | 找到可行解，但未证明最优 |
-| `INFEASIBLE` | 已证明不存在可行解 |
-| `UNKNOWN` | 求解终止时尚未确定上述结果 |
-| `MODEL_INVALID` | 求解模型未通过验证 |
-
-接口示例：`POST /api/v1/scheduling-jobs`
-
-**求解器超时不等于无解，找到可行解也不等于找到了最优解。**
-
-### 4.4 工业视觉检测
-
-工业视觉服务主要使用图像分类、目标检测和图像分割等模型完成质量检测。
-
-![图 5　三种工业视觉任务的输出差异](assets/02-industrial-model-integration/05-vision-task-types.svg)
-
-*图 5　三种工业视觉任务的输出差异*
-
-| 输入 | 输出 |
-|---|---|
-| 图像或图像资源 ID | 缺陷类别 |
-| 产品型号 | 分类评分 |
-| 相机及检测工位信息 | 缺陷位置 Bounding Box |
-| 图像尺寸及必要的标定信息 | 分割掩码 Mask |
-| 检测模型版本 | 检测结果与图像资源引用 |
-
-接口示例：`POST /api/v1/visual-inspections`
-
-原始图像和分割掩码通常可以存储在对象存储中，算法服务返回资源标识及必要的结构化结果。
-
-相关知识参见 [DB-06《文件与对象存储》](../02-data/06-file-and-object-storage.md) 和 [LM-09《多模态模型应用》](../05-llm/09-multimodal-models.md)。
-
-### 4.5 工业仿真
-
-工业仿真（Industrial Simulation）用于模拟生产系统、设备或物理过程在不同条件下的运行情况。
-
-| 输入 | 输出 |
-|---|---|
-| 仿真模型及版本 | 仿真过程数据 |
-| 初始状态 | 设备利用率 |
-| 系统参数 | 生产吞吐量 |
-| 仿真时间范围 | 在制品数量、等待时间 |
-| 随机种子（若适用） | 统计指标及结果文件 |
-
-接口示例：`POST /api/v1/simulation-jobs`
-
-仿真任务可能需要较长的计算时间，还可能依赖专用软件、计算资源或许可证，因此通常适合通过异步任务执行。
-
-仿真结果反映的是给定模型与假设下的行为，不能直接视为真实生产结果。
-
-## 5. 算法输入输出契约
-
-### 5.1 输入契约设计
-
-工业算法的输入不仅包括计算参数，还需要包含足够的业务和数据上下文。
-
-以下是一个设备故障诊断请求示例。
+假设某次检测发现了两个缺陷，可以组织为如下业务结果。以下数值均为示意数据。
 
 ```json
 {
-  "equipment_id": "MOTOR-001",
-  "start_time": "2026-12-01T01:00:00Z",
-  "end_time": "2026-12-01T02:00:00Z",
-  "analysis_type": "bearing_diagnosis"
-}
-```
-
-算法服务根据设备标识、时间窗口和分析类型查询实际数据，并从可信配置或数据元信息中获取传感器类型、采样频率和适用模型。
-
-输入验证可以划分为三个层次。
-
-| 验证层次 | 验证内容 |
-|---|---|
-| Schema 验证 | 类型、必填字段、枚举、时间格式 |
-| 业务验证 | 设备是否存在、是否有访问权限、时间范围是否合理 |
-| 算法验证 | 采样率、数据长度、工程单位、工况、模型适用范围 |
-
-Pydantic 可以完成大部分 Schema 验证，但不能代替业务验证和算法验证。
-
-### 5.2 输出契约设计
-
-工业算法结果不应该只包含一个预测值或故障标签，还应包含状态、版本、数据来源和可信度相关信息。
-
-以下为虚构的故障诊断结果示例。
-
-```json
-{
-  "run_id": "diag-000001",
-  "status": "succeeded",
-  "analysis_status": "suspected_fault",
-  "equipment_id": "MOTOR-001",
-  "model_version": "bearing-diagnosis:2.1.0",
-  "preprocessing_version": "1.3.0",
-  "data_snapshot_id": "snapshot-000128",
-  "result": {
-    "fault_type": "bearing_outer_race_fault",
-    "score": 0.87,
-    "score_type": "uncalibrated_model_score"
-  },
-  "data_quality": {
-    "status": "acceptable"
-  },
-  "warnings": [
-    "需要结合设备工况和现场检查确认"
+  "image_id": "IMG-20261209-001",
+  "product_id": "PART-001",
+  "defects": [
+    {
+      "category": "scratch",
+      "score": 0.92,
+      "bbox": [125, 80, 220, 160]
+    },
+    {
+      "category": "dent",
+      "score": 0.85,
+      "bbox": [310, 210, 350, 260]
+    }
   ]
 }
 ```
 
-这里需要区分：
+模型评分不一定等于经过校准的正确概率。产品最终是否合格，还可能需要结合缺陷尺寸、所在区域、产品质量标准等业务规则进行判断。
 
-- `status`：计算任务是否成功执行。
-- `analysis_status`：算法得出的业务分析状态。
-- `score`：模型提供的分数。
-- `score_type`：分数的实际含义。
-- `data_snapshot_id`：本次计算使用的数据快照标识。
+### 2.3 Anomalib：工业视觉异常检测
 
-任务成功执行不代表设备状态正常，也不代表算法结论一定正确。
+传统目标检测通常依赖大量经过标注的缺陷样本。但在工业生产中，正常产品数量往往远大于缺陷产品，而且某些缺陷类型可能从未出现过。
 
-### 5.3 区分计算状态与业务状态
+工业视觉异常检测（Visual Anomaly Detection）试图学习正常产品的外观特征，当新图像明显偏离正常模式时，将其识别为异常。
 
-| 场景 | 任务状态 | 分析结果 |
-|---|---|---|
-| 成功诊断，未发现已知异常 | `succeeded` | `normal` |
-| 成功诊断，发现疑似故障 | `succeeded` | `suspected_fault` |
-| 数据不足，无法判断 | `succeeded` | `insufficient_data` |
-| 工况超出模型适用范围 | `succeeded` | `out_of_scope` |
-| 模型加载失败 | `failed` | 无有效分析结果 |
-| 计算过程被取消 | `cancelled` | 无最终分析结果 |
+[Anomalib](https://github.com/open-edge-platform/anomalib) 是专门面向异常检测的深度学习框架，集成了 PatchCore、PaDiM、EfficientAD 等多种模型，以及训练、评测和推理工具。
 
-上表中的状态属于应用层自定义契约。
+| 代表性方法 | 核心思想 |
+|---|---|
+| PatchCore | 建立正常图像局部特征库，通过特征距离识别异常 |
+| PaDiM | 建模正常图像局部特征的概率分布 |
+| EfficientAD | 通过教师与学生网络之间的差异等信息识别异常 |
+| DRAEM | 利用合成异常、图像重建和判别模型定位异常区域 |
 
-对于数据不足、模型不适用等情况，服务可以正常完成请求处理，但应明确返回无法得出有效结论，而不是将其解释为设备正常。
+![图 3　基于正常特征建模的视觉异常检测流程](assets/02-industrial-model-integration/03-visual-anomaly-detection.svg)
 
-## 6. 工业时序数据与特征处理
+*图 3　基于正常特征建模的视觉异常检测流程*
 
-### 6.1 时间窗口与滑动窗口
+以 PatchCore 为例，使用已经训练完成的 Anomalib 模型进行推理：
 
-工业诊断和预测通常不是针对某个孤立的数据点，而是针对一段连续的数据进行计算。
+```python
+from anomalib.data import PredictDataset
+from anomalib.engine import Engine
+from anomalib.models import Patchcore
 
-假设设备振动信号的采样频率为 12,800 Hz，每个分析窗口包含 2,560 个采样点，则在均匀采样条件下，窗口对应的时长为：
+dataset = PredictDataset(
+    path="images/part-001.jpg",
+    image_size=(256, 256)
+)
+
+engine = Engine()
+
+results = engine.predict(
+    model=Patchcore(),
+    dataset=dataset,
+    ckpt_path="weights/patchcore.ckpt"
+)
+
+for batch in results or []:
+    print(batch.pred_score)
+    print(batch.pred_label)
+    print(batch.anomaly_map.shape)
+```
+
+这里使用的是 Anomalib 文档中的 `Engine.predict()` 接口，实际使用时应保持模型结构、图像预处理配置与训练阶段一致。参见 [Anomalib Documentation](https://anomalib.readthedocs.io/)。
+
+主要输出包括：
+
+| 字段 | 含义 |
+|---|---|
+| `pred_score` | 图像级异常评分 |
+| `pred_label` | 根据模型及阈值生成的异常标签 |
+| `anomaly_map` | 空间位置对应的异常程度 |
+| `pred_mask` | 模型及后处理支持时生成的异常区域掩码 |
+
+异常检测模型能够发现与正常样本不同的区域，但不一定知道该区域究竟属于划痕、裂纹还是污渍。因此，异常检测和缺陷分类可以作为相互补充的能力。
+
+### 2.4 工业视觉系统的工程要求
+
+工业视觉算法的实际效果不仅取决于模型，还受到相机、光照、拍摄角度、工件位置和生产节拍的影响。
+
+![图 4　工业视觉检测系统的典型集成方式](assets/02-industrial-model-integration/04-vision-system-integration.svg)
+
+*图 4　工业视觉检测系统的典型集成方式*
+
+工程开发中应重点关注图像采集一致性、模型推理延迟、缺陷漏检率、检测结果与产品批次的关联，以及图像和检测记录的持久化。
+
+对于需要高速在线检测的产线，视觉模型通常部署在工业边缘节点，LLM 则负责汇总检测结果、分析缺陷分布和生成质量报告，而不是参与每一帧图像的实时检测。
+
+## 3. 工业时序分析与设备故障诊断
+
+### 3.1 设备健康管理的主要任务
+
+设备预测与健康管理（Prognostics and Health Management，PHM）涵盖设备状态监测、异常检测、故障诊断、寿命预测和维护决策等任务。
+
+![图 5　设备健康管理的主要分析层次](assets/02-industrial-model-integration/05-phm-analysis-levels.svg)
+
+*图 5　设备健康管理的主要分析层次*
+
+这些任务之间存在明显区别。例如，发现某台电机的振动幅值异常，不代表已经确定轴承发生故障；即使确定存在轴承故障，也不一定能够可靠估计剩余使用寿命。
+
+### 3.2 工业时序数据与滑动窗口
+
+工业设备通过传感器持续采集振动、温度、压力、电流等数据，形成时间序列。
+
+对于高频振动信号，通常需要将连续的数据划分为多个时间窗口（Window），分别计算特征或执行模型推理。
+
+假设采样频率为 $f_s$、每个窗口包含 $N$ 个采样点，则窗口对应的时间长度为：
 
 $$
 T=\frac{N}{f_s}
-=\frac{2560}{12800}
-=0.2\text{ s}
 $$
 
-其中：
+如果采样频率为 12,800 Hz，窗口包含 2,560 个采样点，则窗口长度为 0.2 秒。
 
-- $N$：窗口内采样点数量；
-- $f_s$：采样频率；
-- $T$：窗口覆盖时长。
+![图 6　不同重叠率下的滑动窗口](assets/02-industrial-model-integration/06-window-overlap.svg)
 
-![图 6　不同重叠率下的滑动窗口示意](assets/02-industrial-model-integration/06-sliding-windows.svg)
+*图 6　不同重叠率下的滑动窗口*
 
-*图 6　不同重叠率下的滑动窗口示意*
-
-滑动窗口需要重点关注以下参数。
+滑动窗口主要涉及以下参数。
 
 | 参数 | 含义 |
 |---|---|
 | Sampling Rate | 采样频率 |
-| Window Size | 每个分析窗口的数据长度 |
-| Stride / Hop Size | 窗口每次移动的距离 |
-| Overlap | 相邻窗口重叠比例 |
-| Window Function | 用于信号加权的窗函数，例如 Hann 窗 |
+| Window Size | 窗口包含的采样点数量 |
+| Stride | 窗口每次移动的采样点数量 |
+| Overlap | 相邻窗口的重叠比例 |
+| Window Function | Hann 等用于频谱分析的窗函数 |
 
-窗口重叠可以增加分析时间分辨率，但也会增加计算量，使相邻样本具有较强相关性。
+窗口长度影响频率分辨率和分析范围，滑动步长影响检测更新频率与计算开销。这些参数必须与算法的训练和验证配置保持一致。
 
-具体窗口长度与滑动步长应根据设备特性、目标故障和模型训练配置确定。
+### 3.3 SciPy：信号分析与特征提取
 
-### 6.2 特征提取
+设备振动分析通常包含时域分析和频域分析。
 
-特征提取（Feature Extraction）是将原始数据转换为能够表征系统状态的数值或其他表示的过程。
+![图 7　时域信号与频域特征的关系](assets/02-industrial-model-integration/07-time-frequency-features.svg)
 
-以设备振动信号为例，常见特征包括：
+*图 7　时域信号与频域特征的关系*
 
-| 特征 | 主要含义 |
+常见的时域特征包括：
+
+| 特征 | 主要用途 |
 |---|---|
-| Mean | 平均值 |
-| RMS | 均方根，反映信号整体幅值水平 |
-| Standard Deviation | 信号波动程度 |
-| Peak | 峰值 |
-| Kurtosis | 峰度，反映分布尾部等统计特性 |
-| Dominant Frequency | 主导频率 |
-| Band Energy | 指定频带内的能量 |
+| Mean | 分析信号平均水平 |
+| RMS | 表征信号整体幅值 |
+| Standard Deviation | 表征信号波动程度 |
+| Peak | 获取信号峰值 |
+| Kurtosis | 辅助分析冲击性特征 |
 
 均方根（Root Mean Square，RMS）的计算公式为：
 
@@ -441,603 +285,1163 @@ x_{\mathrm{RMS}}=
 \sqrt{\frac{1}{N}\sum_{i=1}^{N}x_i^2}
 $$
 
-例如，可以使用 NumPy 计算振动信号的 RMS：
+频域分析则利用快速傅里叶变换（FFT）等方法，将时域信号转换到频域，从而分析其主要频率成分。
+
+下面使用 NumPy 和 SciPy 封装一个简化的振动特征计算函数。
 
 ```python
 import numpy as np
+from scipy.fft import rfft, rfftfreq
+from scipy.signal.windows import hann
+from scipy.stats import kurtosis
 
-signal = np.array([0.2, -0.4, 0.3, -0.1])
-rms = float(np.sqrt(np.mean(signal ** 2)))
+
+def extract_features(
+    signal: np.ndarray,
+    sampling_rate: float
+) -> dict:
+    x = np.asarray(signal, dtype=float)
+
+    if (
+        x.ndim != 1
+        or x.size < 4
+        or not np.isfinite(x).all()
+        or np.std(x) == 0
+        or not np.isfinite(sampling_rate)
+        or sampling_rate <= 0
+    ):
+        raise ValueError("无效的振动信号")
+
+    centered = x - np.mean(x)
+    windowed = centered * hann(len(x))
+
+    spectrum = np.abs(rfft(windowed))
+    frequencies = rfftfreq(
+        len(x),
+        d=1 / sampling_rate
+    )
+
+    dominant_index = np.argmax(spectrum[1:]) + 1
+
+    return {
+        "rms": float(np.sqrt(np.mean(x ** 2))),
+        "std": float(np.std(x)),
+        "peak": float(np.max(np.abs(x))),
+        "kurtosis": float(kurtosis(x, fisher=False)),
+        "dominant_frequency_hz": float(
+            frequencies[dominant_index]
+        )
+    }
 ```
 
-这里的代码仅用于说明算法能力如何封装为程序函数，不代表完整的振动分析或诊断流程。
+该函数能够为后续异常检测、故障分类和趋势预测提供特征输入，但不构成完整的故障诊断算法。实际轴承和齿轮故障诊断还可能涉及包络分析、阶次分析、频带能量以及与设备结构有关的故障特征频率计算。
 
-### 6.3 训练与推理的一致性
+### 3.4 PyOD：设备运行异常检测
 
-模型服务化过程中最容易被忽略的问题之一，是训练阶段与生产推理阶段的数据处理方式不一致。
+[PyOD](https://github.com/yzhao062/pyod) 是 Python 异常检测算法库，提供 Isolation Forest、LOF、KNN、自编码器等多种异常检测实现。
 
-![图 7　训练与生产推理共享一致的预处理逻辑及模型制品](assets/02-industrial-model-integration/07-training-serving-consistency.svg)
+对于设备状态监测，可以先通过滑动窗口提取 RMS、温度、峰度、频带能量等特征，再使用异常检测算法判断设备当前状态是否偏离历史正常运行状态。
 
-*图 7　训练与生产推理共享一致的预处理逻辑及模型制品*
+Isolation Forest（孤立森林）的核心思想是，异常样本通常更加稀疏且容易通过随机划分与其他样本隔离。
 
-需要保持一致的内容包括采样频率、窗口长度、特征顺序、归一化参数、工程单位、缺失值处理方式及类别编码。
-
-例如，训练时使用训练数据的均值和标准差进行标准化，推理时应复用这些参数，而不是任意根据单个生产样本重新拟合标准化器。
-
-训练与推理的不一致可能导致模型性能下降，即使算法接口和程序运行状态都正常。scikit-learn 官方文档也将不一致的预处理和数据泄漏列为常见问题。参见 [Common Pitfalls and Recommended Practices](https://scikit-learn.org/stable/common_pitfalls.html)。
-
-## 7. 算法服务的工程实现与执行方式
-
-### 7.1 Python 算法模块的组织
-
-一个简化的算法服务可以采用以下模块结构。
-
-```text
-app/
-├── api/
-│   └── diagnosis.py
-├── schemas/
-│   └── diagnosis.py
-├── services/
-│   └── diagnosis_service.py
-├── algorithms/
-│   ├── preprocessing.py
-│   ├── features.py
-│   └── predictor.py
-├── repositories/
-│   ├── telemetry.py
-│   └── analysis_runs.py
-├── workers/
-│   └── tasks.py
-└── main.py
-```
-
-各模块的主要职责如下。
-
-| 模块 | 职责 |
-|---|---|
-| `api` | 对外提供 HTTP 接口 |
-| `schemas` | 定义请求与响应契约 |
-| `services` | 组织业务流程及算法调用 |
-| `algorithms` | 实现专业计算 |
-| `repositories` | 数据查询及结果持久化 |
-| `workers` | 执行后台计算任务 |
-
-算法模块不应该依赖 FastAPI 路由对象、Agent 消息或数据库 Session。
-
-这使得相同算法可以被 HTTP API、后台任务和 Agent 工具复用。
-
-相关架构知识参见 [BE-12《后端应用架构》](../03-backend/12-backend-architecture.md)。
-
-### 7.2 算法服务的调用逻辑
-
-以下为故障诊断服务层的 Python 风格伪代码：
+**使用 PyOD 进行异常检测：**
 
 ```python
-def diagnose(request, user):
-    authorize_equipment(user, request.equipment_id)
+import numpy as np
+from pyod.models.iforest import IForest
 
-    snapshot = load_signal_snapshot(request)
+# 示例特征：振动 RMS、温度、峰度
+healthy_features = np.array([
+    [0.21, 42.0, 2.9],
+    [0.24, 43.1, 3.0],
+    [0.22, 41.8, 2.8],
+    [0.25, 42.5, 3.2],
+    [0.23, 42.2, 3.1]
+])
 
-    model = resolve_approved_model(request, snapshot)
+detector = IForest(
+    contamination=0.05,
+    random_state=42
+)
 
-    if not validate_input(snapshot, model):
-        return create_insufficient_data_result(snapshot, model)
+detector.fit(healthy_features)
 
-    features = extract_features(
-        snapshot,
-        model.preprocessing_config
-    )
+current = np.array([
+    [0.65, 58.0, 6.2]
+])
 
-    prediction = model.predict(features)
-
-    result = validate_and_format_result(
-        prediction, snapshot, model
-    )
-
-    return save_analysis_result(result)
+score = detector.decision_function(current)
+label = detector.predict(current)
 ```
 
-其中，数据读取、模型选择、特征构造、结果验证和结果持久化属于服务层组织的完整业务流程；具体的数值计算由独立算法模块负责。
+其中：
 
-该示例省略了完整的异常分类、资源管理和数据库事务实现。
-
-### 7.3 同步计算与异步任务
-
-| 执行方式 | 典型场景 |
+| 接口 | 作用 |
 |---|---|
-| 同步请求 | 简单统计、小规模质量预测 |
-| 后台任务 | 批量诊断、生产调度、复杂仿真 |
-| 流式或事件驱动计算 | 连续异常检测、设备数据监测 |
-| 定时批处理 | 每日质量分析、周期性健康评估 |
+| `fit()` | 使用历史特征拟合异常检测器 |
+| `decision_function()` | 获取异常评分 |
+| `predict()` | 获取异常标签，通常 0 表示正常，1 表示异常 |
+| `threshold_` | 已拟合检测器的判别阈值 |
 
-对于耗时较长或需要大量 CPU、GPU 资源的计算任务，不宜长期占用 Web 请求。
+PyOD 提供相对统一的算法调用接口，因此更换不同异常检测算法时，通常不需要完全重写业务服务。参见 [PyOD Documentation](https://pyod.readthedocs.io/)。
 
-FastAPI 官方文档也建议，对于繁重且不要求在同一进程执行的后台计算，可以考虑 Celery 等独立任务执行方案。参见 [Background Tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/)。
+上述数据仅用于说明 API 调用形式。实际训练需要足够且具有代表性的历史样本，并在不同转速、负载和环境条件下验证阈值。`contamination` 也不是设备真实故障概率。
 
-![图 8　异步算法服务调用时序。 Worker 通常通过共享持久化存储保存结果，供 API 查询；图中省略该存储组件。](assets/02-industrial-model-integration/08-async-job-sequence.svg)
+### 3.5 Aeon：时序分类与故障识别
 
-*图 8　异步算法服务调用时序。\* Worker 通常通过共享持久化存储保存结果，供 API 查询；图中省略该存储组件。*
+与基于统计特征的异常检测不同，时序分类（Time Series Classification）可以直接以一段时间序列作为输入，识别其所属类别。
 
-常见的异步接口设计如下。
+[Aeon](https://github.com/aeon-toolkit/aeon) 提供专门面向时序数据的机器学习工具，包含 ROCKET、InceptionTime 等分类算法，以及时序回归、聚类和变换等能力。
 
-| 接口 | 职责 |
+Aeon 中常见的等长多变量时间序列输入形式为：
+
+```text
+(n_samples, n_channels, n_timepoints)
+```
+
+例如，100 个振动信号窗口，每个窗口包含三个方向的传感器数据，每个方向有 2,560 个采样点，则输入形状为：
+
+```text
+(100, 3, 2560)
+```
+
+使用 ROCKET 分类器的基本方式如下：
+
+```python
+from aeon.classification.convolution_based import (
+    RocketClassifier
+)
+
+classifier = RocketClassifier(
+    n_kernels=2000,
+    random_state=42
+)
+
+# X_train: 振动信号窗口
+# y_train: 对应的故障类别标签
+classifier.fit(X_train, y_train)
+
+predicted_labels = classifier.predict(X_test)
+```
+
+其中 `X_train`、`X_test` 和 `y_train` 需要来自实际准备的数据集。不同分类器对多通道、变长序列等输入形式的支持并不完全一致。参见 [Aeon Documentation](https://www.aeon-toolkit.org/)。
+
+异常检测与故障分类的主要区别如下。
+
+| 对比维度 | 异常检测 | 故障分类 |
+|---|---|---|
+| 主要目标 | 判断是否异常 | 判断属于哪种已知故障 |
+| 典型训练数据 | 正常数据或未标注数据 | 带故障类别标签的数据 |
+| 代表项目 | PyOD | Aeon |
+| 主要输出 | 异常评分、异常标签 | 故障类别 |
+| 局限 | 不一定能确定故障原因 | 可能无法识别训练范围外的新故障 |
+
+两类模型可以组合使用：首先识别设备是否存在异常，再使用故障分类模型或机理算法分析具体原因。
+
+## 4. 工业时序基础模型与预测
+
+### 4.1 时间序列预测
+
+时间序列预测（Time Series Forecasting）是利用历史观测值及其他可用信息，预测未来一段时间内的数值变化。
+
+在工业场景中，主要应用包括：
+
+| 预测对象 | 应用价值 |
 |---|---|
-| `POST /api/v1/scheduling-jobs` | 创建调度计算任务 |
-| `GET /api/v1/scheduling-jobs/{job_id}` | 查询任务状态 |
-| `GET /api/v1/scheduling-jobs/{job_id}/result` | 获取计算结果 |
-| `POST /api/v1/scheduling-jobs/{job_id}/cancel` | 请求取消计算 |
+| 设备温度 | 识别未来过热风险 |
+| 振动健康指标 | 监测设备退化趋势 |
+| 生产线能耗 | 能源管理与成本分析 |
+| 产品质量指标 | 提前识别不合格风险 |
+| 订单需求 | 支持库存与生产计划 |
+| 设备负载 | 支持资源分配与维护计划 |
 
-任务记录通常需要包括任务 ID、输入快照、状态、算法版本、创建时间、执行时间、结果引用以及错误信息。
-
-任务重试、幂等性、消息可靠性和数据库事务等通用机制参见 [BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)。
-
-### 7.4 计算资源与部署位置
-
-工业算法具有不同的资源需求。
-
-| 算法类型 | 主要资源需求 |
-|---|---|
-| 统计分析 | CPU |
-| FFT 与特征提取 | CPU、内存 |
-| 传统机器学习推理 | 通常为 CPU |
-| 深度学习视觉推理 | CPU、GPU 或专用加速器 |
-| 数学优化 | CPU、内存 |
-| 大规模仿真 | CPU、内存，部分场景需要 GPU |
-
-从部署位置来看：
-
-| 部署方式 | 适用场景 |
-|---|---|
-| 应用服务器 | 低频、轻量级算法 |
-| 独立计算服务器 | 耗时任务和资源隔离 |
-| GPU 推理服务器 | 深度学习模型 |
-| 工业边缘节点 | 低延迟、本地数据处理、断网运行 |
-| 云端计算服务 | 集中分析及弹性计算 |
-
-边缘推理能够减少网络传输和响应延迟，但并不自动满足工业硬实时或安全控制要求。
-
-对于 AI 全栈开发工程师，重点是根据计算负载、网络条件、响应时间和数据安全要求选择合理的部署方式，而不是从一开始就使用复杂的 GPU 调度或分布式计算平台。
-
-## 8. 算法与模型版本管理
-
-### 8.1 为什么需要版本管理
-
-工业算法通常会随着新数据、设备变化、工艺调整和算法优化持续更新。
-
-如果服务只保留一个名为 `model.pkl` 的文件，则难以判断：
-
-- 某个历史诊断结果由哪个模型产生；
-- 模型是否使用了正确的预处理参数；
-- 新模型是否优于旧模型；
-- 出现问题后能否回滚；
-- 历史结果能否复现。
-
-因此，工业算法服务必须管理完整的算法运行版本，而不仅是模型权重。
-
-### 8.2 需要管理的版本信息
-
-| 版本对象 | 主要内容 |
-|---|---|
-| Algorithm Version | 算法实现、规则和求解逻辑 |
-| Model Version | 模型权重及模型结构 |
-| Preprocessing Version | 数据清洗、标准化与信号处理 |
-| Feature Schema Version | 特征名称、顺序、类型及单位 |
-| Dataset Version | 训练数据与验证数据版本 |
-| Configuration Version | 阈值、求解参数、工况配置 |
-| API Schema Version | 对外接口契约 |
-| Runtime Version | Python、依赖库、运行环境 |
-
-并非所有算法都有训练模型。例如，规则诊断和数学优化可能主要管理算法、规则、配置及求解器版本。
-
-### 8.3 模型注册表
-
-模型注册表（Model Registry）用于集中管理模型制品、版本、来源以及部署相关信息。
-
-MLflow Model Registry 是一种代表性的实现，可以记录模型版本、训练运行来源、标签及可变别名。参见 [Model Registry Workflows](https://mlflow.org/docs/latest/ml/model-registry/workflow)。
-
-![图 9　基于模型注册表的版本管理与部署关系](assets/02-industrial-model-integration/09-model-registry.svg)
-
-*图 9　基于模型注册表的版本管理与部署关系*
-
-生产服务可以通过 `champion` 等别名选择当前批准的模型版本，但在保存实际运行结果时，应记录解析后的具体版本，而不是仅保存可变别名。
-
-模型切换、发布和回滚还应考虑预处理、特征契约及运行环境之间的兼容性。
-
-### 8.4 模型文件与推理运行时
-
-| 技术 | 主要用途 |
-|---|---|
-| Joblib / Pickle | Python 对象及部分传统机器学习模型持久化 |
-| PyTorch | 深度学习模型训练与推理 |
-| ONNX | 跨框架模型交换格式 |
-| ONNX Runtime | 加载兼容的 ONNX 模型并执行推理 |
-| MLflow | 实验记录、模型管理与版本管理 |
-| Docker | 封装软件运行环境 |
-
-ONNX Runtime 可以通过不同的 Execution Provider 使用 CPU、GPU 或其他计算设备，但模型转换和具体算子支持情况需要实际验证。参见 [Execution Providers](https://onnxruntime.ai/docs/execution-providers/)。
-
-此外，基于 Pickle 的模型文件在反序列化时可能执行任意代码，因此不能直接加载来源不可信的模型制品。参见 [Model Persistence](https://scikit-learn.org/stable/model_persistence.html)。
-
-## 9. 算法结果的置信度与验证
-
-### 9.1 模型评分与概率
-
-不同算法可能返回不同含义的评分。
-
-| 输出类型 | 含义 |
-|---|---|
-| Classification Score | 分类模型的评分 |
-| Predicted Probability | 模型对类别概率的估计 |
-| Anomaly Score | 样本偏离正常模式的程度 |
-| Prediction Interval | 针对未来或未知观测值的预测区间 |
-| Optimality Gap | 优化目标与最优界之间的差距度量 |
-| Data Quality Score | 输入数据质量的评价 |
-
-这些评分不能统一理解为“结果正确的概率”。
-
-例如，一个故障诊断模型输出 `0.95`，可能是经过概率校准的类别概率估计，也可能只是一个未经校准的分类评分。
-
-概率校准（Probability Calibration）的目标，是使模型给出的概率估计与实际观测频率更加一致。参见 [Probability Calibration](https://scikit-learn.org/stable/modules/calibration.html)。
-
-![图 10　概率校准曲线示意（虚构数据）。曲线低于理想线表示模型在对应区间高估了正类概率。](assets/02-industrial-model-integration/10-probability-calibration.svg)
-
-*图 10　概率校准曲线示意（虚构数据）。曲线低于理想线表示模型在对应区间高估了正类概率。*
-
-即使模型概率经过良好校准，也不能保证某一次诊断结果一定正确。设备工况变化、数据质量问题和分布变化仍然会影响结果可信度。
-
-### 9.2 不同算法的结果评测指标
-
-| 算法任务 | 常见评测指标 |
-|---|---|
-| 故障分类 | Precision、Recall、F1、混淆矩阵 |
-| 异常检测 | 漏报率、误报率、检测延迟 |
-| 质量回归预测 | MAE、RMSE |
-| 不合格风险预测 | Precision、Recall、概率校准指标 |
-| 生产调度 | 约束满足情况、完工时间、延期情况、求解时间 |
-| 工业视觉检测 | Precision、Recall、mAP |
-| 图像分割 | IoU、Dice |
-| 工业仿真 | 与实际系统的偏差、统计指标误差 |
-
-例如，质量回归预测常用平均绝对误差（MAE）：
+对于历史长度为 $L$、预测长度为 $H$ 的任务，可以表示为：
 
 $$
-\mathrm{MAE}=
-\frac{1}{N}\sum_{i=1}^{N}|y_i-\hat{y}_i|
+(\hat y_{t+1},\ldots,\hat y_{t+H})
+=f(y_{t-L+1},\ldots,y_t)
 $$
 
-其中，$y_i$ 为真实值，$\hat{y}_i$ 为预测值。
+模型也可以结合生产负载、环境温度、产品类别等协变量进行预测。
 
-对于工业场景，指标选择还需要考虑实际业务损失。例如，故障漏报可能导致设备损坏，而频繁误报也可能增加不必要的维护成本和报警疲劳。
+### 4.2 时序基础模型
 
-### 9.3 工业数据评测中的数据泄漏
+传统时序模型通常需要针对某一类数据单独建立和训练模型。时序基础模型（Time Series Foundation Model，TSFM）则通过在大量时间序列数据上进行预训练，获得可迁移的预测能力。
 
-数据泄漏（Data Leakage）是指训练或评测过程使用了实际预测时无法获得的信息，导致评测结果虚高。
+这类模型可以在部分场景中直接执行零样本预测（Zero-shot Forecasting），降低为每一种设备或业务场景单独训练模型的成本。
 
-工业时序数据中常见的问题包括：
+| 对比维度 | 传统时序模型 | 时序基础模型 |
+|---|---|---|
+| 代表技术 | ARIMA、LSTM | Chronos、TimesFM |
+| 模型建立 | 通常针对具体序列或业务训练 | 大规模数据预训练 |
+| 新任务使用 | 通常需要拟合或训练 | 可尝试零样本预测 |
+| 计算开销 | 简单模型通常较低 | 取决于模型规模 |
+| 领域适应 | 针对目标数据优化 | 可能需要微调或其他适配 |
 
-- 将同一段振动信号生成的大量重叠窗口随机分配到训练集和测试集；
-- 使用未来的设备状态预测过去的故障；
-- 将同一产品或批次的高度相关样本分配到不同数据集；
-- 在划分训练集和测试集之前，对全部数据拟合归一化器；
-- 使用质量检测结束后才获得的数据进行提前质量预测。
+基础模型并不意味着一定比传统方法更准确。对于规律稳定、历史较短或具有明确物理机制的工业过程，简单统计模型仍然可能具有更好的性价比。
 
-![图 11　工业时序模型的数据集划分示意。实际隔离间隔应覆盖可能产生跨集合信息泄漏的范围。](assets/02-industrial-model-integration/11-time-series-split.svg)
+### 4.3 Chronos：预训练时序预测模型
 
-*图 11　工业时序模型的数据集划分示意。实际隔离间隔应覆盖可能产生跨集合信息泄漏的范围。*
+[Chronos](https://github.com/amazon-science/chronos-forecasting) 是 Amazon 推出的预训练时序预测模型系列，其中 Chronos-2 支持通过表格化时间序列接口执行预测，并支持分位数预测及协变量等能力。
 
-对于时序预测，可以使用按时间顺序进行划分的评测方法；对于跨设备泛化评测，还需要按设备、批次或实验运行进行分组。
+下面以预测设备未来 24 个小时的温度为例。
 
-scikit-learn 的 `TimeSeriesSplit` 提供了面向有序时间数据的交叉验证方法，但它不能自动解决所有业务分组和窗口泄漏问题。参见 [Common Pitfalls](https://scikit-learn.org/stable/common_pitfalls.html) 和 [TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)。
+```bash
+uv add chronos-forecasting pandas
+```
 
-### 9.4 结果验证与拒绝判断
+```python
+import pandas as pd
+from chronos import Chronos2Pipeline
 
-算法服务在返回结果前，应进行必要的有效性检查。
+pipeline = Chronos2Pipeline.from_pretrained(
+    "amazon/chronos-2",
+    device_map="cpu"
+)
 
-| 验证维度 | 示例 |
+history = pd.read_csv(
+    "motor_temperature.csv",
+    parse_dates=["timestamp"]
+)
+
+forecast = pipeline.predict_df(
+    history,
+    id_column="equipment_id",
+    timestamp_column="timestamp",
+    target="temperature",
+    prediction_length=24,
+    quantile_levels=[0.1, 0.5, 0.9]
+)
+
+print(forecast.head())
+```
+
+输入 CSV 可以采用如下形式：
+
+| equipment_id | timestamp | temperature |
+|---|---|---:|
+| MOTOR-001 | 2026-12-08 08:00:00 | 42.1 |
+| MOTOR-001 | 2026-12-08 09:00:00 | 43.2 |
+| MOTOR-001 | 2026-12-08 10:00:00 | 43.8 |
+| MOTOR-001 | 2026-12-08 11:00:00 | 44.1 |
+
+表格仅展示字段结构，实际预测需要更完整的历史序列。对于上述每小时采样的数据，24 个预测步对应未来 24 小时。
+
+Chronos-2 的官方示例也支持通过 `future_df` 传入未来已知协变量，例如已经确定的生产计划，但不应传入预测时点尚无法获得的真实未来数据。参见 [Chronos 官方仓库](https://github.com/amazon-science/chronos-forecasting)。
+
+### 4.4 TimesFM：Google 时序基础模型
+
+[TimesFM](https://github.com/google-research/timesfm) 是 Google Research 开发的预训练时序预测模型。
+
+以 TimesFM 2.5 的 PyTorch 接口为例：
+
+```python
+import numpy as np
+import timesfm
+
+model = (
+    timesfm.TimesFM_2p5_200M_torch
+    .from_pretrained(
+        "google/timesfm-2.5-200m-pytorch"
+    )
+)
+
+model.compile(
+    timesfm.ForecastConfig(
+        max_context=512,
+        max_horizon=48,
+        normalize_inputs=True,
+        use_continuous_quantile_head=True
+    )
+)
+
+# 示例：历史温度序列
+history = np.load("temperature_history.npy")
+
+point_forecast, quantile_forecast = model.forecast(
+    horizon=24,
+    inputs=[history]
+)
+```
+
+TimesFM 2.5 可以返回点预测和分位数预测结果。不同版本的 TimesFM 在模型类、配置参数和预测接口方面存在差异，实际部署时应固定版本并参考对应版本文档。参见 [TimesFM 官方仓库](https://github.com/google-research/timesfm)。
+
+### 4.5 点预测与概率预测
+
+点预测（Point Forecast）只给出某一时刻的预测值，而概率预测（Probabilistic Forecast）可以进一步描述未来结果的不确定性。
+
+![图 8　设备温度概率预测示意，非真实模型运行结果](assets/02-industrial-model-integration/08-probabilistic-forecast.svg)
+
+*图 8　设备温度概率预测示意，非真实模型运行结果*
+
+在上述示意中，P50 表示模型预测的中位数，P10 和 P90 构成名义覆盖率为 80% 的中心预测区间。实际覆盖率是否达到 80%，需要通过历史数据评测进行验证。
+
+预测区间越过预警阈值，说明存在需要关注的潜在风险，但不能直接认定设备必然过热。
+
+对于工业时序预测服务，需要保存预测起点、时间粒度、预测长度、模型版本、预测区间以及使用的输入数据快照。
+
+尤其需要注意，预测设备温度或振动趋势与预测剩余使用寿命（Remaining Useful Life，RUL）不是同一任务。后者还需要合理的退化指标、失效定义以及寿命估计模型。
+
+## 5. 生产调度、运筹优化与质量预测
+
+### 5.1 生产调度的基本问题
+
+生产调度（Production Scheduling）主要研究如何在有限的设备、人员、物料和时间资源条件下，合理安排生产任务。
+
+与机器学习不同，生产调度通常需要显式定义决策变量、约束条件和优化目标。
+
+| 组成 | 工业含义 |
 |---|---|
-| 输入质量 | 采样点是否充足、数据是否过期 |
-| 模型适用性 | 设备型号和工况是否符合训练范围 |
-| 数值有效性 | 是否出现 NaN、无穷值或非法数值 |
-| 物理合理性 | 预测值是否违反已知物理约束 |
-| 业务合理性 | 是否违反生产业务规则 |
-| 优化可行性 | 调度方案是否满足所有硬约束 |
-| 置信度 | 是否达到经验证的业务判断条件 |
+| 决策变量 | 工序开始时间、结束时间、设备分配 |
+| 硬约束 | 工序先后顺序、设备互斥、资源容量 |
+| 软约束 | 优先生产重要订单、减少换型次数 |
+| 目标函数 | 最小化延期、能耗、总完工时间等 |
+| 求解结果 | 任务顺序、资源分配、计划时间 |
 
-以下是一个简化的结果处理逻辑。
+例如，车间调度中常用最大完工时间（Makespan）作为优化指标：
 
-![图 12　工业算法的数据验证、适用性检查及结果验证流程](assets/02-industrial-model-integration/12-result-validation.svg)
+$$
+C_{\max}=\max_i C_i
+$$
 
-*图 12　工业算法的数据验证、适用性检查及结果验证流程*
+其中，$C_i$ 表示第 $i$ 个工件的完工时间，优化目标为：
 
-**能够拒绝不可靠的判断，是工业算法服务的重要能力。**
+$$
+\min C_{\max}
+$$
 
-### 9.5 模型漂移与持续验证
+### 5.2 OR-Tools：约束建模与优化求解
 
-随着设备老化、原材料变化、工艺调整和生产环境变化，模型的实际效果可能逐渐下降。
+[OR-Tools](https://github.com/google/or-tools) 是 Google 开发的运筹优化工具库，提供 CP-SAT、线性优化、路径规划和组合优化等能力。
 
-| 概念 | 含义 |
+下面考虑一个简化的作业车间调度问题（Job Shop Scheduling Problem，JSP），包含两个工件与两台设备。
+
+| 工件 | 第一工序 | 第二工序 |
+|---|---|---|
+| A | 设备 M1，加工 3 分钟 | 设备 M2，加工 2 分钟 |
+| B | 设备 M2，加工 4 分钟 | 设备 M1，加工 2 分钟 |
+
+约束条件包括：
+
+- 同一台设备不能同时加工多个工件。
+- 每个工件必须按照工序顺序执行。
+- 每道工序开始后连续加工至完成。
+- 尽可能缩短整体完工时间。
+
+使用 OR-Tools CP-SAT 建立并求解这一问题：
+
+```python
+from collections import defaultdict
+from ortools.sat.python import cp_model
+
+jobs = [
+    [(0, 3), (1, 2)],  # 工件 A
+    [(1, 4), (0, 2)]   # 工件 B
+]
+
+model = cp_model.CpModel()
+horizon = sum(
+    duration
+    for job in jobs
+    for _, duration in job
+)
+
+tasks = {}
+machine_intervals = defaultdict(list)
+
+for j, job in enumerate(jobs):
+    for k, (machine, duration) in enumerate(job):
+        name = f"job_{j}_task_{k}"
+
+        start = model.new_int_var(
+            0, horizon, f"{name}_start"
+        )
+        end = model.new_int_var(
+            0, horizon, f"{name}_end"
+        )
+
+        interval = model.new_interval_var(
+            start, duration, end, name
+        )
+
+        tasks[j, k] = (start, end)
+        machine_intervals[machine].append(interval)
+
+# 设备互斥约束
+for intervals in machine_intervals.values():
+    model.add_no_overlap(intervals)
+
+# 工序顺序约束
+for j, job in enumerate(jobs):
+    for k in range(1, len(job)):
+        model.add(
+            tasks[j, k][0] >= tasks[j, k - 1][1]
+        )
+
+# 优化目标
+makespan = model.new_int_var(
+    0, horizon, "makespan"
+)
+
+model.add_max_equality(
+    makespan,
+    [
+        tasks[j, len(job) - 1][1]
+        for j, job in enumerate(jobs)
+    ]
+)
+
+model.minimize(makespan)
+
+solver = cp_model.CpSolver()
+solver.parameters.max_time_in_seconds = 10
+
+status = solver.solve(model)
+
+if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+    print("Makespan:", solver.value(makespan))
+
+    for (j, k), (start, end) in tasks.items():
+        print(
+            j, k,
+            solver.value(start),
+            solver.value(end)
+        )
+else:
+    print(solver.status_name(status))
+```
+
+该示例使用区间变量表示工序的执行时段，并通过 `add_no_overlap()` 保证设备互斥，通过工序间的时间关系建立先后约束。这与 OR-Tools 官方作业车间调度示例采用的建模方法一致。参见 [Job Shop Problem](https://developers.google.com/optimization/scheduling/job_shop)。
+
+一种满足上述约束的最优方案如下。
+
+![图 9　简化的双工件、双设备调度示例](assets/02-industrial-model-integration/09-job-shop-schedule.svg)
+
+*图 9　简化的双工件、双设备调度示例*
+
+此方案的最优性可以直接验证：设备 M2 总计需要加工 6 分钟，因此任何可行方案的完工时间都不可能少于 6 分钟，而图中方案恰好达到了这一界限。
+
+在实际生产调度服务中，需要特别关注求解状态。
+
+| 求解状态 | 含义 |
 |---|---|
-| Data Drift | 输入数据分布发生变化 |
-| Concept Drift | 输入与目标之间的关系发生变化 |
-| Performance Degradation | 模型实际预测性能下降 |
+| `OPTIMAL` | 找到可行解并证明最优 |
+| `FEASIBLE` | 找到可行解，但未证明最优 |
+| `INFEASIBLE` | 已证明不存在可行解 |
+| `UNKNOWN` | 求解结束时尚未确定上述结果 |
+| `MODEL_INVALID` | 求解模型无效 |
 
-数据分布发生变化不一定意味着模型已经失效，但可以作为进一步评估的信号。
+**求解超时不等于问题无解，得到可行解也不等于得到了最优解。**
 
-常见工程措施包括：
+### 5.3 frePPLe：生产计划与供应链优化
 
-- 监测输入特征分布和数据质量；
-- 收集后续实际质量结果及维修确认记录；
-- 按设备、产品和工况进行分组评测；
-- 对新模型进行历史回放和回归评测；
-- 采用影子运行等方式验证新模型；
-- 根据验证结果决定是否更新模型。
+与 OR-Tools 这样的通用求解工具不同，[frePPLe](https://github.com/frePPLe/frepple) 更接近一个完整的生产与供应链计划系统。
 
-不应仅因为检测到数据漂移，就自动重新训练并直接替换生产模型。
+| 对比维度 | OR-Tools | frePPLe |
+|---|---|---|
+| 技术定位 | 优化算法与求解工具库 | 生产计划与供应链计划软件 |
+| 业务模型 | 开发者自行建立 | 提供现成的计划领域模型 |
+| 输入 | 决策变量与约束 | 订单、资源、物料、工序等 |
+| 输出 | 数学优化结果 | 生产与供应计划 |
+| 适用场景 | 自定义复杂优化问题 | 制造企业计划系统集成 |
 
-## 10. 工业算法与 Agent 工具集成
+在 AI 全栈应用中，如果需要开发高度定制的局部车间调度算法，可以优先考虑 OR-Tools；如果需要集成具有完整业务对象的生产计划系统，则可以进一步研究 frePPLe。
 
-### 10.1 Function、API、Tool 与 MCP
+Agent 的主要作用是理解用户的调度目标、收集业务信息、调用计划工具以及解释不同方案之间的差异，而不是直接通过自然语言生成未经验证的生产时间表。
 
-工业算法可以通过多个层次向 AI 应用提供能力。
+### 5.4 产品质量预测
 
-![图 13　Agent 通过本地工具适配器或 MCP 接入工业算法服务的一种实现方式](assets/02-industrial-model-integration/13-agent-tool-integration.svg)
+产品质量预测（Quality Prediction）利用工艺参数、设备状态、原材料特征等信息，预测产品加工后的质量指标或不合格风险。
 
-*图 13　Agent 通过本地工具适配器或 MCP 接入工业算法服务的一种实现方式*
+例如，利用加工温度、压力、进给速度等特征，预测产品尺寸偏差。
 
-| 层次 | 主要职责 |
-|---|---|
-| Function | 完成具体计算 |
-| Service | 组织数据、计算、验证及业务逻辑 |
-| API | 提供跨应用调用接口 |
-| Agent Tool | 将业务能力描述为 LLM 可选择的工具 |
-| MCP | 标准化 AI 应用与外部工具的连接方式 |
+使用 XGBoost 可以实现此类结构化数据预测任务：
 
-MCP 不是算法执行引擎，也不会自动改善工业算法的准确性。
+```python
+from xgboost import XGBRegressor
 
-对于同一 Python 应用中的算法模块，可以直接注册为 Agent Tool。对于需要跨应用复用的算法服务，可以通过 REST API 和 MCP 接入。
+features = [
+    "temperature",
+    "pressure",
+    "feed_rate",
+    "spindle_speed"
+]
 
-相关知识参见 [AG-03《Agent 工具设计与执行》](../07-agent/03-agent-tools.md) 和 [AG-08《Model Context Protocol（MCP）》](../07-agent/08-mcp.md)。
+model = XGBRegressor(
+    n_estimators=200,
+    max_depth=4,
+    learning_rate=0.05,
+    random_state=42
+)
 
-### 10.2 工业工具的粒度设计
+model.fit(
+    train_df[features],
+    train_df["dimension_error_mm"]
+)
 
-一个工业 Agent 可以拥有以下工具。
+prediction = model.predict(
+    test_df[features]
+)
+```
 
-| 工具名称 | 职责 |
-|---|---|
-| `get_equipment_status` | 查询设备状态 |
-| `query_equipment_history` | 获取设备历史数据 |
-| `diagnose_equipment` | 执行设备故障诊断 |
-| `predict_product_quality` | 预测产品质量 |
-| `submit_scheduling_job` | 提交生产调度任务 |
-| `get_algorithm_job_status` | 查询算法任务状态 |
-| `get_algorithm_result` | 获取计算结果 |
-| `run_production_simulation` | 提交生产仿真任务 |
+这里需要特别关注预测时点。例如，如果需要在加工过程中提前预测质量，就不能使用加工结束后才产生的质量检测结果作为模型输入。
 
-工具粒度应尽量符合实际业务能力。
+对于质量预测服务，通常需要同时管理产品类别、工艺版本、特征定义、工程单位和模型版本。
 
-例如，与其将 `load_model`、`normalize_signal`、`calculate_fft`、`classify_fault` 全部暴露给 Agent，不如优先提供完整的 `diagnose_equipment` 工具。
+## 6. 工业算法的服务化与数据契约
 
-这样可以将必须遵循的算法处理顺序封装在确定性的服务代码中，而不是依赖 LLM 每次重新规划计算流程。
+### 6.1 什么是工业算法服务化
 
-### 10.3 工业工具定义示例
+算法服务化是指将原本独立运行的计算程序封装为具有明确数据契约、可程序化调用、可部署、可管理及可验证的软件能力。
 
-以下为一个使用 JSON Schema 表达的通用工具定义示例，并不绑定特定 LLM SDK 或 MCP 版本。
+科研算法往往以 Notebook、Python 脚本、训练权重或专业软件的形式存在。将其接入企业级 AI 系统时，需要进一步补充接口、数据访问、异常处理、执行管理以及结果验证等能力。
+
+| 对比维度 | 科研算法 | 工程化算法服务 |
+|---|---|---|
+| 使用方式 | 手动运行代码 | 函数、API、Agent Tool |
+| 输入 | 本地数据、手动参数 | 标准化输入契约 |
+| 输出 | 数值、图表、日志 | 结构化结果与资源引用 |
+| 模型管理 | 本地权重文件 | 明确版本与发布流程 |
+| 异常处理 | 手动排查 | 标准化错误与状态 |
+| 结果复现 | 实验记录 | 输入快照与运行记录 |
+| 使用对象 | 算法研究人员 | Web 应用、业务系统、Agent |
+
+算法服务化并不意味着必须构建微服务。对于规模较小的系统，将算法封装为边界清晰的 Python 模块通常已经足够。
+
+### 6.2 算法服务的内部架构
+
+![图 10　工业算法服务的分层架构](assets/02-industrial-model-integration/10-industrial-serving-layers.svg)
+
+*图 10　工业算法服务的分层架构*
+
+其中，专业算法模块应尽可能独立于 FastAPI、数据库和 Agent 框架。业务服务层负责组织数据、权限验证和执行流程，接口层负责接收请求与返回结果。
+
+这种设计能够使同一个算法同时被 Web API、后台任务和 Agent Tool 复用。
+
+### 6.3 输入数据契约
+
+工业算法输入不仅包括模型所需要的数值，还需要包含足够的设备、工况和业务上下文。
+
+例如，一次设备异常分析的请求可以定义为：
 
 ```json
 {
-  "name": "diagnose_equipment",
-  "description": "分析指定设备在给定时间范围内的运行数据，返回候选故障及相关证据。不执行设备控制操作。",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "equipment_id": {
-        "type": "string",
-        "description": "设备唯一标识"
-      },
-      "start_time": {
-        "type": "string",
-        "format": "date-time"
-      },
-      "end_time": {
-        "type": "string",
-        "format": "date-time"
-      }
-    },
-    "required": [
-      "equipment_id",
-      "start_time",
-      "end_time"
-    ],
-    "additionalProperties": false
-  }
+  "equipment_id": "MOTOR-001",
+  "start_time": "2026-12-09T01:00:00Z",
+  "end_time": "2026-12-09T02:00:00Z"
 }
 ```
 
-工具描述有助于 LLM 正确选择工具，但不能替代服务端权限验证、参数验证及安全约束。
+算法服务根据设备标识和时间范围查询实际信号，并从可信配置中获取传感器类型、采样率、工程单位和批准使用的模型版本。
 
-设备标识和时间范围可以由模型根据用户意图提出；模型版本、访问权限、采样配置及必要的安全策略应由可信的业务服务决定。
+输入验证需要划分为三个层次。
 
-### 10.4 避免将原始工业数据直接传给 LLM
+| 验证层次 | 主要内容 |
+|---|---|
+| Schema 验证 | 字段类型、必填参数、时间格式 |
+| 业务验证 | 设备存在性、数据权限、时间范围 |
+| 算法验证 | 采样率、信号长度、工况、模型适用性 |
 
-假设设备振动信号以 12,800 Hz 的频率持续采样一小时，则单通道采样点数量为：
+Pydantic 可以完成第一类验证以及部分字段约束，但不能自动完成设备权限检查和模型适用性判断。
 
-$$
-N=12800\times3600
-=46\,080\,000
-$$
+### 6.4 输出数据契约
 
-即约 4,608 万个采样点。
+工业算法的结果不应该只包含一个预测值或分类标签，还应提供计算状态、分析状态、证据、模型版本和必要的警告信息。
 
-显然，这类数据不适合直接转换为文本后放入 LLM 的上下文。
+```json
+{
+  "run_id": "RUN-000128",
+  "status": "succeeded",
+  "analysis_status": "anomaly_detected",
+  "algorithm": {
+    "name": "vibration_anomaly_detection",
+    "version": "1.2.0",
+    "model_version": "3",
+    "preprocessing_version": "2.1.0"
+  },
+  "input": {
+    "equipment_id": "MOTOR-001",
+    "snapshot_id": "SNAP-000126"
+  },
+  "result": {
+    "score": 0.67,
+    "score_type": "anomaly_score",
+    "threshold": 0.52
+  },
+  "evidence": {
+    "features": {
+      "rms": 0.65,
+      "kurtosis": 6.2
+    },
+    "signal_unit": "g",
+    "spectrum_artifact_id": "ART-000321"
+  },
+  "warnings": [
+    "异常检测结果不能直接确定具体故障原因"
+  ]
+}
+```
 
-合理的数据处理方式是：
+上述 JSON 为自定义业务契约示例，不是 PyOD 或其他框架的原生输出格式。
 
-![图 14　工业数据经过专业计算后形成适合 LLM 使用的上下文](assets/02-industrial-model-integration/14-data-to-context.svg)
+特别需要区分计算任务状态和业务分析状态。
 
-*图 14　工业数据经过专业计算后形成适合 LLM 使用的上下文*
+| 场景 | 任务状态 | 分析状态 |
+|---|---|---|
+| 成功计算，未发现异常 | `succeeded` | `normal` |
+| 成功计算，发现异常 | `succeeded` | `anomaly_detected` |
+| 输入数据不足 | `succeeded` | `insufficient_data` |
+| 超出模型适用范围 | `succeeded` | `out_of_scope` |
+| 模型加载失败 | `failed` | 无有效分析结果 |
+| 任务被取消 | `cancelled` | 无最终分析结果 |
 
-原始信号可以保留在工业历史数据库或对象存储中。LLM 只需要接收必要的统计结果、异常时间范围、诊断结论及证据引用。
+采用这种设计可以避免 Agent 将“算法成功执行”错误理解为“设备运行正常”。
 
-前端可以根据数据资源 ID 独立查询并绘制波形、频谱、趋势图和甘特图，无需让 LLM 重新生成原始数值。
+### 6.5 使用 FastAPI 封装算法服务
 
-### 10.5 工业算法调用的业务闭环
+下面以前文的 PyOD 异常检测模型为例，演示如何将已经训练好的模型封装为 HTTP API。
 
-以设备故障诊断为例：
+```python
+from contextlib import asynccontextmanager
 
-![图 15　工业算法、Agent 与人工验证构成的分析业务闭环](assets/02-industrial-model-integration/15-diagnosis-feedback-loop.svg)
+import joblib
+import numpy as np
+from fastapi import FastAPI
+from pydantic import BaseModel, ConfigDict, Field
 
-*图 15　工业算法、Agent 与人工验证构成的分析业务闭环*
 
-其中，工程人员确认的维修结果、实际故障和质量检测结果，可以作为后续算法评测与改进的重要数据来源，但不应未经审核直接用于自动更新生产模型。
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.detector = joblib.load(
+        "weights/anomaly-detector.joblib"
+    )
+    yield
 
-完整的工业知识库和工业 Agent 应用架构在 [IND-03《工业知识库与工业 Agent 架构》](03-industrial-ai-applications.md)中介绍。
 
-## 11. 工业算法服务的持久化与可追溯性
+app = FastAPI(lifespan=lifespan)
 
-### 11.1 算法运行记录
 
-工业算法服务通常需要保存每一次重要计算的运行记录。
+class AnomalyRequest(BaseModel):
+    model_config = ConfigDict(
+        allow_inf_nan=False
+    )
 
-例如，可以在 PostgreSQL 中建立逻辑上的 `algorithm_runs` 表。
+    rms_g: float = Field(ge=0)
+    temperature_c: float
+    kurtosis: float = Field(ge=0)
+
+
+class AnomalyResult(BaseModel):
+    is_anomaly: bool
+    score: float
+    threshold: float
+
+
+@app.post(
+    "/api/v1/anomaly-detections",
+    response_model=AnomalyResult
+)
+def detect(request: AnomalyRequest):
+    features = np.array([[
+        request.rms_g,
+        request.temperature_c,
+        request.kurtosis
+    ]])
+
+    detector = app.state.detector
+
+    score = float(
+        detector.decision_function(features)[0]
+    )
+
+    label = int(detector.predict(features)[0])
+
+    return AnomalyResult(
+        is_anomaly=bool(label),
+        score=score,
+        threshold=float(detector.threshold_)
+    )
+```
+
+该示例假设已经存在通过验证的、可信的模型文件。通过应用生命周期加载模型，可以避免每次请求都重新加载权重。
+
+在完整的工业系统中，通常还需要将该接口封装在业务服务后面，由业务服务负责设备数据查询、特征提取、权限控制和结果持久化。不能仅通过字段类型验证，就认为输入满足模型的工业适用条件。
+
+关于 Web 服务开发和数据验证的通用原理，参见 [BE-07《Web 服务开发》](../03-backend/07-fastapi.md) 和 [BE-06《数据建模与数据验证》](../03-backend/06-pydantic.md)。
+
+## 7. 模型推理、任务执行与版本管理
+
+### 7.1 同步计算与异步任务
+
+不同工业算法的运行时间和资源需求存在显著差异。
+
+| 执行方式 | 典型工业场景 |
+|---|---|
+| 同步调用 | 简单统计、轻量级模型推理 |
+| 异步任务 | 批量设备诊断、复杂生产调度 |
+| 事件驱动 | 设备异常监测、产线视觉检测 |
+| 定时批处理 | 每日质量分析、周期性设备评估 |
+| 持续流式计算 | 高频传感器数据处理 |
+
+对于耗时较长的调度优化、仿真和大规模数据处理，不应长期占用 HTTP 请求，而应提交独立计算任务。
+
+![图 11　异步算法任务的执行时序，共享结果存储组件省略](assets/02-industrial-model-integration/11-async-algorithm-sequence.svg)
+
+*图 11　异步算法任务的执行时序，共享结果存储组件省略*
+
+以生产调度服务为例，可以设计以下接口：
+
+| 接口 | 职责 |
+|---|---|
+| `POST /scheduling-jobs` | 提交调度任务 |
+| `GET /scheduling-jobs/{id}` | 查询执行状态 |
+| `GET /scheduling-jobs/{id}/result` | 获取调度结果 |
+| `POST /scheduling-jobs/{id}/cancel` | 请求取消计算 |
+
+对于 Agent 而言，提交任务与获取结果也应当作为两个不同的工具能力，避免单次工具调用因算法耗时过长而无法完成。
+
+后台任务执行、幂等性、消息确认与异常恢复等机制参见 [BE-10《后台任务与消息队列》](../03-backend/10-background-jobs.md)。
+
+### 7.2 模型运行时与部署方式
+
+不同算法适合采用不同计算环境。
+
+| 算法类型 | 主要计算资源 | 常见运行方式 |
+|---|---|---|
+| 信号分析 | CPU | NumPy、SciPy |
+| 传统机器学习 | CPU | scikit-learn、PyOD |
+| 深度学习视觉 | CPU、GPU、边缘加速器 | PyTorch、ONNX Runtime、OpenVINO |
+| 时序基础模型 | CPU 或 GPU | PyTorch |
+| 生产调度 | CPU、内存 | OR-Tools |
+| 工业仿真 | CPU、内存，部分场景使用 GPU | 专用仿真运行时 |
+
+ONNX 是模型交换格式，ONNX Runtime 是支持执行兼容 ONNX 模型的推理运行时。OpenVINO 则是面向高效模型推理与硬件优化的工具体系。
+
+对于工业视觉，可以考虑将训练模型导出至兼容运行时，在边缘计算节点部署。不过，模型转换后的数值一致性、算子支持、推理延迟和检测精度都需要实际验证。
+
+### 7.3 算法与模型版本管理
+
+工业算法运行版本不仅包含模型权重，还包含算法代码、预处理、配置和运行环境。
+
+| 版本对象 | 管理内容 |
+|---|---|
+| Algorithm Version | 算法实现与计算逻辑 |
+| Model Version | 模型结构与权重 |
+| Preprocessing Version | 清洗、标准化、信号处理 |
+| Feature Schema Version | 特征名称、顺序、单位 |
+| Configuration Version | 阈值、优化参数、工况配置 |
+| Dataset Version | 训练与验证数据 |
+| Runtime Version | Python、依赖库、运行环境 |
+| API Version | 对外数据契约 |
+
+[MLflow](https://mlflow.org/) 提供实验记录、模型制品管理和模型注册表等能力，可用于组织模型版本及其训练来源。
+
+![图 12　基于模型注册表的版本管理示意](assets/02-industrial-model-integration/12-model-registry-workflow.svg)
+
+*图 12　基于模型注册表的版本管理示意*
+
+生产系统可以使用 `champion` 等模型别名选择当前批准的版本，但保存运行记录时，应记录该别名实际解析出的具体模型版本。
+
+此外，Pickle 和 Joblib 等模型持久化格式在反序列化过程中可能执行代码，因此不能直接加载来源不可信的模型文件。
+
+### 7.4 算法运行记录与结果追溯
+
+工业算法服务通常需要保存每次重要计算的输入、参数、版本、状态和结果。
+
+例如，可以建立 `algorithm_runs` 表。
 
 | 字段 | 含义 |
 |---|---|
 | `id` | 算法运行 ID |
 | `algorithm_name` | 算法名称 |
 | `algorithm_version` | 算法版本 |
-| `model_version` | 模型版本（若适用） |
+| `model_version` | 模型版本 |
+| `preprocessing_version` | 预处理版本 |
 | `input_snapshot_id` | 输入数据快照 |
-| `parameters` | 计算参数及配置 |
-| `status` | 执行状态 |
-| `result` | 结构化分析结果 |
-| `artifact_id` | 结果文件或资源标识 |
-| `created_by` | 发起任务的主体 |
+| `parameters` | 运行参数 |
+| `status` | 计算状态 |
+| `result` | 结构化计算结果 |
+| `artifact_id` | 图像、波形等结果资源 |
+| `created_by` | 任务发起主体 |
 | `created_at` | 创建时间 |
 | `finished_at` | 完成时间 |
-| `error_code` | 执行失败时的错误代码 |
-| `trace_id` | 跨组件调用追踪标识 |
+| `trace_id` | 调用链追踪标识 |
 
-对于复杂仿真、视觉检测和大规模波形分析，可以采用数据库保存运行元数据、对象存储保存实际数据文件的组合方式。
+仅仅记录设备 ID 和查询时间范围并不足以保证结果复现，因为历史数据可能发生补传或修正。必要时应保留不可变的输入数据快照及对应的模型、配置和运行环境。
 
-### 11.2 输入快照与结果复现
+对于工业图像、信号文件、异常热力图和仿真结果，通常采用 PostgreSQL 保存元数据及结构化结果，对象存储保存实际文件。
 
-工业数据可能持续更新，也可能由于补传、修正和重新计算而发生变化。
+## 8. 工业算法与 Agent、MCP 集成
 
-例如，同一个设备、同一个时间窗口的历史数据，在不同时间查询可能得到不同结果。
+### 8.1 工业算法的工具化
 
-因此，仅记录设备 ID 和查询时间范围并不足以保证结果复现，还需要保留必要的数据快照或能够定位不可变数据版本的引用。
+算法服务化解决的是计算能力如何被应用程序可靠调用的问题，而工具化则进一步解决计算能力如何被 AI Agent 识别、选择和使用的问题。
 
-![图 16　算法运行记录与数据、版本、配置及结果之间的追溯关系](assets/02-industrial-model-integration/16-run-lineage.svg)
+| 层次 | 主要职责 |
+|---|---|
+| Algorithm | 完成专业计算 |
+| Service | 组织数据、计算与业务验证 |
+| API | 提供跨应用访问接口 |
+| Agent Tool | 将业务能力描述为 Agent 可调用的工具 |
+| MCP Server | 标准化向 AI 应用暴露外部工具 |
 
-*图 16　算法运行记录与数据、版本、配置及结果之间的追溯关系*
+![图 13　工业算法服务与 Agent 工具的集成关系](assets/02-industrial-model-integration/13-agent-algorithm-integration.svg)
 
-结果可追溯性主要依赖：
+*图 13　工业算法服务与 Agent 工具的集成关系*
 
-- 明确的输入数据版本；
-- 明确的算法及模型版本；
-- 固定的预处理逻辑与参数；
-- 必要的随机种子；
-- 运行环境与依赖版本；
-- 计算结果及证据的持久化。
+MCP 不是专业算法，也不是模型推理引擎。它的作用是为 AI 应用提供标准化的工具连接方式。
 
-需要注意，记录随机种子并不必然保证跨硬件、跨运行环境的逐位一致性。对于存在随机性或并行计算的算法，应根据业务需求确定结果复现的合理误差范围。
+对于单一 Python 应用，可以直接注册本地函数作为 Agent Tool；对于多个应用需要共享的工业算法，则可以考虑独立 API 服务和 MCP Server。
 
-## 12. 工业算法服务的技术选型
+### 8.2 工业工具的粒度设计
 
-### 12.1 常见 Python 工业算法生态
+工业工具应该尽量对应具有明确业务语义的计算能力。
 
-| 技术 | 主要用途 | 掌握要求 |
+| 工具名称 | 工具职责 |
+|---|---|
+| `inspect_product` | 执行产品视觉检测 |
+| `detect_equipment_anomaly` | 分析设备运行异常 |
+| `diagnose_equipment` | 分析设备候选故障及证据 |
+| `forecast_equipment_temperature` | 预测设备温度变化 |
+| `predict_product_quality` | 预测产品质量指标 |
+| `submit_scheduling_job` | 提交生产调度任务 |
+| `get_algorithm_job_status` | 查询计算任务状态 |
+| `get_algorithm_result` | 获取算法结果 |
+
+不建议将每一个底层计算函数都直接暴露给 LLM。
+
+例如，一次设备故障诊断可能需要完成数据读取、信号预处理、FFT、特征计算、模型推理与结果验证。
+
+如果这些步骤具有固定执行顺序，就应当优先将它们封装在 `diagnose_equipment` 工具内部，由确定性的程序保证执行流程，而不是让 LLM 每次重新规划。
+
+当然，对于需要专家自主探索的频谱分析系统，也可以适当提供更细粒度的专业分析工具。工具粒度应根据业务需求和可控性进行选择。
+
+### 8.3 使用 MCP 封装工业算法服务
+
+假设已经部署了一个支持设备温度预测的工业算法 API，可以通过 MCP Server 将其暴露给 Agent。
+
+```python
+import os
+import httpx
+
+from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("industrial-algorithms")
+
+SERVICE_URL = "http://algorithm-service:8000"
+
+
+@mcp.tool()
+async def forecast_equipment_temperature(
+    equipment_id: str,
+    horizon_hours: int = 24
+) -> dict:
+    """预测指定设备未来的温度变化。
+
+    返回温度预测、预测区间及数据来源。
+    该工具只执行分析，不修改设备参数。
+    """
+
+    if not 1 <= horizon_hours <= 168:
+        raise ValueError("预测长度超出允许范围")
+
+    token = os.environ["ALGORITHM_API_TOKEN"]
+
+    async with httpx.AsyncClient(
+        timeout=30.0
+    ) as client:
+        response = await client.post(
+            f"{SERVICE_URL}/api/v1/temperature-forecasts",
+            headers={
+                "Authorization": f"Bearer {token}"
+            },
+            json={
+                "equipment_id": equipment_id,
+                "horizon_hours": horizon_hours
+            }
+        )
+
+        response.raise_for_status()
+        return response.json()
+
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+该代码演示的是工具适配层，并不包含实际的温度预测 API 实现。
+
+其中，MCP Server 负责工具描述、参数传递和接口调用；算法服务负责历史数据查询、模型推理、结果校验与持久化。
+
+示例中的服务令牌仅用于说明服务间认证。多用户工业系统还需要传递或映射可信的用户身份，并在服务端验证具体设备的数据访问权限，避免 Agent 利用共享服务令牌访问越权资源。
+
+关于 MCP 协议及工具设计的详细原理，参见 [AG-08《Model Context Protocol（MCP）》](../07-agent/08-mcp.md)。
+
+### 8.4 开源案例：Predictive Maintenance MCP
+
+[Predictive Maintenance MCP](https://github.com/LGDiMaggio/predictive-maintenance-mcp) 是一个面向设备状态监测和预测性维护的 MCP Server，具有比较明确的工业专业工具组织方式。
+
+该项目提供振动信号加载、频谱分析、轴承故障特征分析、异常检测、严重程度评估及报告生成等工具。
+
+![图 14　Predictive Maintenance MCP 的能力组织示意，非源码模块逐一映射](assets/02-industrial-model-integration/14-predictive-maintenance-mcp.svg)
+
+*图 14　Predictive Maintenance MCP 的能力组织示意，非源码模块逐一映射*
+
+其代表性的工具能力包括：
+
+| 工具 | 主要用途 |
+|---|---|
+| `load_signal` | 加载振动信号 |
+| `analyze_envelope` | 执行包络频谱分析 |
+| `check_bearing_faults` | 检查轴承故障特征频率 |
+| `assess_severity` | 在适用条件下评估振动严重程度 |
+| `diagnose_vibration` | 综合分析振动信号 |
+| `generate_fft_report` | 生成频谱分析报告 |
+
+项目中的工具接口可能随版本演进而变化，具体参数应以已安装版本的工具 Schema 为准。参见 [Predictive Maintenance MCP 官方仓库](https://github.com/LGDiMaggio/predictive-maintenance-mcp)。
+
+这个项目值得借鉴的地方主要有三个。
+
+第一，专业计算由实际的信号处理和诊断算法完成，LLM 负责组织分析过程与解释结果。
+
+第二，使用 `signal_id` 等数据资源标识进行跨工具调用，避免在每次工具调用中重复传输原始信号。
+
+第三，将故障候选、频谱证据、严重程度判断以及报告生成组织为具有明确职责的专业能力，而不是让 LLM 根据有限的统计值直接猜测故障原因。
+
+项目声称的诊断能力与实验结果仍需要结合目标设备、现场工况和独立验证进行评估，不能直接视为适用于所有工业设备的生产级诊断系统。
+
+### 8.5 原始工业数据与 LLM 上下文
+
+假设某个振动传感器以 12,800 Hz 的采样频率连续运行一小时，则单通道采样点数量为：
+
+$$
+N=12800\times3600=46\,080\,000
+$$
+
+即约 4,608 万个采样点。
+
+显然，不适合将如此大量的数值直接转换成文本放入 LLM 上下文。
+
+![图 15　工业原始数据到 Agent 上下文的转换](assets/02-industrial-model-integration/15-industrial-data-to-context.svg)
+
+*图 15　工业原始数据到 Agent 上下文的转换*
+
+合理的方式是将原始信号保存在时序数据库或对象存储中，通过专业算法计算出关键特征、异常区间和诊断证据，再将这些结构化结果交给 LLM。
+
+前端可以通过资源 ID 独立获取波形图、频谱图、异常热力图和甘特图，不需要由 LLM 重新生成原始计算数据。
+
+完整的工业 Agent 编排、RAG 集成及 Copilot 架构将在 [IND-03《工业知识库与工业 Agent 架构》](03-industrial-ai-applications.md) 中进一步介绍。
+
+## 9. 算法结果验证与系统评测
+
+### 9.1 不同算法的评测指标
+
+工业 AI 系统不能使用统一的准确率指标评价所有专业算法。
+
+| 算法任务 | 常见评测指标 |
+|---|---|
+| 工业视觉分类 | Precision、Recall、F1 |
+| 目标检测 | mAP、漏检率、误检率 |
+| 图像分割 | IoU、Dice |
+| 视觉异常检测 | Image AUROC、Pixel AUROC、漏检率 |
+| 设备异常检测 | 误报率、漏报率、检测延迟 |
+| 故障分类 | F1、Recall、混淆矩阵 |
+| 时序预测 | MAE、RMSE、分位数损失 |
+| 质量预测 | MAE、RMSE、不合格识别率 |
+| 生产调度 | 约束满足率、目标函数值、求解时间 |
+| 寿命预测 | RUL 误差、预警提前量 |
+
+例如，回归和时序预测常用平均绝对误差（MAE）：
+
+$$
+\mathrm{MAE}
+=\frac{1}{N}\sum_{i=1}^{N}|y_i-\hat y_i|
+$$
+
+其中，$y_i$ 是真实值，$\hat y_i$ 是预测值。
+
+在工业场景中，还需要结合实际业务成本。例如设备故障漏报可能导致设备损坏，而误报过多也可能增加检查成本与报警疲劳。因此，算法阈值通常需要根据业务需求而不是单纯根据数学指标确定。
+
+### 9.2 模型评分、概率与不确定性
+
+不同工业算法返回的评分具有不同含义。
+
+| 输出 | 含义 |
+|---|---|
+| Classification Score | 模型分类评分 |
+| Predicted Probability | 模型估计的类别概率 |
+| Anomaly Score | 偏离正常模式的程度 |
+| Prediction Interval | 未来观测值的不确定性区间 |
+| Optimality Gap | 优化目标与求解界之间的差距度量 |
+| Data Quality Score | 对输入数据质量的评价 |
+
+例如，一个异常检测模型返回 `0.95`，不代表设备有 95% 的概率存在故障。模型评分必须结合算法定义、阈值、概率校准及适用范围进行解释。
+
+Agent 工具的输出契约中应明确记录 `score_type`，使 LLM 能够正确理解评分含义。
+
+### 9.3 数据泄漏与训练推理一致性
+
+工业时序数据中常见的数据泄漏问题包括，将相互重叠的信号窗口随机划分至训练集和测试集，使用未来设备状态预测过去故障，以及在划分数据集之前使用全部数据拟合标准化器。
+
+![图 16　工业时序数据划分与信息泄漏示意](assets/02-industrial-model-integration/16-temporal-data-split.svg)
+
+*图 16　工业时序数据划分与信息泄漏示意*
+
+对于需要验证跨设备泛化能力的故障诊断模型，还需要按照设备、实验运行或生产批次进行分组划分。
+
+此外，生产推理阶段必须保持与训练阶段一致的预处理逻辑，包括采样频率、窗口长度、特征顺序、工程单位、归一化参数和缺失值处理方式。
+
+例如，训练模型使用的特征顺序为：
+
+```text
+[RMS, Temperature, Kurtosis]
+```
+
+而生产服务错误地使用了：
+
+```text
+[Temperature, RMS, Kurtosis]
+```
+
+即使程序能够正常运行并返回结果，计算结果也可能完全失去实际意义。
+
+### 9.4 结果验证与拒绝判断
+
+算法结果返回给业务系统或 Agent 之前，应当进行必要的验证。
+
+![图 17　工业算法结果验证流程](assets/02-industrial-model-integration/17-industrial-result-validation.svg)
+
+*图 17　工业算法结果验证流程*
+
+例如，对于生产调度算法，即使求解器返回了一个可行解，也可以进一步使用独立的验证程序检查工序顺序、设备互斥及其他业务约束。
+
+对于设备故障诊断，如果数据量不足、工程单位未知或者工况超出训练范围，服务应返回无法判断的原因，而不是输出一个表面上完整的诊断结论。
+
+**拒绝不可靠的判断，本身就是工业算法服务的重要能力。**
+
+### 9.5 模型漂移与持续验证
+
+随着设备老化、工艺调整和生产环境变化，模型性能可能逐渐下降。
+
+| 概念 | 含义 |
+|---|---|
+| Data Drift | 输入数据分布发生变化 |
+| Concept Drift | 输入与目标之间的关系发生变化 |
+| Performance Degradation | 模型实际预测效果下降 |
+
+发现数据漂移后，应首先分析原因，收集真实的维修、质量检测等反馈，再决定是否调整阈值、重新训练或替换模型。
+
+不能仅因为输入分布发生变化，就自动更新生产模型。
+
+### 9.6 工业 AI 的分层评测
+
+工业 Agent 系统的评测应区分算法效果、服务可靠性和智能体任务完成质量。
+
+| 评测层次 | 主要评测内容 |
+|---|---|
+| 算法层 | 检测准确性、预测误差、约束满足情况 |
+| 服务层 | 数据契约、异常处理、延迟、吞吐量 |
+| 工具层 | 参数正确性、工具调用成功率 |
+| Agent 层 | 工具选择、任务完成度、结论证据一致性 |
+| 业务层 | 减少误检、降低维护成本、提高生产效率 |
+
+工业算法预测准确，并不代表 Agent 一定能够选择正确的工具；Agent 成功调用工具，也不代表其生成的最终报告准确。因此，各层次需要分别评测。
+
+## 10. 代表性开源项目与技术选型
+
+### 10.1 工业算法开源生态
+
+| 开源项目 | 主要能力 | 学习重点 |
 |---|---|---|
-| NumPy | 数值计算、数组操作 | 重点掌握 |
-| Pandas | 表格数据及时序数据处理 | 重点掌握 |
-| SciPy | 科学计算、信号处理 | 掌握常见用途 |
-| scikit-learn | 传统机器学习、预处理 | 掌握常见用途 |
-| PyTorch | 深度学习模型 | 根据岗位选学 |
-| XGBoost | 结构化数据预测 | 根据业务选学 |
-| OpenCV | 图像处理 | 根据视觉场景选学 |
-| OR-Tools | 组合优化、生产调度 | 根据调度场景选学 |
-| SimPy | 离散事件仿真 | 了解 |
-| ONNX Runtime | 模型推理 | 了解 |
-| MLflow | 模型生命周期管理 | 了解工程价值 |
+| [OpenCV](https://github.com/opencv/opencv) | 图像处理与传统机器视觉 | 图像预处理与特征分析 |
+| [Ultralytics](https://github.com/ultralytics/ultralytics) | 目标检测与图像分割 | 视觉模型推理与结果转换 |
+| [Anomalib](https://github.com/open-edge-platform/anomalib) | 工业视觉异常检测 | 正常特征建模与异常定位 |
+| [SciPy](https://github.com/scipy/scipy) | 科学计算与信号分析 | FFT、滤波、特征计算 |
+| [PyOD](https://github.com/yzhao062/pyod) | 异常检测 | 异常评分与模型调用 |
+| [Aeon](https://github.com/aeon-toolkit/aeon) | 时序机器学习 | 时序分类与回归 |
+| [Chronos](https://github.com/amazon-science/chronos-forecasting) | 预训练时序模型 | 零样本预测与概率预测 |
+| [TimesFM](https://github.com/google-research/timesfm) | 预训练时序模型 | 历史序列输入与预测 |
+| [XGBoost](https://github.com/dmlc/xgboost) | 结构化数据预测 | 质量预测与回归分析 |
+| [OR-Tools](https://github.com/google/or-tools) | 运筹优化 | 约束建模与生产调度 |
+| [frePPLe](https://github.com/frePPLe/frepple) | 生产与供应链计划 | 生产计划领域模型 |
+| [SimPy](https://simpy.readthedocs.io/) | 离散事件仿真 | 资源、事件与流程模拟 |
+| [MLflow](https://github.com/mlflow/mlflow) | 模型生命周期管理 | 模型版本与制品管理 |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | 模型推理 | 跨运行时部署 |
+| [Predictive Maintenance MCP](https://github.com/LGDiMaggio/predictive-maintenance-mcp) | 工业诊断工具服务 | 专业算法与 MCP 集成 |
 
-对于 AI 全栈开发岗位，通常不需要同时深入掌握所有算法库。重点应放在 Python 数据处理、算法接口封装、模型调用、结果验证和服务集成方面。
+对于企业应用，需要分别检查项目代码、模型权重、训练数据和示例数据的许可证。代码采用开源许可证，并不意味着所有模型制品和数据均可不受限制地商用。
 
-### 12.2 不同规模的算法服务架构
+### 10.2 不同工业任务的技术选型
 
-| 应用规模或需求 | 推荐考虑的实现方式 |
+| 工业应用 | 推荐技术组合 |
 |---|---|
-| 少量轻量级算法 | FastAPI 内部 Python 模块 |
-| 多个耗时计算任务 | FastAPI + 消息队列 + Worker |
-| 多应用共享专业算法 | 独立算法 API 服务 |
-| 大量深度学习推理请求 | 专用推理服务 |
-| 多模型、多版本持续更新 | 模型注册表与模型发布流程 |
-| 边缘实时分析 | 工业边缘计算服务 |
-| 多种 Agent 客户端共享工具 | MCP Server |
+| 已知类型缺陷识别 | OpenCV + Ultralytics |
+| 缺陷样本不足的视觉检测 | Anomalib |
+| 设备运行异常识别 | SciPy + PyOD |
+| 已知故障类型分类 | SciPy + Aeon |
+| 设备状态趋势预测 | Chronos 或 TimesFM |
+| 产品质量预测 | scikit-learn 或 XGBoost |
+| 自定义生产调度 | OR-Tools |
+| 企业生产计划 | frePPLe |
+| 工业仿真计算 | SimPy 或专业仿真软件 |
+| 工业算法服务化 | FastAPI + Pydantic |
+| 模型版本管理 | MLflow |
+| Agent 工具接入 | Function Calling / MCP |
 
-推荐从简单、可维护的结构出发，只有当资源隔离、团队协作、模型管理或计算规模提出明确要求时，再增加系统复杂度。
+这里的推荐组合是技术选型参考，而不是针对特定工业数据集进行性能比较后的排名。
 
-### 12.3 工业算法服务的安全边界
+数字孪生及工业仿真的具体建模和系统集成参见 [IND-06《数字孪生与工业仿真》](06-digital-twin-and-simulation.md)。
 
-工业算法服务需要区分分析与执行。
+### 10.3 工业算法服务的综合技术架构
 
-| 操作 | 建议边界 |
-|---|---|
-| 查询设备历史数据 | 授权范围内只读访问 |
-| 执行故障诊断 | 允许在资源和权限约束下运行 |
-| 预测产品质量 | 返回预测结果与适用条件 |
-| 生成生产调度方案 | 先生成候选方案并验证 |
-| 修改正式生产计划 | 经过授权的业务流程 |
-| 修改实际工艺参数 | 严格审批和工程验证 |
-| 直接控制工业设备 | 不应交由通用 LLM Agent 自主执行 |
+![图 18　面向工业 AI 全栈应用的算法服务参考架构](assets/02-industrial-model-integration/18-industrial-algorithm-architecture.svg)
 
-即使某个调度算法能够生成可行解，也不代表该方案应该立即写入 MES 并执行。
+*图 18　面向工业 AI 全栈应用的算法服务参考架构*
 
-工业 AI 应用通常应保持分析、建议、审批和实际生产执行之间的明确边界。
+该架构是综合性的逻辑参考架构，不意味着所有工业算法都需要部署为独立微服务，也不要求同时采用表中全部开源技术。
 
-相关工业安全与治理问题在 [IND-04《工业 AI 安全与治理》](04-industrial-ai-governance.md)中专门介绍。
+对于中小型工业 AI 应用，建议从 Python 算法模块、FastAPI、数据库及必要的 Agent Tool 开始建设，只有当计算负载、资源隔离、团队协作和跨系统复用提出明确需求时，再引入独立 Worker、模型注册表和专用推理服务。
 
-## 13. 常见工程问题与概念辨析
+此外，必须明确区分算法分析与实际生产执行。生成调度候选方案、预测设备状态和提出工艺优化建议属于分析能力，而修改正式生产计划、调整设备控制参数等操作必须经过相应的业务授权和安全验证。
 
-| 常见问题 | 正确理解 |
-|---|---|
-| 算法服务是否必须是微服务？ | 不需要，可以从模块化封装开始 |
-| 是否可以直接将科研代码作为 API？ | 需要补充数据契约、异常处理、版本和验证机制 |
-| `async def` 是否会自动加速 CPU 密集型算法？ | 不会，需要合理安排计算资源 |
-| MCP 是否可以替代专业算法？ | 不可以，MCP 负责标准化工具接入 |
-| 模型评分 0.95 是否代表 95% 的正确概率？ | 需要确认评分含义及概率校准情况 |
-| 没有发现异常是否意味着设备完全正常？ | 不一定，还需要考虑数据质量及模型适用范围 |
-| 调度求解器超时是否代表无解？ | 不一定，应检查实际求解状态 |
-| 模型版本是否等于完整算法版本？ | 不等于，还需要考虑预处理、配置和运行环境 |
-| 是否应该将全部原始信号交给 LLM？ | 通常应通过专业算法提取有效信息 |
-| 算法结果是否可以直接转化为生产控制指令？ | 必须经过相应的业务验证与安全控制 |
-| 算法效果下降是否必须重新训练？ | 应先分析数据质量、漂移、工况及系统变化 |
+相关安全问题参见 [IND-04《工业 AI 安全与治理》](04-industrial-ai-governance.md)。
 
-## 14. 知识自检
+## 11. 知识自检
 
-完成本篇学习后，应当能够回答以下问题：
-
-1. 工业算法与 LLM 在工业 AI 应用中分别承担什么职责？
-2. 如何将一个科研算法转化为可供业务系统和 Agent 使用的算法服务？
-3. 故障诊断、质量预测、生产调度、工业视觉及仿真服务分别需要哪些输入和输出？
-4. 为什么工业算法服务需要同时验证 Schema、业务条件和算法适用性？
-5. 什么是滑动窗口？窗口长度和重叠率如何影响计算？
-6. 为什么训练与推理必须保持预处理一致？
-7. 如何为不同工业算法选择同步调用、异步任务和边缘部署？
-8. 算法版本、模型版本和预处理版本有什么区别？
-9. 如何理解模型评分、预测概率和概率校准？
-10. 工业时序模型评测中有哪些常见的数据泄漏问题？
-11. 如何将工业算法封装为 Agent Tool 或 MCP Tool？
-12. 如何保证工业算法结果具备可追溯性，并避免不可靠的算法结论直接影响实际生产？
+- [ ] 能够解释工业算法与 LLM 在工业 AI 系统中的职责区别。
+- [ ] 能够区分图像分类、目标检测、图像分割和视觉异常检测。
+- [ ] 理解 Ultralytics 与 Anomalib 的适用场景及输出形式。
+- [ ] 理解工业时序数据的滑动窗口、FFT 和特征提取。
+- [ ] 能够区分设备异常检测、故障诊断与剩余寿命预测。
+- [ ] 了解 PyOD 和 Aeon 的基本模型调用方式。
+- [ ] 理解 Chronos、TimesFM 等时序基础模型的应用价值。
+- [ ] 能够解释点预测、分位数预测和预测区间。
+- [ ] 理解 OR-Tools 的决策变量、约束、目标函数与求解状态。
+- [ ] 能够将专业算法封装为具有明确数据契约的 API。
+- [ ] 理解同步推理、异步计算任务与边缘部署的适用场景。
+- [ ] 能够区分算法版本、模型版本和预处理版本。
+- [ ] 能够将工业算法服务封装为 Agent Tool 或 MCP Tool。
+- [ ] 理解工业算法中的数据泄漏、模型漂移及结果验证。
+- [ ] 能够设计具有证据溯源和安全边界的工业算法服务。
 
 ## 参考资料
 
-1. FastAPI：[Background Tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/)
-2. scikit-learn：[Common Pitfalls and Recommended Practices](https://scikit-learn.org/stable/common_pitfalls.html)
-3. scikit-learn：[TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
-4. scikit-learn：[Probability Calibration](https://scikit-learn.org/stable/modules/calibration.html)
-5. scikit-learn：[Model Persistence](https://scikit-learn.org/stable/model_persistence.html)
-6. Google OR-Tools：[CP-SAT Solver](https://developers.google.com/optimization/cp/cp_solver)
-7. MLflow：[Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)
-8. MLflow：[Model Registry Workflows](https://mlflow.org/docs/latest/ml/model-registry/workflow)
-9. ONNX Runtime：[Execution Providers](https://onnxruntime.ai/docs/execution-providers/)
+| 知识领域 | 官方文档与参考资料 |
+|---|---|
+| 工业视觉 | [Ultralytics Documentation](https://docs.ultralytics.com/) |
+| 视觉模型推理 | [Ultralytics Predict Mode](https://docs.ultralytics.com/modes/predict/) |
+| 视觉异常检测 | [Anomalib Documentation](https://anomalib.readthedocs.io/) |
+| 异常检测 | [PyOD Documentation](https://pyod.readthedocs.io/) |
+| 时序机器学习 | [Aeon Documentation](https://www.aeon-toolkit.org/) |
+| 信号处理 | [SciPy Signal Processing](https://docs.scipy.org/doc/scipy/reference/signal.html) |
+| 时序预测 | [Amazon Chronos](https://github.com/amazon-science/chronos-forecasting) |
+| 时序预测 | [Google TimesFM](https://github.com/google-research/timesfm) |
+| 约束求解 | [OR-Tools CP-SAT Solver](https://developers.google.com/optimization/cp/cp_solver) |
+| 生产调度 | [OR-Tools Job Shop Problem](https://developers.google.com/optimization/scheduling/job_shop) |
+| 生产计划 | [frePPLe](https://github.com/frePPLe/frepple) |
+| 质量预测 | [XGBoost Documentation](https://xgboost.readthedocs.io/) |
+| 模型管理 | [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/) |
+| 模型推理 | [ONNX Runtime Execution Providers](https://onnxruntime.ai/docs/execution-providers/) |
+| 模型评测 | [scikit-learn Common Pitfalls](https://scikit-learn.org/stable/common_pitfalls.html) |
+| 工业 MCP | [Predictive Maintenance MCP](https://github.com/LGDiMaggio/predictive-maintenance-mcp) |
+| MCP 协议 | [Model Context Protocol](https://modelcontextprotocol.io/) |
