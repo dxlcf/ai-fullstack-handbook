@@ -190,7 +190,7 @@
 
 | 编号 | 知识专题 | 优先级 | 内容简介 |
 | --- | --- | --- | --- |
-| IND-01 | [工业业务系统与数据体系](docs/10-industrial-ai/01-industrial-systems-and-data.md) | P1 | MES、ERP、SCADA、PLC、工业通信协议及制造业数据体系。 |
+| IND-01 | [工业业务系统与数据体系](docs/10-industrial-ai/01-industrial-systems-and-data.md) | P1 | 工业业务系统与流程、工业通信、领域数据建模、时序数据、数据集成与开源工业软件。 |
 | IND-02 | [工业算法与工具服务化](docs/10-industrial-ai/02-industrial-model-integration.md) | P1 | 故障诊断、质量预测、生产调度、工业视觉及算法服务接口设计。 |
 | IND-03 | [工业知识库与工业 Agent 架构](docs/10-industrial-ai/03-industrial-ai-applications.md) | P1 | 工业知识问答、Text-to-SQL、生产分析、诊断 Agent 与制造业 Copilot 架构。 |
 | IND-04 | [工业 AI 安全与治理](docs/10-industrial-ai/04-industrial-ai-governance.md) | P1 | OT/IT 安全边界、工业数据治理、操作审批、结果溯源与失效安全。 |
