@@ -192,7 +192,7 @@
 | --- | --- | --- | --- |
 | IND-01 | [工业业务系统与数据体系](docs/10-industrial-ai/01-industrial-systems-and-data.md) | P1 | 工业业务系统与流程、工业通信、领域数据建模、时序数据、数据集成与开源工业软件。 |
 | IND-02 | [工业算法与工具服务化](docs/10-industrial-ai/02-industrial-model-integration.md) | P1 | 工业视觉与异常检测、设备故障诊断、时序基础模型、生产调度与质量预测、算法服务化、模型管理、Agent/MCP 集成及结果评测。 |
-| IND-03 | [工业知识库与工业 Agent 架构](docs/10-industrial-ai/03-industrial-ai-applications.md) | P1 | 工业知识问答、Text-to-SQL、生产分析、诊断 Agent 与制造业 Copilot 架构。 |
+| IND-03 | [工业知识库与工业 Agent 架构](docs/10-industrial-ai/03-industrial-ai-applications.md) | P1 | 工业知识建模、RAG、Text-to-SQL、领域工具、AssetOpsBench 工业 Agent、MCP 集成、Copilot 架构与任务评测。 |
 | IND-04 | [工业 AI 安全与治理](docs/10-industrial-ai/04-industrial-ai-governance.md) | P1 | OT/IT 安全边界、工业数据治理、操作审批、结果溯源与失效安全。 |
 | IND-05 | [具身智能体与视觉语言动作模型](docs/10-industrial-ai/05-embodied-agents.md) | P2 | 具身智能、VLA、示范学习、动作块预测、闭环执行、机器人仿真与工业应用。 |
 | IND-06 | [数字孪生与工业仿真](docs/10-industrial-ai/06-digital-twin-and-simulation.md) | P1 | 数字孪生对象与资产建模、三维场景、状态同步、工业仿真、系统架构、Agent 集成及虚拟调试。 |
