@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P1（进阶）
 - **前置知识：** [IND-01《工业业务系统与数据体系》](01-industrial-systems-and-data.md)、[AG-03《Agent 工具设计与执行》](../07-agent/03-agent-tools.md)、[BE-08《SQLAlchemy 与数据库访问》](../03-backend/08-orm-and-migrations.md)、[LM-10《大模型应用评测基础》](../05-llm/10-llm-evaluation.md)
 - **参考资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

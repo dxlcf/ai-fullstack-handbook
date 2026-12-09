@@ -10,6 +10,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [FE-02 JavaScript 语言与异步机制](02-javascript.md)、[CS-04 Web 通信协议](../01-foundations/04-web-protocols.md)
 - **所属模块：** 前端开发
+- **最后更新日期：** 2026-11-30
 
 ## 1. 学习目标与适用范围
 

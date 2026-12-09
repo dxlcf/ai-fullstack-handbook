@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P2（拓展）
 - **前置知识：** [AG-01《Agent 基本原理》](01-agent-fundamentals.md)、[AG-10《Agent 评测与故障分析》](10-agent-evaluation.md)、[LM-12《模型训练与微调概览》](../05-llm/12-training-and-finetuning.md)
 - **资料查阅日期：** 2026-12-07
+- **最后更新日期：** 2026-12-07
 
 ## 1. 学习目标与适用范围
 

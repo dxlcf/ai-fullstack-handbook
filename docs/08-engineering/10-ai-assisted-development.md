@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P1（进阶）
 - **前置知识：** [CS-07《Git 与版本控制》](../01-foundations/07-git.md)、[BE-03《开发环境与依赖管理》](../03-backend/03-environment-and-dependencies.md)、[EN-01《软件测试与质量保障》](01-software-testing.md)
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

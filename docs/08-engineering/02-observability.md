@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [BE-07《FastAPI 与 Web 服务》](../03-backend/07-fastapi.md)
 - **核心技术：** Python logging、Metrics、Tracing、OpenTelemetry、Prometheus、Grafana
 - **官方资料查阅日期：** 2026 年 12 月 1 日
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

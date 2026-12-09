@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [AG-01《Agent 基本原理》](01-agent-fundamentals.md)、[BE-05《RESTful API 与接口设计》](../03-backend/05-api-design.md)
 - **技术路线：** Python + Pydantic + Agent 工具执行器
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [AG-03《Agent 工具设计与执行》](03-agent-tools.md)、[CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md)
 - **适用规范：** MCP 2026-07-28
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 本文依据截至查阅日期最新的 MCP 正式规范 **2026-07-28** 编写。该版本于 2026 年 7 月 28 日正式发布，采用无状态协议核心、逐请求能力协商及标准化扩展机制。全文以当前正式规范为准，不展开历史版本比较。参见 [MCP 正式规范](https://modelcontextprotocol.io/specification/2026-07-28)及[基础协议](https://modelcontextprotocol.io/specification/2026-07-28/basic)。
 

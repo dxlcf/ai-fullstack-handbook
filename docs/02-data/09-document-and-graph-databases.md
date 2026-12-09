@@ -12,6 +12,7 @@ mastery: null
 - **学习优先级：** P2（拓展）
 - **前置知识：** [DB-01《关系数据建模》](01-relational-data-modeling.md)、[DB-03《数据库索引与查询优化》](03-indexes-and-query-optimization.md)
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

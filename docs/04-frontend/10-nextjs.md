@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [FE-06《前端应用组织与状态管理》](06-frontend-application.md)、[FE-07《前端工具链与样式工程》](07-frontend-toolchain.md)
 - **技术路线：** Next.js + React + TypeScript + App Router
 - **参考资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

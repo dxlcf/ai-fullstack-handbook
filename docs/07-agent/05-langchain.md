@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [AG-03《Agent 工具设计与执行》](03-agent-tools.md)、[RAG-01《RAG 原理与系统架构》](../06-rag/01-rag-architecture.md)
 - **适用版本：** LangChain Python 1.5.2
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

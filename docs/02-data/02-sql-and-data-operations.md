@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [DB-01《关系数据建模》](01-relational-data-modeling.md) |
 | 技术体系 | SQL、PostgreSQL 18、MySQL 8.4 LTS |
 | 适用范围 | 后端开发、LLM 应用、RAG、Agent、工业 AI |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. SQL 基础与学习目标
 

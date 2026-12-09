@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [BE-02《对象模型与类型系统》](02-objects-and-typing.md)、[CS-07《Git 与版本控制》](../01-foundations/07-git.md)、[CS-08《Linux 与 Shell》](../01-foundations/08-linux-shell.md) |
 | 技术路线 | Python、uv、pyproject.toml、Ruff、mypy |
 | 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
+| 最后更新日期 | 2026-12-07 |
 
 ## 1. 学习目标与知识体系
 

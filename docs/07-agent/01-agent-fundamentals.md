@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [LM-06《结构化输出与 Function Calling》](../05-llm/06-structured-output-and-tool-calling.md)、[LM-08《Context Engineering》](../05-llm/08-context-engineering.md)
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 系统设计与架构（`10-system-design`）
 - **学习优先级：** P0（核心）
 - **前置知识：** [BE-05《RESTful API 与接口设计》](../03-backend/05-api-design.md)、[DB-03《数据库索引与查询优化》](../02-data/03-indexes-and-query-optimization.md)、[DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)、[CS-03《计算机网络》](../01-foundations/03-computer-networks.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0
 - **前置知识：** [LM-02《Transformer 与大语言模型原理》](02-transformer-and-llm.md)
 - **适用范围：** AI 全栈开发、LLM 应用开发、RAG、Agent 开发及工业 AI 应用。
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

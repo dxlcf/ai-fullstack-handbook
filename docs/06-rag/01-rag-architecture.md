@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 检索增强生成（RAG）
 - **学习优先级：** P0（核心）
 - **前置知识：** [LM-04《模型 API 与 SDK》](../05-llm/04-model-apis-and-sdks.md)、[LM-07《Embedding 与语义相似度》](../05-llm/07-embeddings.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

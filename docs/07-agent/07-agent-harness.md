@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [AG-02《任务规划与工作流编排》](02-planning-and-workflows.md)、[AG-03《Agent 工具设计与执行》](03-agent-tools.md)、[EN-04《AI 应用安全》](../08-engineering/04-ai-security.md)
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

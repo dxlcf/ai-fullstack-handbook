@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[BE-08《数据访问与事务管理》](08-orm-and-migrations.md)、[BE-09《认证、授权与会话管理》](09-authentication-and-authorization.md) |
 | 技术体系 | 分层架构、模块化设计、领域建模、依赖倒置、端口与适配器 |
 | 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. 基本概念与知识体系
 

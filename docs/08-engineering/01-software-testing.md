@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [BE-03《开发环境与依赖管理》](../03-backend/03-environment-and-dependencies.md)、[BE-07《Web 服务开发》](../03-backend/07-fastapi.md)
 - **技术路线：** pytest + FastAPI TestClient + HTTPX + Vitest + Playwright
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

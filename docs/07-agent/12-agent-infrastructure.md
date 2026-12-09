@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P1（重要）
 - **前置知识：** [AG-04《状态、检查点与记忆》](04-state-and-memory.md)、[AG-07《Agent Harness 与人机协同》](07-agent-harness.md)、[BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)
 - **官方资料查阅日期：** 2026-12-07
+- **最后更新日期：** 2026-12-07
 
 ## 1. Agent Infra 的基本概念
 

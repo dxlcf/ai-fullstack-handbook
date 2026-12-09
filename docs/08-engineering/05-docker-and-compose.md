@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [CS-08《Linux 与 Shell》](../01-foundations/08-linux-shell.md)、[BE-03《开发环境与依赖管理》](../03-backend/03-environment-and-dependencies.md)
 - **适用范围：** Docker Engine、Docker BuildKit、现代 Docker Compose 与 Compose Specification。
 - **参考资料查阅日期：** 2026 年 12 月 1 日。
+- **最后更新日期：** 2026-12-08
 
 ## 1. 学习目标与适用范围
 

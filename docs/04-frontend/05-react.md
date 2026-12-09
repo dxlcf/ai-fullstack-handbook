@@ -11,6 +11,7 @@ mastery: null
 - 前置知识：[FE-03 TypeScript 类型系统](03-typescript.md)、[FE-04 浏览器与 Web API](04-browser-and-web-api.md)
 - 适用版本：React 19.x，参考 React 19.2 官方文档
 - 技术路线：React + TypeScript，函数组件与 Hooks
+- 最后更新日期：2026-12-01
 
 ## 1. 学习目标与适用范围
 

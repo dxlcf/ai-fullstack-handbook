@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [LM-04《模型 API 与 SDK》](04-model-apis-and-sdks.md)、[BE-06《Pydantic 与数据验证》](../03-backend/06-pydantic.md)
 - **技术路线：** Python + 原生模型 SDK + Pydantic v2
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

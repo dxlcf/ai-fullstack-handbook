@@ -13,6 +13,7 @@ mastery: null
 - **技术路线：** React + TypeScript + Fetch Streaming + SSE + Markdown
 - **适用范围：** AI 全栈开发、大模型应用开发、RAG 知识库、Agent 应用及 AI Copilot 产品
 - **参考依据：** MDN Web Docs、React 19.2 官方文档及相关开源库文档，查阅日期为 2026-12-01。
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

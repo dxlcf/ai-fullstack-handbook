@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [FE-03 TypeScript 类型系统](03-typescript.md)、[CS-07 Git 与版本控制](../01-foundations/07-git.md)
 - **技术路线：** Node.js + npm/pnpm + Vite + React + TypeScript + Tailwind CSS
 - **参考资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

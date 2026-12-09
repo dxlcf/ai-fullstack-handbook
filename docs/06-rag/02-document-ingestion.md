@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 检索增强生成（RAG）
 - **学习优先级：** P0（核心）
 - **前置知识：** [RAG-01《RAG 原理与系统架构》](01-rag-architecture.md)、[DB-07《向量存储与检索》](../02-data/07-vector-storage-and-retrieval.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

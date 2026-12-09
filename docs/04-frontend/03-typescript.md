@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [FE-02《JavaScript 语言与异步机制》](02-javascript.md)
 - **适用范围：** AI 全栈开发、大模型应用、Agent 应用及通用 Web 前端开发
 - **参考依据：** TypeScript 官方 Handbook，查阅日期为 2026-11-30。
+- **最后更新日期：** 2026-11-30
 
 ## 1. 学习目标与适用范围
 

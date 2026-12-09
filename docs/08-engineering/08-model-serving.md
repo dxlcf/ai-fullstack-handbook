@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P1（进阶）
 - **前置知识：** [LM-03 文本生成与模型推理](../05-llm/03-generation-and-inference.md)、[EN-05 Docker 与 Docker Compose](05-docker-and-compose.md)
 - **适用版本：** 框架相关内容参考 2026 年 12 月 1 日查阅的官方文档，具体功能以实际安装版本为准。
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

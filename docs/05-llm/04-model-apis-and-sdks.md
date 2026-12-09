@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [LM-03《文本生成与模型推理》](03-generation-and-inference.md)、[BE-03《开发环境与依赖管理》](../03-backend/03-environment-and-dependencies.md)、[CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md)
 - **技术路线：** Python + 原生模型 SDK
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

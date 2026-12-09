@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [AG-01《Agent 基本原理》](../07-agent/01-agent-fundamentals.md)、[LM-09《多模态模型应用》](../05-llm/09-multimodal-models.md)、[LM-12《模型训练与微调概览》](../05-llm/12-training-and-finetuning.md)
 - **技术路线：** VLM、VLA、Imitation Learning、LeRobot、机器人仿真与闭环控制
 - **参考资料查阅日期：** 2026-12-07
+- **最后更新日期：** 2026-12-07
 
 ## 1. 学习目标与适用范围
 

@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [LM-05《Prompt Engineering》](05-prompt-engineering.md)、[LM-06《结构化输出与 Function Calling》](06-structured-output-and-tool-calling.md)
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

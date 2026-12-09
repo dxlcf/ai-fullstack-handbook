@@ -13,6 +13,7 @@ mastery: null
 - **前置知识：** [DB-01《关系数据建模》](01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md)
 - **技术背景：** PostgreSQL、Amazon S3、S3 兼容对象存储、Python、FastAPI
 - **资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -16,6 +16,7 @@ mastery: null
 | 前置知识 | [DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[DB-03《数据库索引与查询优化》](03-indexes-and-query-optimization.md)、[LM-07《Embedding 与语义相似度》](../05-llm/07-embeddings.md) |
 | 技术体系 | PostgreSQL、pgvector、Qdrant、Milvus |
 | 适用范围 | AI 全栈开发、RAG、Agent、语义搜索、多模态检索 |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. 向量数据库基础
 

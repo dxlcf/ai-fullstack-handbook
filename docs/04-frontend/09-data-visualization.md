@@ -13,6 +13,7 @@ mastery: null
 - **技术路线：** React + TypeScript + Apache ECharts
 - **适用版本：** ECharts 6.x，兼顾与 5.x 共有的核心 API
 - **参考资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

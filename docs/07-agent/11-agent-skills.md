@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [AG-03《Agent 工具设计与执行》](03-agent-tools.md)、[AG-07《Agent Harness 与人机协同》](07-agent-harness.md)、[LM-08《Context Engineering》](../05-llm/08-context-engineering.md)
 - **官方资料查阅日期：** 2026-12-07
+- **最后更新日期：** 2026-12-07
 
 ## 1. 学习目标与适用范围
 

@@ -16,6 +16,7 @@ mastery: null
 | 技术路线 | Python、threading、multiprocessing、concurrent.futures、asyncio |
 | 适用版本 | 以 Python 3.14 官方文档为参考基线，主要示例兼容 Python 3.11 及以上版本 |
 | 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
+| 最后更新日期 | 2026-12-07 |
 
 ## 1. 学习目标与知识体系
 

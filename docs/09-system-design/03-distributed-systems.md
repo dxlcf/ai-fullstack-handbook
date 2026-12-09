@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 系统设计与架构（`10-system-design`）
 - **学习优先级：** P1（进阶）
 - **前置知识：** [SYS-02《系统可靠性与性能设计》](02-reliability-and-performance.md)、[DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

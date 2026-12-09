@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[DB-02《SQL 查询与数据操作》](../02-data/02-sql-and-data-operations.md)、[DB-04《数据库事务、并发控制与持久化》](../02-data/04-transactions-and-durability.md) |
 | 技术体系 | Python、SQLAlchemy 2.0、PostgreSQL、Alembic |
 | 适用范围 | 后端开发、LLM 应用、RAG、Agent 开发 |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. 学习目标与知识体系
 

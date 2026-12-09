@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [BE-02《对象模型与类型系统》](02-objects-and-typing.md)、[BE-05《RESTful API 与接口设计》](05-api-design.md) |
 | 技术体系 | Python、Pydantic v2、JSON Schema |
 | 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
+| 最后更新日期 | 2026-12-07 |
 
 ## 1. 学习目标与知识体系
 

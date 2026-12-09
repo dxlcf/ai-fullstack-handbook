@@ -11,6 +11,7 @@ mastery: null
 - **所属模块：** 02. 数据库与数据存储（`02-data`）
 - **学习优先级：** P1（进阶）
 - **前置知识：** [DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[DB-03《数据库索引与查询优化》](03-indexes-and-query-optimization.md)
+- **最后更新日期：** 2026-12-08
 
 ## 1. 全文检索基础
 

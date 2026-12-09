@@ -12,6 +12,7 @@ mastery: null
 - **所属模块：** 数据库与数据存储（`02-data`）
 - **前置知识：** [DB-01《关系数据建模》](01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[CS-03《计算机网络》](../01-foundations/03-computer-networks.md)
 - **适用范围：** 以 Redis Open Source 7.x、8.x 的通用核心机制为主，涉及版本差异时单独说明。参考 Redis 官方文档，查阅日期为 2026 年 11 月 30 日。
+- **最后更新日期：** 2026-12-08
 
 ## 1. 学习目标与适用范围
 

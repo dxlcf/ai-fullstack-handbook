@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** AI Agent、MCP 与智能体工程
 - **学习优先级：** P0（核心）
 - **前置知识：** [AG-06《LangGraph 有状态智能体》](06-langgraph.md)、[LM-10《大模型应用评测基础》](../05-llm/10-llm-evaluation.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 系统设计与架构（`10-system-design`）
 - **学习优先级：** P1（重要）
 - **前置知识：** [SYS-02《系统可靠性与性能设计》](02-reliability-and-performance.md)、[FE-08《AI 产品交互与流式界面》](../04-frontend/08-ai-product-ui.md)、[RAG-06《RAG 评测与故障分析》](../06-rag/06-rag-evaluation.md)、[AG-10《Agent 评测与故障分析》](../07-agent/10-agent-evaluation.md)、[AG-08《Model Context Protocol（MCP）》](../07-agent/08-mcp.md)、[EN-02《日志、监控与可观测性》](../08-engineering/02-observability.md)、[EN-05《Docker 与 Docker Compose》](../08-engineering/05-docker-and-compose.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

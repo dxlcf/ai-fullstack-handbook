@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md) |
 | 技术体系 | REST、HTTP API、JSON、OpenAPI |
 | 适用范围 | 后端开发、前后端交互、大模型应用、RAG、Agent 开发 |
+| 最后更新日期 | 2026-12-07 |
 
 ## 1. 学习目标与知识体系
 

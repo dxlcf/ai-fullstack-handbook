@@ -10,6 +10,7 @@ mastery: null
 - **学习优先级：** P1（进阶）
 - **所属模块：** 智能制造与工业 AI
 - **前置知识：** [IND-01 工业业务系统与数据体系](01-industrial-systems-and-data.md)、[AG-07 Agent Harness 与人机协同](../07-agent/07-agent-harness.md)、[EN-03 Web 与应用安全](../08-engineering/03-application-security.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -16,6 +16,7 @@ mastery: null
 | 技术体系 | Python、ASGI、Uvicorn、Starlette、FastAPI |
 | 适用范围 | 后端开发、大模型应用、RAG、Agent 开发 |
 | 版本说明 | Pydantic v2、FastAPI 0.121.0 及以上版本，具体依赖通过项目锁文件管理 |
+| 最后更新日期 | 2026-12-07 |
 
 ## 1. 学习目标与知识体系
 

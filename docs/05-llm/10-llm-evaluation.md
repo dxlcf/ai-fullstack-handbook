@@ -9,6 +9,7 @@ mastery: null
 - **教程 ID：** LM-10
 - **学习优先级：** P0
 - **前置知识：** [LM-04 模型 API 与 SDK](04-model-apis-and-sdks.md)、[LM-05 Prompt Engineering](05-prompt-engineering.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

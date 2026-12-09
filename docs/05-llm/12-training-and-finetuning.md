@@ -10,6 +10,7 @@ mastery: null
 - **学习优先级：** P2（拓展）
 - **前置知识：** LM-03 [文本生成与模型推理](03-generation-and-inference.md)、LM-10 [大模型应用评测基础](10-llm-evaluation.md)
 - **适用范围：** AI 全栈开发、LLM 应用开发、Agent 开发及工业 AI 应用。
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 工程化、部署与安全
 - **学习优先级：** P1（进阶）
 - **前置知识：** [EN-01 软件测试与质量保障](01-software-testing.md)、[EN-05 Docker 与 Docker Compose](05-docker-and-compose.md)、[CS-07 Git 与版本控制](../01-foundations/07-git.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

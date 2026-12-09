@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 检索增强生成（RAG）
 - **学习优先级：** P0（核心）
 - **前置知识：** [RAG-04《重排序与相关性优化》](04-reranking.md)、[LM-08《Context Engineering》](../05-llm/08-context-engineering.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [EN-05《Docker 与 Docker Compose》](05-docker-and-compose.md)、[CS-04《Web 通信协议》](../01-foundations/04-web-protocols.md)
 - **适用范围：** 云服务器、Nginx、Web 应用部署与 AI 应用服务部署。
 - **参考资料查阅日期：** 2026 年 12 月 1 日。
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

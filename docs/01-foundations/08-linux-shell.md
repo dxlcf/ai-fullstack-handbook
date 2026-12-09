@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0
 - **前置知识：** [CS-02《操作系统原理》](02-operating-systems.md)、[CS-03《计算机网络》](03-computer-networks.md)
 - **适用环境：** GNU/Linux、Bash
+- **最后更新日期：** 2026-12-03
 
 ## 1. Linux 与 Shell 概述
 

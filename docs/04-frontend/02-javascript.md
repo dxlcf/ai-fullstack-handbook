@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [FE-01《HTML 与 CSS》](01-html-css.md)
 - **适用范围：** AI 全栈开发、大模型应用、Agent 应用及通用 Web 前端开发
 - **规范依据：** ECMAScript、WHATWG HTML Living Standard，采用现代 JavaScript 语法。
+- **最后更新日期：** 2026-11-30
 
 ## 1. 学习目标与适用范围
 

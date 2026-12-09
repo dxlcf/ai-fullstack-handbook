@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [LM-04《模型 API 与 SDK》](04-model-apis-and-sdks.md)
 - **技术路线：** Vision-Language Model + Python + 原生模型 SDK
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

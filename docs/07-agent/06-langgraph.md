@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [AG-04《状态、检查点与记忆》](04-state-and-memory.md)、[AG-05《LangChain 组件与抽象》](05-langchain.md)、[AG-07《Agent Harness 与人机协同》](07-agent-harness.md)
 - **适用版本：** LangGraph Python 1.2.24
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 本文采用截至查阅日期，PyPI 和 GitHub 官方发布记录中最新的 LangGraph 稳定版本 1.2.24，该版本发布于 2026 年 11 月 20 日，要求 Python 3.10 及以上版本。参见 [PyPI](https://pypi.org/project/langgraph/)、[GitHub 1.2.24 发布记录](https://github.com/langchain-ai/langgraph/releases/tag/1.2.24)。
 

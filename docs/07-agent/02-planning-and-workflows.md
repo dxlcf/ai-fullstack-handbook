@@ -11,6 +11,7 @@ mastery: null
 - **所属模块：** AI Agent、MCP 与智能体工程
 - **前置知识：** [AG-01《Agent 基本原理》](01-agent-fundamentals.md)
 - **规划路径：** `docs/07-agent/02-planning-and-workflows.md`
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

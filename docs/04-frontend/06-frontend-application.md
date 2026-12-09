@@ -11,6 +11,7 @@ mastery: null
 - **所属模块：** 前端开发
 - **前置知识：** [FE-05 React 核心机制](05-react.md)、[BE-05 RESTful API 与接口设计](../03-backend/05-api-design.md)
 - **技术路线：** React + TypeScript + React Router + TanStack Query + Zustand
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

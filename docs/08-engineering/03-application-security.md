@@ -11,6 +11,7 @@ mastery: null
 - **所属模块：** 工程化、部署与安全
 - **前置知识：** [BE-09 认证、授权与会话管理](../03-backend/09-authentication-and-authorization.md)、[FE-04 浏览器与 Web API](../04-frontend/04-browser-and-web-api.md)
 - **参考标准：** OWASP Top 10:2025、OWASP API Security Top 10:2023
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

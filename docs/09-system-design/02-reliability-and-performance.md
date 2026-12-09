@@ -10,6 +10,7 @@ mastery: null
 - **所属模块：** 系统设计与架构（`10-system-design`）
 - **学习优先级：** P0（核心）
 - **前置知识：** [SYS-01《系统设计基础与架构思维》](01-system-design-foundations.md)、[BE-10《异步任务与消息队列》](../03-backend/10-background-jobs.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

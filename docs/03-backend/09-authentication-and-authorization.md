@@ -15,6 +15,7 @@ mastery: null
 | 前置知识 | [BE-07《Web 服务开发》](07-fastapi.md)、[BE-08《数据访问与事务管理》](08-orm-and-migrations.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md) |
 | 技术体系 | FastAPI、Session、JWT、OAuth 2.0、OIDC、RBAC |
 | 适用范围 | Web 应用、企业级 AI 应用、RAG、Agent 服务、多租户系统 |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. 基本概念与知识体系
 

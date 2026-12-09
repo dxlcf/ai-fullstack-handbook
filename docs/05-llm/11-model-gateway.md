@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [LM-06《结构化输出与 Function Calling》](06-structured-output-and-tool-calling.md)、[LM-10《大模型应用评测基础》](10-llm-evaluation.md)、[SYS-02《系统可靠性与性能设计》](../09-system-design/02-reliability-and-performance.md)
 - **核心技术：** Model Gateway、Model Routing、Fallback、LiteLLM
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

@@ -12,6 +12,7 @@ mastery: null
 - **前置知识：** [CS-03《计算机网络》](03-computer-networks.md)
 - **适用范围：** AI 全栈开发、前后端开发、大模型应用开发、Agent 开发及通用软件工程
 - **规范依据：** RFC 9110～9114、TLS 1.3、WebSocket Protocol、WHATWG HTML Living Standard 等
+- **最后更新日期：** 2026-11-29
 
 ## 1. 学习目标与适用范围
 

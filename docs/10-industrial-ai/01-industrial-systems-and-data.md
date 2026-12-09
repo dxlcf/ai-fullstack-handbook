@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P1（进阶）
 - **前置知识：** [CS-03《计算机网络》](../01-foundations/03-computer-networks.md)、[DB-01《关系数据建模》](../02-data/01-relational-data-modeling.md)、[DB-02《SQL 查询与数据操作》](../02-data/02-sql-and-data-operations.md)
 - **参考资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

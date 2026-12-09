@@ -16,6 +16,7 @@ mastery: null
 | 前置知识 | [CS-05《数据结构》](../01-foundations/05-data-structures.md)、[DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md) |
 | 技术体系 | PostgreSQL 18、MySQL 8.4 LTS |
 | 适用范围 | 后端开发、LLM 应用、RAG、Agent、工业 AI |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. 数据库查询性能与学习目标
 

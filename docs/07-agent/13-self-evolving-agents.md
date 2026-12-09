@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P1（重要）
 - **前置知识：** [AG-04《状态、检查点与记忆》](04-state-and-memory.md)、[AG-07《Agent Harness 与人机协同》](07-agent-harness.md)、[AG-10《Agent 评测与故障分析》](10-agent-evaluation.md)、[AG-11《Agent Skills 与能力组织》](11-agent-skills.md)
 - **资料查阅日期：** 2026-12-07
+- **最后更新日期：** 2026-12-07
 
 ## 1. 自进化智能体的基本概念
 

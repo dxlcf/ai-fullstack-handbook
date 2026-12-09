@@ -16,6 +16,7 @@ mastery: null
 | 前置知识 | [CS-02《操作系统原理》](../01-foundations/02-operating-systems.md)、[DB-02《SQL 查询与数据操作》](02-sql-and-data-operations.md)、[DB-03《数据库索引与查询优化》](03-indexes-and-query-optimization.md) |
 | 技术体系 | PostgreSQL 18、MySQL 8.4 LTS |
 | 适用范围 | 后端开发、LLM 应用、RAG、Agent、工业 AI |
+| 最后更新日期 | 2026-12-08 |
 
 ## 1. 数据库事务与学习目标
 

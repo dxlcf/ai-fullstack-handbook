@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P2（拓展）
 - **前置知识：** [RAG-06《RAG 评测与故障分析》](06-rag-evaluation.md)、[AG-01《Agent 基本原理》](../07-agent/01-agent-fundamentals.md)
 - **官方资料查阅日期：** 2026-12-01
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 

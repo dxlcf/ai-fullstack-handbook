@@ -11,6 +11,7 @@ mastery: null
 - **学习优先级：** P0（核心）
 - **前置知识：** [AG-02《任务规划与工作流编排》](02-planning-and-workflows.md)、[DB-05《键值存储与缓存》](../02-data/05-key-value-storage-and-caching.md)、[LM-08《Context Engineering》](../05-llm/08-context-engineering.md)
 - **规划路径：** `docs/07-agent/04-state-and-memory.md`
+- **最后更新日期：** 2026-12-01
 
 ## 1. 学习目标与适用范围
 
