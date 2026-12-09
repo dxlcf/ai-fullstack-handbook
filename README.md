@@ -169,7 +169,7 @@
 | EN-07 | [CI/CD 与 GitHub Actions](docs/08-engineering/07-ci-cd.md) | P1 | 持续集成、持续交付、自动化测试、构建、发布与回滚。 |
 | EN-08 | [大模型私有化部署与算力选型](docs/08-engineering/08-model-serving.md) | P1 | 企业私有化部署、模型规模与量化、NVIDIA 和国产算力、显存与并发容量、性能压测及成本验收。 |
 | EN-09 | [Kubernetes 与容器编排概览](docs/08-engineering/09-kubernetes.md) | P2 | Pod、Deployment、Service、容器调度、存储及扩缩容机制。 |
-| EN-10 | [AI 辅助开发与代码审查](docs/08-engineering/10-ai-assisted-development.md) | P1 | AI Coding、需求拆解、代码生成、重构、调试、审查与测试验证。 |
+| EN-10 | [Coding Agent 与项目开发方法论](docs/08-engineering/10-ai-assisted-development.md) | P1 | 需求与规格驱动开发、Agent 友好仓库、Harness Engineering、任务规划、并行开发、验证交付与持续改进。 |
 
 </details>
 
