@@ -23,7 +23,7 @@
 
 ## 2. 知识索引
 
-点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、93 个专题（93 篇已完成教程）。
+点击对应知识模块展开专题目录，点击专题名称阅读完整文档。知识库现有 10 个模块、94 个专题（94 篇已完成教程）。
 
 <details>
 <summary><b>01. 计算机与开发基础</b></summary>
@@ -182,6 +182,7 @@
 | SYS-02 | [系统可靠性与性能设计](docs/09-system-design/02-reliability-and-performance.md) | P0 | 超时、重试、限流、熔断、负载均衡、幂等、背压与故障隔离。 |
 | SYS-03 | [分布式系统与微服务](docs/09-system-design/03-distributed-systems.md) | P1 | 数据复制、分片、一致性、CAP、分布式事务与微服务架构。 |
 | SYS-04 | [AI 全栈系统架构设计](docs/09-system-design/04-ai-system-architecture.md) | P1 | 前后端、模型、RAG、Agent、数据与基础设施的系统集成及架构权衡。 |
+| SYS-05 | [AI 原生系统与软件架构演进](docs/09-system-design/05-ai-native-architecture.md) | P1 | AI 原生范式对比、System of Action、大厂架构实践、思想演进、开源图谱及选型边界。 |
 
 </details>
 
