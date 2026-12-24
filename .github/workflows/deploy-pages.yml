@@ -31,8 +31,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check native dependencies in lockfile
+        run: node scripts/check-lockfile.mjs
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --include=optional --no-audit --no-fund
       - name: Test learning metadata and GitHub API
         run: npm test
       - name: Generate index, type-check and build

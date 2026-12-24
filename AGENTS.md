@@ -51,6 +51,9 @@
 
 ## 4. 仓库维护
 
+- 网站依赖维护：曾因 Windows 环境生成的 `website/package-lock.json` 缺少 Linux 版 Rollup 导致 Pages 构建失败。日常在 `website/` 使用 `npm ci --include=optional`，仅修改教程时不要提交无关的锁文件或测试输出。
+- 更新依赖时在无 `node_modules` 的干净目录操作。若锁文件已缺少平台包，在独立临时目录仅复制 `package.json`，运行 `npm install --package-lock-only --ignore-scripts` 重新解析，核对版本差异，避免无关升级。提交前在 `website/` 运行 `node scripts/check-lockfile.mjs` 检查 Rollup 和 esbuild 的平台包，再用 `npm ci --include=optional`、`npm test` 和 `npm run build` 验证。
+
 - 默认先生成完整教程正文，经用户确认并授权后入库。
 - 用户明确要求“生成并入库”时，直接完成撰写、转换、检查及提交。
 - 导出时完整保留确认后的正文、公式、表格、代码和图示。
