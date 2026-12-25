@@ -16,7 +16,6 @@ featured: false
 - **版本：** [arXiv:2612.39734v1](https://arxiv.org/abs/2612.39734v1)，技术报告/预印本
 - **项目：** [Code2Object 项目页](https://larryshaw0079.github.io/code2object/) · [作者仓库](https://github.com/larryshaw0079/code2object)
 - **主题：** 3D/CAD、Agent Harness、几何验证、可编辑模型
-- **关联教程：** [AG-07 Agent Harness](../docs/07-agent/07-agent-harness.md) · [IND-07 AI 驱动的工业设计](../docs/10-industrial-ai/07-ai-driven-industrial-design.md)
 
 ## 1. 问题：能渲染的三维资产不一定可修改
 
