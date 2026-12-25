@@ -6,6 +6,8 @@
 
 **[访问在线知识库](https://dxlcf.github.io/ai-fullstack-handbook/)** · [用户使用指南](website/user-guide.md)
 
+**[每日 AI 与论文简报](briefs/README.md)**：国内外 AI 技术动态、开源工程进展、论文快讯及分主题论文精读；独立于课程学习索引。
+
 ## 1. 知识体系
 
 | 知识模块 | 主要内容 |
