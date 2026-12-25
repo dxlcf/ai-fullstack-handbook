@@ -1,0 +1,12 @@
+{
+  "name": "ai-fullstack-handbook-root",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "AI_STUDIO_PREVIEW=1 npm --prefix website run dev",
+    "build": "AI_STUDIO_PREVIEW=1 npm --prefix website run build",
+    "start": "AI_STUDIO_PREVIEW=1 npm --prefix website run preview",
+    "lint": "./website/node_modules/.bin/tsc -p website/tsconfig.json --noEmit",
+    "test": "npm --prefix website test"
+  }
+}

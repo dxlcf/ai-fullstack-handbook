@@ -2,7 +2,7 @@ import { emptyPersonal, samePersonal, validatePersonal, type Personal } from './
 import { DEFAULT_PROGRESS, MASTERY, sameProgress, validDate, type Progress } from './metadata.ts'
 
 export const LOCAL_KEY = 'ai-handbook-progress-v2'
-export const DOC_ID = /^[A-Z]+-\d+$/
+export const DOC_ID = /^(?:[A-Z]+-\d+|(?:SHARE|TOPIC|DAILY)-[A-Za-z0-9][A-Za-z0-9-]{1,78})$/
 export type ProgressStore = { schema_version: 2; documents: Record<string, Progress>; personal: Record<string, Personal> }
 export type MergePolicy = 'keep' | 'overwrite'
 export const emptyStore = (): ProgressStore => ({ schema_version: 2, documents: {}, personal: {} })

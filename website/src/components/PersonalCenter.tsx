@@ -5,7 +5,7 @@ import type { Annotation, Personal } from '../lib/personal.ts'
 import { today } from '../lib/metadata.ts'
 import { docRoute } from '../lib/paths.ts'
 import type { LearningController } from '../lib/useLearning.ts'
-import { displayIdOf, type Entry } from '../types.ts'
+import { CHANNEL_LABELS, channelOf, displayIdOf, isHandbook, type Channel, type Entry } from '../types.ts'
 import Select, { type SelectOption } from './Select.tsx'
 import {
   ClipItemCard,
@@ -42,6 +42,26 @@ const RETIRED_DATABASE: Readonly<Record<string, { title: string; source: string 
   'DB-07': { title: 'MySQL 与关系型数据库选型', source: 'https://github.com/dxlcf/ai-fullstack-handbook/blob/c4280d7a04b074510d3154895b1e6e08607a11f9/docs/02-data/07-mysql.md' },
 })
 
+function entryChannel(id: string, entry?: Entry): Channel {
+  if (entry) return channelOf(entry)
+  if (id.startsWith('SHARE-') || id.startsWith('TOPIC-')) return 'share'
+  if (id.startsWith('DAILY-')) return 'daily'
+  return 'handbook'
+}
+
+function entryBadgeLabel(id: string, entry?: Entry): string {
+  if (!entry) return id
+  if (isHandbook(entry)) return displayIdOf(entry)
+  return CHANNEL_LABELS[channelOf(entry)]
+}
+
+function entrySecondaryLabel(entry?: Entry): string {
+  if (!entry) return ''
+  if (isHandbook(entry)) return entry.module
+  if (channelOf(entry) === 'share') return [entry.category, entry.date].filter(Boolean).join(' · ')
+  return [entry.date, entry.issue].filter(Boolean).join(' · ')
+}
+
 function hasCollection(record: Personal) {
   return record.annotations.length > 0 || record.favorite || !!record.note.trim()
 }
@@ -50,7 +70,8 @@ function downloadMarkdown(rows: Row[]) {
   const content = ['# 我的知识收藏与笔记', '', '导出时间：' + new Date().toISOString(), '']
   for (const { id, entry, record } of rows) {
     if (!hasCollection(record)) continue
-    content.push('## ' + (entry ? displayIdOf(entry) : id) + ' ' + (entry?.title ?? RETIRED_DATABASE[id]?.title ?? '原教程已不在索引中'), '')
+    const prefix = entry ? (isHandbook(entry) ? displayIdOf(entry) : `[${CHANNEL_LABELS[channelOf(entry)]}]`) : id
+    content.push('## ' + prefix + ' ' + (entry?.title ?? RETIRED_DATABASE[id]?.title ?? '原内容已不在索引中'), '')
     if (id === RETIRED_ID) content.push('[查看旧版原文](' + RETIRED_SOURCE + ')', '')
     else if (entry) content.push('[打开原文](' + location.origin + import.meta.env.BASE_URL + '#' + docRoute(entry.path) + ')', '')
     if (record.note.trim()) content.push('### 整篇笔记', '', record.note, '')
@@ -175,6 +196,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
   const params = useParams()
   const view: View = params.view === 'history' ? 'history' : 'favorites'
   const [query, setQuery] = useState('')
+  const [channelFilter, setChannelFilter] = useState<'' | Channel>('')
   const [module, setModule] = useState('')
   const [onlyNotes, setOnlyNotes] = useState(params.view === 'notes')
   const [copying, setCopying] = useState(false)
@@ -218,8 +240,18 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
     }))
   }, [entries, learning.store])
 
+  const channelOptions: SelectOption[] = [
+    { value: '', label: '全部频道' },
+    { value: 'handbook', label: CHANNEL_LABELS.handbook },
+    { value: 'share', label: CHANNEL_LABELS.share },
+    { value: 'daily', label: CHANNEL_LABELS.daily },
+  ]
+
   const moduleOptions = useMemo<SelectOption[]>(
-    () => [{ value: '', label: '全部模块' }, ...Array.from(new Set(entries.map((e) => e.module))).map((m) => ({ value: m, label: m }))],
+    () => [
+      { value: '', label: '全部模块' },
+      ...Array.from(new Set(entries.filter((e) => isHandbook(e)).map((e) => e.module))).map((m) => ({ value: m, label: m })),
+    ],
     [entries],
   )
 
@@ -247,12 +279,14 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
     return rows
       .filter(({ id, entry, record }) => {
         if (!record.last_read) return false
-        if (module && entry?.module !== module) return false
-        if (needle && ![id, entry?.displayId, entry?.title, RETIRED_DATABASE[id]?.title, entry?.module].join(' ').toLowerCase().includes(needle)) return false
+        const ch = entryChannel(id, entry)
+        if (channelFilter && ch !== channelFilter) return false
+        if (module && (!entry || !isHandbook(entry) || entry.module !== module)) return false
+        if (needle && ![id, entry?.displayId, entry?.title, RETIRED_DATABASE[id]?.title, entry?.module, entry?.category, entry?.date].join(' ').toLowerCase().includes(needle)) return false
         return true
       })
       .sort((a, b) => (b.record.last_read ?? '').localeCompare(a.record.last_read ?? ''))
-  }, [rows, module, query])
+  }, [rows, channelFilter, module, query])
 
   const totalHistoryCount = useMemo(() => rows.filter((r) => !!r.record.last_read).length, [rows])
 
@@ -263,8 +297,10 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
     for (const row of rows) {
       const { id, entry, record } = row
       if (!hasCollection(record)) continue
-      if (module && entry?.module !== module) continue
-      const docMatched = !!needle && [id, entry?.displayId, entry?.title, RETIRED_DATABASE[id]?.title, entry?.module].join(' ').toLowerCase().includes(needle)
+      const ch = entryChannel(id, entry)
+      if (channelFilter && ch !== channelFilter) continue
+      if (module && (!entry || !isHandbook(entry) || entry.module !== module)) continue
+      const docMatched = !!needle && [id, entry?.displayId, entry?.title, RETIRED_DATABASE[id]?.title, entry?.module, entry?.category, entry?.date].join(' ').toLowerCase().includes(needle)
 
       const clips = record.annotations.filter((a) => matchesClip(a, docMatched, needle, onlyNotes))
       const legacyNoteMatches =
@@ -284,13 +320,14 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
 
     result.sort((a, b) => latestClipTime(b.row.record).localeCompare(latestClipTime(a.row.record)))
     return result
-  }, [rows, module, query, onlyNotes])
+  }, [rows, channelFilter, module, query, onlyNotes])
 
-  const hasFilters = !!(query.trim() || module || onlyNotes)
+  const hasFilters = !!(query.trim() || channelFilter || module || onlyNotes)
   const title = view === 'history' ? '阅读历史' : '我的收藏'
 
   function clearFilters() {
     setQuery('')
+    setChannelFilter('')
     setModule('')
     setOnlyNotes(false)
   }
@@ -301,7 +338,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
         <div className="eyebrow">PERSONAL KNOWLEDGE</div>
         <h1>{title}</h1>
         <p>
-          与你的学习进度一同保存，{learning.connection ? '当前使用个人 GitHub 私有仓库' : '当前仅保存在本地浏览器'}。
+          覆盖知识库、日常分享与 AI 早报的全部个人收藏与笔记，{learning.connection ? '当前使用个人 GitHub 私有仓库' : '当前仅保存在本地浏览器'}。
           <Link to="/settings">学习设置</Link>
         </p>
       </div>
@@ -360,7 +397,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 {collectionStats.clips > 0 ? (
                   <>
                     共 <strong>{collectionStats.clips}</strong> 条收藏 · 其中 <strong>{collectionStats.noted}</strong> 条附带笔记 · 涉及{' '}
-                    <strong>{collectionStats.docs}</strong> 篇教程
+                    <strong>{collectionStats.docs}</strong> 篇内容
                   </>
                 ) : (
                   '暂无收藏内容'
@@ -400,7 +437,18 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                   仅看有笔记
                 </button>
               </div>
-              <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
+              <Select
+                ariaLabel="所属频道"
+                value={channelFilter}
+                options={channelOptions}
+                onChange={(v) => {
+                  setChannelFilter(v as '' | Channel)
+                  if (v && v !== 'handbook') setModule('')
+                }}
+              />
+              {(!channelFilter || channelFilter === 'handbook') && (
+                <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
+              )}
               {hasFilters && (
                 <button type="button" className="quiet" onClick={clearFilters}>
                   清空筛选
@@ -417,13 +465,13 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
               <h3>{collectionStats.clips === 0 ? '还没有收藏或笔记' : '没有匹配的收藏记录'}</h3>
               <p className="muted">
                 {collectionStats.clips === 0
-                  ? '打开任意教程阅读时，选中文字或代码即可一键「收藏」或「记笔记」，每份笔记都会与对应的收藏内容绑定。'
+                  ? '阅读任意教程、日常分享或每日 AI 早报时，选中文字或代码即可一键「收藏」或「记笔记」，每份笔记都会与对应摘录绑定。'
                   : '尝试更换关键词或放宽筛选条件。'}
               </p>
               <div className="actions">
                 {collectionStats.clips === 0 ? (
                   <Link className="primary link-button" to="/">
-                    <span>浏览知识教程</span>
+                    <span>浏览内容</span>
                     <IconArrowRight size={14} />
                   </Link>
                 ) : (
@@ -439,12 +487,14 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 <article className="personal-doc-group" key={id}>
                   <div className="personal-doc-head">
                     <div className="personal-doc-meta">
-                      <span className="doc-id">{entry ? displayIdOf(entry) : id}</span>
-                      {entry && <span className="table-module">{entry.module}</span>}
-                      {entry?.progress.mastery && <span className="badge badge-neutral">{entry.progress.mastery}</span>}
+                      <span className="doc-id">{entryBadgeLabel(id, entry)}</span>
+                      {entry && <span className="table-module">{entrySecondaryLabel(entry)}</span>}
+                      {entry && isHandbook(entry) && entry.progress.mastery && (
+                        <span className="badge badge-neutral">{entry.progress.mastery}</span>
+                      )}
                     </div>
                     <div className="personal-doc-title-row">
-                      <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : RETIRED_DATABASE[id] ? <a href={RETIRED_DATABASE[id].source} target="_blank" rel="noreferrer">{RETIRED_DATABASE[id].title}（旧版）</a> : '原教程已不在索引中'}</h3>
+                      <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : RETIRED_DATABASE[id] ? <a href={RETIRED_DATABASE[id].source} target="_blank" rel="noreferrer">{RETIRED_DATABASE[id].title}（旧版）</a> : '原内容已不在索引中'}</h3>
                       <div className="personal-doc-head-actions">
                         {clips.length > 0 && (
                           <span className="personal-doc-count">
@@ -486,7 +536,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                   )}
 
                   {!clips.length && !showLegacyNote && record.favorite && (
-                    <p className="muted doc-favorite-only-tip">已收藏整篇教程，阅读时选中段落可继续添加摘录和笔记。</p>
+                    <p className="muted doc-favorite-only-tip">已收藏本篇内容，阅读时选中段落可继续添加摘录和笔记。</p>
                   )}
                 </article>
               ))}
@@ -514,13 +564,24 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 <input
                   aria-label="搜索阅读历史"
                   type="search"
-                  placeholder="搜索编号、标题或模块…"
+                  placeholder="搜索标题、日期、编号或分类…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
-              <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
-              {(query.trim() || module) && (
+              <Select
+                ariaLabel="所属频道"
+                value={channelFilter}
+                options={channelOptions}
+                onChange={(v) => {
+                  setChannelFilter(v as '' | Channel)
+                  if (v && v !== 'handbook') setModule('')
+                }}
+              />
+              {(!channelFilter || channelFilter === 'handbook') && (
+                <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
+              )}
+              {(query.trim() || channelFilter || module) && (
                 <button type="button" className="quiet" onClick={clearFilters}>
                   清空筛选
                 </button>
@@ -536,7 +597,7 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
               <h3>{totalHistoryCount === 0 ? '还没有阅读记录' : '没有匹配的阅读记录'}</h3>
               <p className="muted">
                 {totalHistoryCount === 0
-                  ? '打开教程并停留片刻后会自动记录阅读进度，下次可直接从主页或这里断点续读。'
+                  ? '打开教程、日常分享或 AI 早报并停留片刻后会自动记录阅读进度，下次可直接断点续读。'
                   : '尝试更换关键词或筛选条件。'}
               </p>
               <div className="actions">
@@ -558,12 +619,12 @@ export default function PersonalCenter({ entries, learning }: { entries: Entry[]
                 <article className="personal-history-item" key={id}>
                   <div className="history-item-main">
                     <div className="personal-doc-meta">
-                      <span className="doc-id">{entry ? displayIdOf(entry) : id}</span>
-                      {entry && <span className="table-module">{entry.module}</span>}
+                      <span className="doc-id">{entryBadgeLabel(id, entry)}</span>
+                      {entry && <span className="table-module">{entrySecondaryLabel(entry)}</span>}
                       {record.resume && <span className="badge badge-p1">已读至 {record.resume.percent}%</span>}
                       {record.annotations.length > 0 && <span className="badge badge-p0">已收藏 {record.annotations.length} 处</span>}
                     </div>
-                    <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : RETIRED_DATABASE[id] ? <a href={RETIRED_DATABASE[id].source} target="_blank" rel="noreferrer">{RETIRED_DATABASE[id].title}（旧版）</a> : '原教程已不在索引中'}</h3>
+                    <h3>{entry ? <Link to={docRoute(entry.path)}>{entry.title}</Link> : RETIRED_DATABASE[id] ? <a href={RETIRED_DATABASE[id].source} target="_blank" rel="noreferrer">{RETIRED_DATABASE[id].title}（旧版）</a> : '原内容已不在索引中'}</h3>
                     <p className="muted history-item-time">
                       最近阅读：{record.last_read ? new Date(record.last_read).toLocaleString('zh-CN') : ''}
                     </p>

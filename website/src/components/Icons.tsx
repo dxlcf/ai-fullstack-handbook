@@ -191,3 +191,41 @@ export function IconUpload(props: IconProps) {
     </Icon>
   )
 }
+
+export function IconLayers(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+      <path d="m3 12 9 4.5 9-4.5" />
+      <path d="m3 16.5 9 4.5 9-4.5" />
+    </Icon>
+  )
+}
+
+export function IconNewspaper(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5Z" />
+      <path d="M17 9h3a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2" />
+      <path d="M8 8h5M8 12h5M8 16h3" />
+    </Icon>
+  )
+}
+
+export function IconCalendar(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M8 2v4M16 2v4M3 10h18" />
+    </Icon>
+  )
+}
+
+export function IconTag(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12.5 3H5a2 2 0 0 0-2 2v7.5l8.8 8.8a1.8 1.8 0 0 0 2.55 0l6.95-6.95a1.8 1.8 0 0 0 0-2.55L12.5 3Z" />
+      <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none" />
+    </Icon>
+  )
+}

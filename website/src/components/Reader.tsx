@@ -29,7 +29,7 @@ import type { Anchor, Annotation } from '../lib/personal.ts'
 import type { LearningController } from '../lib/useLearning.ts'
 import { MASTERY, splitFrontMatter, today, type Mastery, type Progress } from '../lib/metadata.ts'
 import { BRANCH, docRoute, encodePath, GITHUB, resolveDocLink, resolveImage } from '../lib/paths.ts'
-import { displayIdOf, type Entry } from '../types.ts'
+import { CHANNEL_LABELS, channelOf, displayIdOf, isHandbook, type Entry } from '../types.ts'
 
 const MASTERY_DOT: Record<Mastery, string> = {
   了解: 'dot-low',
@@ -281,6 +281,8 @@ export default function Reader({
   known,
 }: Props) {
   const path = entry.path
+  const channel = channelOf(entry)
+  const handbook = isHandbook(entry)
   const [loaded, setLoaded] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -296,7 +298,7 @@ export default function Reader({
     async function load() {
       try {
         const response = await fetch(BASE + encodePath(path), { signal: controller.signal, cache: 'no-cache' })
-        if (!response.ok) throw new Error('无法读取已发布教程（HTTP ' + response.status + '）')
+        if (!response.ok) throw new Error('无法读取已发布文档（HTTP ' + response.status + '）')
         const content = await response.text()
         splitFrontMatter(content)
         if (!controller.signal.aborted) setLoaded(content)
@@ -308,7 +310,7 @@ export default function Reader({
   }, [path, revision])
 
   useEffect(() => {
-    if (!loaded || learning.editBlocked) return
+    if (!handbook || !loaded || learning.editBlocked) return
     const day = today()
     const scopeKey = learning.connection ? `${learning.connection.login}/${learning.connection.repo}` : 'local'
     const key = `${scopeKey}:${entry.id}:${day}`
@@ -316,7 +318,7 @@ export default function Reader({
     autoDatedRef.current = key
     if (entry.progress.read_date === day) return
     learning.update(entry.id, entry.progress, { ...entry.progress, read_date: day })
-  }, [loaded, entry.id, entry.progress, learning.connection, learning.editBlocked])
+  }, [handbook, loaded, entry.id, entry.progress, learning.connection, learning.editBlocked])
   function reload() { setRevision(n => n + 1) }
   const body = useMemo(() => loaded ? splitFrontMatter(loaded).body : '', [loaded])
   const readMinutes = useMemo(() => {
@@ -324,7 +326,18 @@ export default function Reader({
     return cleanLen ? Math.max(2, Math.round(cleanLen / 420)) : null
   }, [body])
 
-  const learningCard = (
+  const hasMetaStrip =
+    !handbook &&
+    Boolean(
+      entry.meta?.scope ||
+        entry.meta?.platforms?.length ||
+        entry.meta?.version ||
+        entry.meta?.repo ||
+        entry.tags?.length ||
+        entry.updated,
+    )
+
+  const topInfoCard = handbook ? (
     <section className="learning-card" aria-label="学习记录">
       <div className="learning-card-head">
         <div className="learning-card-title">
@@ -353,19 +366,102 @@ export default function Reader({
       {!learning.connection && learning.localError && <p className="notice error" role="alert">{learning.localError}</p>}
       <LearningProgressControls entryId={entry.id} progress={entry.progress} learning={learning} />
     </section>
-  )
+  ) : hasMetaStrip ? (
+    <section className="content-meta-strip" aria-label="文档信息">
+      <dl className="content-meta-grid">
+        {entry.date && (
+          <div>
+            <dt>发布日期</dt>
+            <dd className="tabular">
+              {entry.date}
+              {entry.updated && entry.updated !== entry.date ? `（更新于 ${entry.updated}）` : ''}
+            </dd>
+          </div>
+        )}
+        {entry.meta?.scope && (
+          <div>
+            <dt>覆盖范围</dt>
+            <dd>{entry.meta.scope}</dd>
+          </div>
+        )}
+        {entry.meta?.platforms?.length ? (
+          <div>
+            <dt>适用平台</dt>
+            <dd>{entry.meta.platforms.join(' · ')}</dd>
+          </div>
+        ) : null}
+        {entry.meta?.version && (
+          <div>
+            <dt>版本</dt>
+            <dd className="tabular">{entry.meta.version}</dd>
+          </div>
+        )}
+        {entry.tags?.length ? (
+          <div>
+            <dt>标签</dt>
+            <dd>{entry.tags.join(' · ')}</dd>
+          </div>
+        ) : null}
+        {entry.meta?.repo && (
+          <div>
+            <dt>关联仓库</dt>
+            <dd>
+              <a href={entry.meta.repo} target="_blank" rel="noreferrer">
+                访问源码仓库 <IconExternal size={12} />
+              </a>
+            </dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  ) : null
 
   return (
     <section className="reader reader-shell fade-in">
       <ReadingProgressBar />
       <div className="reader-top">
         <div className="reader-breadcrumbs">
-          <Link to="/">知识首页</Link>
-          <span aria-hidden="true">/</span>
-          <span>{entry.module}</span>
-          <span aria-hidden="true">/</span>
-          <span className="doc-id">{displayIdOf(entry)}</span>
-          <span className={PRIORITY_CLASS[entry.priority] ?? 'badge badge-neutral'}>{entry.priority}</span>
+          {handbook ? (
+            <>
+              <Link to="/">知识库</Link>
+              <span aria-hidden="true">/</span>
+              <span>{entry.module}</span>
+              <span aria-hidden="true">/</span>
+              <span className="doc-id">{displayIdOf(entry)}</span>
+              <span className={PRIORITY_CLASS[entry.priority] ?? 'badge badge-neutral'}>{entry.priority}</span>
+            </>
+          ) : channel === 'share' ? (
+            <>
+              <Link to="/shares">{CHANNEL_LABELS.share}</Link>
+              <span aria-hidden="true">/</span>
+              <Link to={'/shares?category=' + encodeURIComponent(entry.category ?? '日常分享')}>
+                {entry.category ?? '日常分享'}
+              </Link>
+              {entry.date && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="tabular">{entry.date}</span>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <Link to="/daily">{CHANNEL_LABELS.daily}</Link>
+              {entry.date && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link to={'/daily?month=' + encodeURIComponent(entry.date.slice(0, 7))} className="tabular">
+                    {entry.date.slice(0, 7)}
+                  </Link>
+                  <span aria-hidden="true">/</span>
+                  <span className="tabular">
+                    {entry.date}
+                    {entry.issue ? ` · ${entry.issue}` : ''}
+                  </span>
+                </>
+              )}
+            </>
+          )}
           {readMinutes && (
             <span className="read-time">
               <IconClock size={13} />
@@ -375,7 +471,7 @@ export default function Reader({
         </div>
         <div className="reader-title-row">
           <h1>{entry.title}</h1>
-          {personal.favorite && <FavoriteButton id={entry.id} learning={learning} compact />}
+          {(!handbook || personal.favorite) && <FavoriteButton id={entry.id} learning={learning} compact />}
           <a
             className="quiet link-button source-link"
             href={GITHUB + '/blob/' + BRANCH + '/' + encodePath(path)}
@@ -391,7 +487,7 @@ export default function Reader({
       {loading && (
         <div className="loading-state" role="status">
           <div className="loading-pulse" />
-          <span>正在读取教程……</span>
+          <span>正在读取内容……</span>
         </div>
       )}
       {error && (
@@ -410,14 +506,15 @@ export default function Reader({
           source={body}
           path={path}
           entryId={entry.id}
+          channel={channel}
           learning={learning}
           known={known}
-          learningCard={learningCard}
+          learningCard={topInfoCard}
           prevEntry={prevEntry}
           nextEntry={nextEntry}
         />
       ) : (
-        learningCard
+        topInfoCard
       )}
     </section>
   )
@@ -427,6 +524,7 @@ function DocumentBody({
   source,
   path,
   entryId,
+  channel,
   learning,
   known,
   learningCard,
@@ -436,6 +534,7 @@ function DocumentBody({
   source: string
   path: string
   entryId: string
+  channel: 'handbook' | 'share' | 'daily'
   learning: LearningController
   known: ReadonlySet<string>
   learningCard: ReactNode
@@ -653,15 +752,16 @@ function DocumentBody({
         </article>
 
         {(prevEntry || nextEntry) && (
-          <nav className="doc-pager" aria-label="上下篇教程导航">
+          <nav className="doc-pager" aria-label="上下篇内容导航">
             {prevEntry ? (
               <Link className="pager-card pager-prev" to={docRoute(prevEntry.path)}>
                 <span className="pager-dir">
                   <IconArrowLeft size={14} />
-                  <span>上一篇</span>
+                  <span>{channel === 'daily' ? '较新的一期' : channel === 'share' ? '上一篇分享' : '上一篇'}</span>
                 </span>
                 <strong>
-                  <span className="doc-id">{displayIdOf(prevEntry)}</span> {prevEntry.title}
+                  <span className="doc-id">{channel === 'handbook' ? displayIdOf(prevEntry) : prevEntry.date ?? prevEntry.category}</span>{' '}
+                  {prevEntry.title}
                 </strong>
               </Link>
             ) : (
@@ -670,11 +770,12 @@ function DocumentBody({
             {nextEntry ? (
               <Link className="pager-card pager-next" to={docRoute(nextEntry.path)}>
                 <span className="pager-dir">
-                  <span>下一篇</span>
+                  <span>{channel === 'daily' ? '较早的一期' : channel === 'share' ? '下一篇分享' : '下一篇'}</span>
                   <IconArrowRight size={14} />
                 </span>
                 <strong>
-                  <span className="doc-id">{displayIdOf(nextEntry)}</span> {nextEntry.title}
+                  <span className="doc-id">{channel === 'handbook' ? displayIdOf(nextEntry) : nextEntry.date ?? nextEntry.category}</span>{' '}
+                  {nextEntry.title}
                 </strong>
               </Link>
             ) : (

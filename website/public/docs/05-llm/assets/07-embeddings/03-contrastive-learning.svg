@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="300" viewBox="0 0 740 300" role="img" aria-labelledby="title">
+<title id="title">Embedding 模型学习相关性表示的基本思想</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker><marker id="v0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#2563eb"/></marker><marker id="v1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#0d9488"/></marker></defs>
+<rect width="740" height="300" rx="12" fill="#ffffff"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" fill="#172033" font-size="16">
+<rect x="180" y="14" width="380" height="78" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+<text x="370" y="43" text-anchor="middle" fill="#475569" font-size="16">查询文本（Query）</text>
+<text x="370" y="70" text-anchor="middle" font-size="20" font-weight="600">如何排查主轴过热故障？</text>
+<path d="M370 92 V119 H188 V187" fill="none" stroke="#16a34a" stroke-width="2" />
+<path d="M370 119 H552 V187" fill="none" stroke="#dc2626" stroke-width="2" />
+<path d="M181 177 L188 187 L195 177" fill="none" stroke="#16a34a" stroke-width="2" />
+<path d="M545 177 L552 187 L559 177" fill="none" stroke="#dc2626" stroke-width="2" />
+<text x="175" y="157" text-anchor="end" fill="#15803d" font-size="16">提高相似度</text>
+<text x="565" y="157" fill="#b91c1c" font-size="16">降低相似度</text>
+<rect x="18" y="193" width="340" height="86" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.3"/>
+<rect x="382" y="193" width="340" height="86" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
+<text x="188" y="221" text-anchor="middle" fill="#15803d" font-weight="600">正样本</text>
+<text x="188" y="252" text-anchor="middle" font-size="17">主轴温升异常的故障诊断方法</text>
+<text x="552" y="221" text-anchor="middle" fill="#b91c1c" font-weight="600">负样本</text>
+<text x="552" y="252" text-anchor="middle" font-size="17">车间员工考勤管理制度</text>
+</g>
+</svg>

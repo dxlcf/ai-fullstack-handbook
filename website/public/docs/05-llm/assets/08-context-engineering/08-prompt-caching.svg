@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="305" viewBox="0 0 800 305" role="img" aria-labelledby="title"><title id="title">基于稳定输入前缀的提示词缓存</title><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#64748B"/></marker><marker id="arrow-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 0 L0 4 L8 8 Z" fill="#64748B"/></marker></defs><rect width="800" height="305" fill="#FFFFFF"/><g font-family="Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><text x="28" y="52" font-size="18" font-weight="400" text-anchor="start" fill="#1E293B">请求 1</text>
+<rect x="130" y="20" width="188" height="52" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="224" y="52" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">固定指令</text>
+<rect x="325" y="20" width="175" height="52" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="412.5" y="52" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">工具定义</text>
+<rect x="507" y="20" width="267" height="52" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="640.5" y="52" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">动态上下文 1</text>
+<text x="28" y="121" font-size="18" font-weight="400" text-anchor="start" fill="#1E293B">请求 2</text>
+<rect x="130" y="89" width="188" height="52" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="224" y="121" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">固定指令</text>
+<rect x="325" y="89" width="175" height="52" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="412.5" y="121" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">工具定义</text>
+<rect x="507" y="89" width="267" height="52" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="640.5" y="121" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">动态上下文 2</text>
+<text x="28" y="190" font-size="18" font-weight="400" text-anchor="start" fill="#1E293B">请求 3</text>
+<rect x="130" y="158" width="188" height="52" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="224" y="190" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">固定指令</text>
+<rect x="325" y="158" width="175" height="52" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="412.5" y="190" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">工具定义</text>
+<rect x="507" y="158" width="267" height="52" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="640.5" y="190" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">动态上下文 3</text>
+<path d="M130 230 V241 H500 V230" stroke="#3B82F6" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="315" y="270" font-size="19" font-weight="600" text-anchor="middle" fill="#2563EB">可复用的稳定前缀</text>
+<text x="640" y="270" font-size="19" font-weight="400" text-anchor="middle" fill="#0D9488">按请求变化</text></g></svg>

@@ -59,3 +59,128 @@ export function writeProgress(source: string, value: Progress): string {
   const header = doc.toString({ lineWidth: 0 }).replace(/\n/g, eol)
   return bom + '---' + eol + header + '---' + eol + (yaml === null ? eol : '') + body
 }
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function asStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const item of value) {
+    const s = asString(item)
+    if (s && !seen.has(s)) {
+      seen.add(s)
+      result.push(s)
+    }
+  }
+  return result
+}
+
+function firstHeading(body: string): string {
+  const m = /^\s*#\s+(.+?)\s*$/m.exec(body)
+  return m ? m[1].trim() : ''
+}
+
+function firstParagraph(body: string): string {
+  const cleaned = body
+    .replace(/^\s*#[^\r\n]*\r?\n/, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .trim()
+  for (const block of cleaned.split(/\r?\n\s*\r?\n/)) {
+    const line = block.trim()
+    if (!line || /^[#>*\-|!]/.test(line)) continue
+    return line.replace(/\s+/g, ' ').slice(0, 180)
+  }
+  return ''
+}
+
+function extractHighlights(body: string): string[] {
+  const items: string[] = []
+  for (const line of body.split(/\r?\n/)) {
+    const m = /^\s*[-*]\s+(.+?)\s*$/.exec(line)
+    if (m) {
+      const text = m[1].replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim()
+      if (text) items.push(text)
+      if (items.length >= 5) break
+    } else if (items.length > 0 && line.trim() !== '') {
+      break
+    }
+  }
+  return items
+}
+
+export function readShareFrontMatter(source: string, path: string) {
+  const { yaml, body } = splitFrontMatter(source)
+  if (yaml === null) throw new Error('日常分享文档缺少 YAML 元数据: ' + path)
+  const raw = (yamlDocument(yaml).toJS() ?? {}) as Record<string, unknown>
+  const slug = path.replace(/^shares\//, '').replace(/\.md$/, '')
+  const id = asString(raw.doc_id) || 'SHARE-' + slug
+  if (!/^(?:SHARE|TOPIC)-[A-Za-z0-9][A-Za-z0-9-]{1,78}$/.test(id)) throw new Error('非法日常分享 doc_id: ' + id)
+  const title = asString(raw.title) || firstHeading(body)
+  if (!title) throw new Error('日常分享缺少标题: ' + path)
+  const date = asString(raw.date)
+  if (!validDate(date)) throw new Error('日常分享缺少有效的 date (YYYY-MM-DD): ' + path)
+  const updated = asString(raw.updated) || undefined
+  if (updated && !validDate(updated)) throw new Error('日常分享 updated 不是有效日期: ' + path)
+  const category = asString(raw.category) || '日常分享'
+  const tags = asStringList(raw.tags)
+  const summary = asString(raw.summary) || firstParagraph(body)
+  const featured = raw.featured === true
+  const repo = asString(raw.repo) || undefined
+  if (repo && !/^https?:\/\//i.test(repo)) throw new Error('日常分享 repo 必须是 http(s) 链接: ' + path)
+  const platforms = asStringList(raw.platforms)
+  const scope = asString(raw.scope) || undefined
+  const version = asString(raw.version) || undefined
+  const author = asString(raw.author) || undefined
+  const meta =
+    repo || platforms.length || scope || version || author
+      ? {
+          ...(repo ? { repo } : {}),
+          ...(platforms.length ? { platforms } : {}),
+          ...(scope ? { scope } : {}),
+          ...(version ? { version } : {}),
+          ...(author ? { author } : {}),
+        }
+      : undefined
+  return {
+    id,
+    title,
+    date,
+    ...(updated ? { updated } : {}),
+    category,
+    tags,
+    summary,
+    featured,
+    ...(meta ? { meta } : {}),
+    body,
+  }
+}
+
+export function readDailyFrontMatter(source: string, path: string) {
+  const { yaml, body } = splitFrontMatter(source)
+  if (yaml === null) throw new Error('AI 早报缺少 YAML 元数据: ' + path)
+  const raw = (yamlDocument(yaml).toJS() ?? {}) as Record<string, unknown>
+  const fileMatch = /(\d{4}-\d{2}-\d{2})\.md$/.exec(path)
+  const date = asString(raw.date) || (fileMatch ? fileMatch[1] : '')
+  if (!validDate(date)) throw new Error('AI 早报缺少有效的 date (YYYY-MM-DD): ' + path)
+  const id = asString(raw.doc_id) || 'DAILY-' + date
+  if (!/^DAILY-[A-Za-z0-9][A-Za-z0-9-]{1,78}$/.test(id)) throw new Error('非法早报 doc_id: ' + id)
+  const title = asString(raw.title) || firstHeading(body) || `AI 早报 · ${date}`
+  const issue = asString(raw.issue) || undefined
+  const tags = asStringList(raw.tags)
+  const highlights = asStringList(raw.highlights)
+  const finalHighlights = highlights.length ? highlights : extractHighlights(body)
+  const summary = asString(raw.summary) || finalHighlights[0] || firstParagraph(body)
+  return {
+    id,
+    title,
+    date,
+    ...(issue ? { issue } : {}),
+    tags,
+    summary,
+    highlights: finalHighlights,
+    body,
+  }
+}

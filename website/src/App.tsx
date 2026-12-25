@@ -3,11 +3,15 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useS
 import Reader, { LearningProgressControls } from './components/Reader.tsx'
 import PersonalCenter from './components/PersonalCenter.tsx'
 import Stats, { groups } from './components/Stats.tsx'
+import SharesView, { shareCategories } from './components/SharesView.tsx'
+import DailyView, { dailyMonthArchives } from './components/DailyView.tsx'
 import {
   BrandMark,
   IconArrowLeft,
+  IconArrowRight,
   IconBook,
   IconBookmark,
+  IconCalendar,
   IconCheck,
   IconChevronRight,
   IconClock,
@@ -15,8 +19,10 @@ import {
   IconExternal,
   IconGithub,
   IconHome,
+  IconLayers,
   IconMenu,
   IconMoon,
+  IconNewspaper,
   IconPanelLeft,
   IconSearch,
   IconSettings,
@@ -28,7 +34,7 @@ import Select, { type SelectOption } from './components/Select.tsx'
 import Settings from './components/Settings.tsx'
 import { MASTERY, today, type Progress } from './lib/metadata.ts'
 import { canonicalDocPath, docRoute, GITHUB } from './lib/paths.ts'
-import { displayIdOf, type Catalog, type Entry } from './types.ts'
+import { CHANNEL_LABELS, channelOf, displayIdOf, isHandbook, type Catalog, type Channel, type Entry } from './types.ts'
 
 const BASE = import.meta.env.BASE_URL
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : '请求失败')
@@ -51,11 +57,20 @@ function splitModuleLabel(name: string) {
   return m ? { num: m[1], label: m[2] } : { num: '', label: name }
 }
 
+function channelFromPathname(pathname: string): Channel {
+  if (pathname === '/shares' || pathname.startsWith('/shares/')) return 'share'
+  if (pathname === '/daily' || pathname.startsWith('/daily/')) return 'daily'
+  return 'handbook'
+}
+
 export default function App() {
   const [catalog, setCatalog] = useState<Entry[] | null>(null)
   const learning = useLearning()
   const auth = learning.connection
-  const entries = useMemo(() => catalog?.map(e => ({ ...e, progress: progressOf(learning.store, e.id) })) ?? null, [catalog, learning.store])
+  const entries = useMemo(() => catalog?.map((e) => ({ ...e, progress: progressOf(learning.store, e.id) })) ?? null, [catalog, learning.store])
+  const handbookEntries = useMemo(() => entries?.filter((e) => isHandbook(e)) ?? [], [entries])
+  const shareEntries = useMemo(() => entries?.filter((e) => channelOf(e) === 'share') ?? [], [entries])
+  const dailyEntries = useMemo(() => entries?.filter((e) => channelOf(e) === 'daily') ?? [], [entries])
   const [loadError, setLoadError] = useState('')
   const [theme, setTheme] = useState(() => {
     try {
@@ -71,11 +86,14 @@ export default function App() {
   const location = useLocation()
   const navigate = useNavigate()
 
+  const activeChannel = channelFromPathname(location.pathname)
+  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search])
+
   useEffect(() => {
     const c = new AbortController()
     fetch(BASE + 'catalog.json', { signal: c.signal, cache: 'no-cache' })
       .then((r) => {
-        if (!r.ok) throw new Error('无法读取知识索引')
+        if (!r.ok) throw new Error('无法读取内容索引')
         return r.json() as Promise<Catalog>
       })
       .then((data) => setCatalog(data.documents))
@@ -117,7 +135,9 @@ export default function App() {
   }, [mobileNav])
 
   const known = useMemo(() => new Set(catalog?.map((e) => e.path) ?? []), [catalog])
-  const grouped = useMemo(() => (entries ? groups(entries) : []), [entries])
+  const grouped = useMemo(() => groups(handbookEntries), [handbookEntries])
+  const shareCats = useMemo(() => shareCategories(shareEntries), [shareEntries])
+  const dailyMonths = useMemo(() => dailyMonthArchives(dailyEntries), [dailyEntries])
 
   function search(e: FormEvent) {
     e.preventDefault()
@@ -131,7 +151,7 @@ export default function App() {
           <button
             type="button"
             className="icon-btn mobile-menu"
-            aria-label="打开或关闭知识目录"
+            aria-label="打开或关闭导航菜单"
             aria-expanded={mobileNav}
             onClick={() => setMobileNav((v) => !v)}
           >
@@ -149,11 +169,21 @@ export default function App() {
           </button>
           <Link className="brand" to="/">
             <BrandMark size={26} />
-            <span className="brand-text">
-              AI 全栈开发<span className="brand-badge">知识库</span>
-            </span>
+            <span className="brand-text">AI 全栈开发</span>
           </Link>
         </div>
+
+        <nav className="channel-nav" aria-label="主频道导航">
+          <Link className={'channel-nav-link' + (activeChannel === 'handbook' ? ' active' : '')} to="/">
+            {CHANNEL_LABELS.handbook}
+          </Link>
+          <Link className={'channel-nav-link' + (activeChannel === 'share' ? ' active' : '')} to="/shares">
+            {CHANNEL_LABELS.share}
+          </Link>
+          <Link className={'channel-nav-link' + (activeChannel === 'daily' ? ' active' : '')} to="/daily">
+            {CHANNEL_LABELS.daily}
+          </Link>
+        </nav>
 
         <form className="global-search" onSubmit={search}>
           <span className="search-icon" aria-hidden="true">
@@ -162,8 +192,8 @@ export default function App() {
           <input
             ref={searchInputRef}
             type="search"
-            aria-label="搜索教程"
-            placeholder="搜索教程编号、标题或正文…"
+            aria-label="搜索全站内容"
+            placeholder="搜索教程、日常分享或 AI 早报…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -178,7 +208,7 @@ export default function App() {
           )}
         </form>
 
-        <nav className="top-nav" aria-label="顶部导航">
+        <nav className="top-nav" aria-label="顶部工具">
           <NavLink
             className={'conn-pill ' + (auth ? 'connected ' : '') + (learning.conflictCount || learning.error ? 'sync-problem' : learning.syncing || learning.pendingCount ? 'sync-pending' : '')}
             to="/settings"
@@ -214,12 +244,41 @@ export default function App() {
       <div className={'layout ' + (sidebarCollapsed ? 'sidebar-collapsed' : '')}>
         {mobileNav && <div className="sidebar-backdrop" aria-hidden="true" onClick={() => setMobileNav(false)} />}
         <aside className={'sidebar ' + (mobileNav ? 'open' : '')}>
-          <nav aria-label="知识导航">
-            <div className="sidebar-main">
-              <NavLink end to="/">
+          <nav aria-label="侧栏导航">
+            <div className="sidebar-main mobile-channel-switch">
+              <Link className={activeChannel === 'handbook' ? 'active' : ''} to="/">
                 <IconHome size={15} />
-                <span>知识首页</span>
-              </NavLink>
+                <span>知识库</span>
+              </Link>
+              <Link className={activeChannel === 'share' ? 'active' : ''} to="/shares">
+                <IconLayers size={15} />
+                <span>日常分享</span>
+              </Link>
+              <Link className={activeChannel === 'daily' ? 'active' : ''} to="/daily">
+                <IconNewspaper size={15} />
+                <span>AI 早报</span>
+              </Link>
+            </div>
+
+            <div className="sidebar-main desktop-channel-home">
+              {activeChannel === 'handbook' && (
+                <NavLink end to="/">
+                  <IconHome size={15} />
+                  <span>知识库首页</span>
+                </NavLink>
+              )}
+              {activeChannel === 'share' && (
+                <NavLink end to="/shares">
+                  <IconLayers size={15} />
+                  <span>全部日常分享</span>
+                </NavLink>
+              )}
+              {activeChannel === 'daily' && (
+                <NavLink end to="/daily">
+                  <IconNewspaper size={15} />
+                  <span>AI 早报时间线</span>
+                </NavLink>
+              )}
             </div>
 
             <div className="sidebar-divider" />
@@ -235,49 +294,147 @@ export default function App() {
               </NavLink>
             </div>
             <div className="sidebar-divider" />
-            <div className="eyebrow sidebar-caption">知识模块 ({grouped.length})</div>
 
-            <div className="sidebar-modules">
-              {grouped.map((g) => {
-                const readCount = g.entries.filter((e) => e.progress.is_read).length
-                const allRead = readCount === g.entries.length && g.entries.length > 0
-                const hasActive = g.entries.some((e) => location.pathname === docRoute(e.path))
-                return (
-                  <details key={g.module} open={hasActive || undefined}>
-                    <summary>
-                      <span className="summary-chevron" aria-hidden="true">
-                        <IconChevronRight size={13} />
-                      </span>
-                      <span className="summary-title">{g.module}</span>
-                      <small className={'module-count ' + (allRead ? 'done' : '')}>
-                        {readCount}/{g.entries.length}
-                      </small>
-                    </summary>
-                    <div className="module-links">
-                      {g.entries.map((e) => (
-                        <NavLink className="doc-link" key={e.path} to={docRoute(e.path)}>
-                          <span
-                            className={'read-dot ' + (e.progress.is_read ? 'done' : '')}
-                            aria-label={e.progress.is_read ? '已读' : '未读'}
-                            title={e.progress.is_read ? '已读' : '未读'}
-                          >
-                            {e.progress.is_read && <IconCheck size={9} strokeWidth={3} />}
+            {activeChannel === 'handbook' && (
+              <>
+                <div className="eyebrow sidebar-caption">知识模块 ({grouped.length})</div>
+                <div className="sidebar-modules">
+                  {grouped.map((g) => {
+                    const readCount = g.entries.filter((e) => e.progress.is_read).length
+                    const allRead = readCount === g.entries.length && g.entries.length > 0
+                    const hasActive = g.entries.some((e) => location.pathname === docRoute(e.path))
+                    return (
+                      <details key={g.module} open={hasActive || undefined}>
+                        <summary>
+                          <span className="summary-chevron" aria-hidden="true">
+                            <IconChevronRight size={13} />
                           </span>
-                          <span className="doc-link-body">
-                            <span className="doc-link-meta">
-                              <span className="doc-id">{displayIdOf(e)}</span>
-                              <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
-                              {e.progress.mastery && <span className="doc-mastery-tag">{e.progress.mastery}</span>}
-                            </span>
-                            <span className="doc-link-title">{e.title}</span>
+                          <span className="summary-title">{g.module}</span>
+                          <small className={'module-count ' + (allRead ? 'done' : '')}>
+                            {readCount}/{g.entries.length}
+                          </small>
+                        </summary>
+                        <div className="module-links">
+                          {g.entries.map((e) => (
+                            <NavLink className="doc-link" key={e.path} to={docRoute(e.path)}>
+                              <span
+                                className={'read-dot ' + (e.progress.is_read ? 'done' : '')}
+                                aria-label={e.progress.is_read ? '已读' : '未读'}
+                                title={e.progress.is_read ? '已读' : '未读'}
+                              >
+                                {e.progress.is_read && <IconCheck size={9} strokeWidth={3} />}
+                              </span>
+                              <span className="doc-link-body">
+                                <span className="doc-link-meta">
+                                  <span className="doc-id">{displayIdOf(e)}</span>
+                                  <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
+                                  {e.progress.mastery && <span className="doc-mastery-tag">{e.progress.mastery}</span>}
+                                </span>
+                                <span className="doc-link-title">{e.title}</span>
+                              </span>
+                            </NavLink>
+                          ))}
+                        </div>
+                      </details>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+
+            {activeChannel === 'share' && (
+              <>
+                <div className="eyebrow sidebar-caption">分享分类 ({shareCats.length})</div>
+                <div className="sidebar-channel-list">
+                  <Link
+                    className={'sidebar-channel-item' + (location.pathname === '/shares' && !searchParams.get('category') ? ' active' : '')}
+                    to="/shares"
+                  >
+                    <span>全部分享</span>
+                    <small className="tabular">{shareEntries.length}</small>
+                  </Link>
+                  {shareCats.map((cat) => {
+                    const active = location.pathname === '/shares' && searchParams.get('category') === cat.name
+                    return (
+                      <Link
+                        key={cat.name}
+                        className={'sidebar-channel-item' + (active ? ' active' : '')}
+                        to={'/shares?category=' + encodeURIComponent(cat.name)}
+                      >
+                        <span>{cat.name}</span>
+                        <small className="tabular">{cat.count}</small>
+                      </Link>
+                    )
+                  })}
+                </div>
+
+                {shareEntries.length > 0 && (
+                  <>
+                    <div className="sidebar-divider" />
+                    <div className="eyebrow sidebar-caption">近期分享</div>
+                    <div className="sidebar-quick-docs">
+                      {shareEntries.slice(0, 12).map((item) => (
+                        <NavLink className="sidebar-quick-link" key={item.id} to={docRoute(item.path)}>
+                          <span className="sidebar-quick-meta tabular">
+                            {item.category} · {item.date}
                           </span>
+                          <span className="sidebar-quick-title">{item.title}</span>
                         </NavLink>
                       ))}
                     </div>
-                  </details>
-                )
-              })}
-            </div>
+                  </>
+                )}
+              </>
+            )}
+
+            {activeChannel === 'daily' && (
+              <>
+                <div className="eyebrow sidebar-caption">按月归档 ({dailyMonths.length})</div>
+                <div className="sidebar-channel-list">
+                  <Link
+                    className={'sidebar-channel-item' + (location.pathname === '/daily' && !searchParams.get('month') ? ' active' : '')}
+                    to="/daily"
+                  >
+                    <span>全部月份</span>
+                    <small className="tabular">{dailyEntries.length}</small>
+                  </Link>
+                  {dailyMonths.map((m) => {
+                    const active = location.pathname === '/daily' && searchParams.get('month') === m.month
+                    return (
+                      <Link
+                        key={m.month}
+                        className={'sidebar-channel-item' + (active ? ' active' : '')}
+                        to={'/daily?month=' + encodeURIComponent(m.month)}
+                      >
+                        <span className="sidebar-month-name">
+                          <IconCalendar size={13} />
+                          <span>{m.label}</span>
+                        </span>
+                        <small className="tabular">{m.count} 期</small>
+                      </Link>
+                    )
+                  })}
+                </div>
+
+                {dailyEntries.length > 0 && (
+                  <>
+                    <div className="sidebar-divider" />
+                    <div className="eyebrow sidebar-caption">最近期数</div>
+                    <div className="sidebar-quick-docs">
+                      {dailyEntries.slice(0, 14).map((item) => (
+                        <NavLink className="sidebar-quick-link" key={item.id} to={docRoute(item.path)}>
+                          <span className="sidebar-quick-meta tabular">
+                            {item.date}
+                            {item.issue ? ` · ${item.issue}` : ''}
+                          </span>
+                          <span className="sidebar-quick-title">{item.highlights?.[0] ?? item.title}</span>
+                        </NavLink>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </nav>
         </aside>
 
@@ -296,21 +453,53 @@ export default function App() {
               <div className="page-container">
                 <div className="loading-state" role="status">
                   <div className="loading-pulse" />
-                  <span>正在加载知识库……</span>
+                  <span>正在加载内容……</span>
                 </div>
               </div>
             ) : (
               <Routes>
-                <Route path="/" element={<Home entries={entries} learning={learning} />} />
+                <Route
+                  path="/"
+                  element={
+                    <Home
+                      entries={handbookEntries}
+                      shareEntries={shareEntries}
+                      dailyEntries={dailyEntries}
+                      learning={learning}
+                    />
+                  }
+                />
+                <Route path="/shares" element={<SharesView entries={shareEntries} learning={learning} />} />
+                <Route
+                  path="/shares/:slug"
+                  element={<SharePage entries={shareEntries} known={known} learning={learning} />}
+                />
+                <Route path="/daily" element={<DailyView entries={dailyEntries} learning={learning} />} />
+                <Route
+                  path="/daily/:year/:date"
+                  element={<DailyPage entries={dailyEntries} known={known} learning={learning} />}
+                />
+                <Route
+                  path="/daily/:date"
+                  element={<DailyPage entries={dailyEntries} known={known} learning={learning} />}
+                />
                 <Route path="/personal/:view" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route path="/personal" element={<PersonalCenter entries={entries} learning={learning} />} />
                 <Route
                   path="/doc/:module/:file"
-                  element={<DocPage entries={entries} known={known} learning={learning} />}
+                  element={<DocPage entries={handbookEntries} known={known} learning={learning} />}
                 />
                 <Route
                   path="/learning"
-                  element={<Home entries={entries} learning={learning} initialView="table" />}
+                  element={
+                    <Home
+                      entries={handbookEntries}
+                      shareEntries={shareEntries}
+                      dailyEntries={dailyEntries}
+                      learning={learning}
+                      initialView="table"
+                    />
+                  }
                 />
                 <Route path="/search" element={<SearchPage entries={entries} />} />
                 <Route path="/settings" element={<Settings learning={learning} />} />
@@ -318,7 +507,7 @@ export default function App() {
               </Routes>
             )}
             <footer className="site-footer">
-              <span>AI Fullstack Handbook · 公共知识与个人学习记录分离</span>
+              <span>AI Fullstack Handbook · 知识库 · 日常分享 · AI 早报</span>
               <a href={GITHUB} target="_blank" rel="noreferrer">
                 查看 GitHub 仓库 <IconExternal size={13} />
               </a>
@@ -336,11 +525,11 @@ function NotFound() {
       <section className="panel empty-panel">
         <div className="eyebrow">404 · 页面不存在</div>
         <h1>未找到该页面</h1>
-        <p className="muted">请求的文档路径不存在或尚未收录到知识索引。</p>
+        <p className="muted">请求的文档路径不存在或尚未收录到内容索引。</p>
         <div className="actions">
           <Link className="primary link-button" to="/">
             <IconArrowLeft size={15} />
-            <span>返回知识首页</span>
+            <span>返回知识库首页</span>
           </Link>
         </div>
       </section>
@@ -377,12 +566,76 @@ function DocPage({
   )
 }
 
+function SharePage({
+  entries,
+  known,
+  learning,
+}: {
+  entries: Entry[]
+  known: ReadonlySet<string>
+  learning: LearningController
+}) {
+  const params = useParams()
+  const path = 'shares/' + (params.slug ?? '') + '.md'
+  const index = entries.findIndex((e) => e.path === path)
+  const entry = index >= 0 ? entries[index] : undefined
+  const prev = index > 0 ? entries[index - 1] : null
+  const next = index >= 0 && index < entries.length - 1 ? entries[index + 1] : null
+  return entry ? (
+    <Reader
+      key={entry.path}
+      entry={entry}
+      prevEntry={prev}
+      nextEntry={next}
+      known={known}
+      learning={learning}
+    />
+  ) : (
+    <NotFound />
+  )
+}
+
+function DailyPage({
+  entries,
+  known,
+  learning,
+}: {
+  entries: Entry[]
+  known: ReadonlySet<string>
+  learning: LearningController
+}) {
+  const params = useParams()
+  const candidate = params.year
+    ? `daily/${params.year}/${params.date}.md`
+    : `daily/${params.date}.md`
+  const index = entries.findIndex((e) => e.path === candidate || (params.date && e.date === params.date))
+  const entry = index >= 0 ? entries[index] : undefined
+  const prev = index > 0 ? entries[index - 1] : null
+  const next = index >= 0 && index < entries.length - 1 ? entries[index + 1] : null
+  return entry ? (
+    <Reader
+      key={entry.path}
+      entry={entry}
+      prevEntry={prev}
+      nextEntry={next}
+      known={known}
+      learning={learning}
+    />
+  ) : (
+    <NotFound />
+  )
+}
+
 function Home({
   entries,
+  shareEntries,
+  dailyEntries,
   learning,
   initialView = 'modules',
 }: {
   entries: Entry[]
+  shareEntries: Entry[]
+  dailyEntries: Entry[]
   learning: LearningController
   initialView?: 'modules' | 'table'
 }) {
@@ -394,16 +647,20 @@ function Home({
   const grouped = useMemo(() => groups(entries), [entries])
   const readCount = entries.filter((e) => e.progress.is_read).length
   const nextUnread = entries.find((e) => !e.progress.is_read) ?? entries[0]
-  const recent = entries.map(entry=>({entry,record:personalOf(learning.store,entry.id)}))
-    .filter(x=>x.record.last_read && x.record.resume)
-    .sort((a,b)=>(b.record.last_read??'').localeCompare(a.record.last_read??''))[0]
+  const recent = entries
+    .map((entry) => ({ entry, record: personalOf(learning.store, entry.id) }))
+    .filter((x) => x.record.last_read && x.record.resume)
+    .sort((a, b) => (b.record.last_read ?? '').localeCompare(a.record.last_read ?? ''))[0]
+
+  const featuredShare = shareEntries.find((t) => t.featured) ?? shareEntries[0] ?? null
+  const latestDaily = dailyEntries[0] ?? null
 
   return (
     <div className="page-container fade-in">
       <section className="hero">
         <div className="hero-top">
           <span className="hero-pill">AI FULLSTACK HANDBOOK</span>
-          <span className="hero-progress-chip">
+          <span className="hero-progress-chip tabular">
             已学 {readCount} / {entries.length} 篇
           </span>
         </div>
@@ -434,6 +691,57 @@ function Home({
           </Link>
         </div>
       </section>
+
+      {(featuredShare || latestDaily) && (
+        <section className="home-discover-strip" aria-label="延伸频道速览">
+          {featuredShare && (
+            <Link className="panel home-discover-card" to={docRoute(featuredShare.path)}>
+              <div className="home-discover-meta tabular">
+                <span className="home-discover-channel">日常分享</span>
+                {featuredShare.category && featuredShare.category !== '日常分享' && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{featuredShare.category}</span>
+                  </>
+                )}
+                {featuredShare.date && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{featuredShare.date}</span>
+                  </>
+                )}
+              </div>
+              <h3>{featuredShare.title}</h3>
+              <p className="muted">{featuredShare.summary}</p>
+              <span className="home-discover-cta">
+                <span>进入日常分享（{shareEntries.length} 篇）</span>
+                <IconArrowRight size={13} />
+              </span>
+            </Link>
+          )}
+          {latestDaily && (
+            <Link className="panel home-discover-card" to={docRoute(latestDaily.path)}>
+              <div className="home-discover-meta tabular">
+                <span className="home-discover-channel is-teal">最新 AI 早报</span>
+                <span aria-hidden="true">·</span>
+                <span>{latestDaily.date}</span>
+                {latestDaily.issue && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{latestDaily.issue}</span>
+                  </>
+                )}
+              </div>
+              <h3>{latestDaily.title}</h3>
+              <p className="muted">{latestDaily.highlights?.[0] ?? latestDaily.summary}</p>
+              <span className="home-discover-cta">
+                <span>查看早报时间线（{dailyEntries.length} 期）</span>
+                <IconArrowRight size={13} />
+              </span>
+            </Link>
+          )}
+        </section>
+      )}
 
       <Stats entries={entries} />
 
@@ -570,150 +878,150 @@ function LearningTable({
         )}
       </div>
 
-        <div className="filters">
-          <div className="filter-search">
-            <IconSearch size={14} />
-            <input
-              type="search"
-              placeholder="筛选编号或标题…"
-              aria-label="筛选教程"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-          </div>
-          <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
-          <Select ariaLabel="阅读状态" value={read} options={readOptions} onChange={setRead} />
-          <Select ariaLabel="掌握程度" value={mastery} options={masteryOptions} onChange={setMastery} />
-          <Select ariaLabel="学习优先级" value={priority} options={priorityOptions} onChange={setPriority} />
+      <div className="filters">
+        <div className="filter-search">
+          <IconSearch size={14} />
+          <input
+            type="search"
+            placeholder="筛选编号或标题…"
+            aria-label="筛选教程"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
         </div>
+        <Select ariaLabel="知识模块" value={module} options={moduleOptions} onChange={setModule} />
+        <Select ariaLabel="阅读状态" value={read} options={readOptions} onChange={setRead} />
+        <Select ariaLabel="掌握程度" value={mastery} options={masteryOptions} onChange={setMastery} />
+        <Select ariaLabel="学习优先级" value={priority} options={priorityOptions} onChange={setPriority} />
+      </div>
 
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>知识专题</th>
-                <th>优先级</th>
-                <th>阅读日期</th>
-                <th>阅读状态</th>
-                <th>掌握程度</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((e) => {
-                const isOpen = selected === e.path
-                const draft = e.progress
-                const rowDisabled = learning.editBlocked
-                return (
-                  <Fragment key={e.path}>
-                    <tr className={isOpen ? 'is-selected' : ''}>
-                      <td>
-                        <span className="table-doc-meta">
-                          <span className="doc-id">{displayIdOf(e)}</span>
-                          <span className="table-module">{splitModuleLabel(e.module).label}</span>
-                        </span>
-                        <Link className="table-doc-title" to={docRoute(e.path)}>
-                          {e.title}
-                        </Link>
-                      </td>
-                      <td>
-                        <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
-                      </td>
-                      <td className="tabular" title="打开文档后自动更新为当前日期，不可手动修改">
-                        {draft.read_date ?? '—'}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={'status-pill status-pill-btn ' + (draft.is_read ? 'done' : 'unread')}
-                          disabled={rowDisabled}
-                          title={draft.is_read ? '点击标记为未读' : '点击标记为已读'}
-                          onClick={() =>
-                            learning.update(e.id, e.progress, {
-                              ...e.progress,
-                              is_read: !draft.is_read,
-                              ...(!draft.is_read && !draft.read_date ? { read_date: today() } : {}),
-                            })
-                          }
-                        >
-                          <span className="status-pill-dot" />
-                          <span>{draft.is_read ? '已读' : '未读'}</span>
-                        </button>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="table-cell-btn"
-                          title="点击评估掌握程度"
-                          onClick={() => setSelected(isOpen ? '' : e.path)}
-                        >
-                          <span className={masteryBadgeClass(draft.mastery)}>{draft.mastery ?? '尚未评估'}</span>
-                        </button>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={'quiet table-action ' + (isOpen ? 'is-active' : '')}
-                          aria-expanded={isOpen}
-                          onClick={() => setSelected(isOpen ? '' : e.path)}
-                        >
-                          {isOpen ? '收起' : '编辑'}
-                        </button>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>知识专题</th>
+              <th>优先级</th>
+              <th>阅读日期</th>
+              <th>阅读状态</th>
+              <th>掌握程度</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((e) => {
+              const isOpen = selected === e.path
+              const draft = e.progress
+              const rowDisabled = learning.editBlocked
+              return (
+                <Fragment key={e.path}>
+                  <tr className={isOpen ? 'is-selected' : ''}>
+                    <td>
+                      <span className="table-doc-meta">
+                        <span className="doc-id">{displayIdOf(e)}</span>
+                        <span className="table-module">{splitModuleLabel(e.module).label}</span>
+                      </span>
+                      <Link className="table-doc-title" to={docRoute(e.path)}>
+                        {e.title}
+                      </Link>
+                    </td>
+                    <td>
+                      <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
+                    </td>
+                    <td className="tabular" title="打开文档后自动更新为当前日期，不可手动修改">
+                      {draft.read_date ?? '—'}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={'status-pill status-pill-btn ' + (draft.is_read ? 'done' : 'unread')}
+                        disabled={rowDisabled}
+                        title={draft.is_read ? '点击标记为未读' : '点击标记为已读'}
+                        onClick={() =>
+                          learning.update(e.id, e.progress, {
+                            ...e.progress,
+                            is_read: !draft.is_read,
+                            ...(!draft.is_read && !draft.read_date ? { read_date: today() } : {}),
+                          })
+                        }
+                      >
+                        <span className="status-pill-dot" />
+                        <span>{draft.is_read ? '已读' : '未读'}</span>
+                      </button>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="table-cell-btn"
+                        title="点击评估掌握程度"
+                        onClick={() => setSelected(isOpen ? '' : e.path)}
+                      >
+                        <span className={masteryBadgeClass(draft.mastery)}>{draft.mastery ?? '尚未评估'}</span>
+                      </button>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className={'quiet table-action ' + (isOpen ? 'is-active' : '')}
+                        aria-expanded={isOpen}
+                        onClick={() => setSelected(isOpen ? '' : e.path)}
+                      >
+                        {isOpen ? '收起' : '编辑'}
+                      </button>
+                    </td>
+                  </tr>
+                  {isOpen && (
+                    <tr className="table-edit-row">
+                      <td colSpan={6}>
+                        <div className="row-inline-editor">
+                          <div className="row-inline-editor-head">
+                            <span className="row-inline-title">
+                              <span className="doc-id">{displayIdOf(e)}</span>
+                              <strong>{e.title}</strong>
+                            </span>
+                            <div className="row-inline-head-actions">
+                              {(learning.editBlocked || learning.syncing || learning.pendingCount > 0) && (
+                                <span className="learning-saving-pill" role="status">
+                                  {learning.editBlocked ? '暂不可编辑' : learning.syncing ? '后台同步中 · 可继续编辑' : '已保存本地 · ' + learning.syncLabel}
+                                </span>
+                              )}
+                              <Link className="quiet compact-btn link-button" to={docRoute(e.path)}>
+                                打开教程
+                              </Link>
+                              <button type="button" className="quiet compact-btn" onClick={() => setSelected('')}>
+                                收起
+                              </button>
+                            </div>
+                          </div>
+                          {learning.error && (
+                            <p className="notice error" role="alert">
+                              {learning.error}
+                            </p>
+                          )}
+                          {!learning.connection && learning.localError && (
+                            <p className="notice error" role="alert">
+                              {learning.localError}
+                            </p>
+                          )}
+                          <LearningProgressControls entryId={e.id} progress={e.progress} learning={learning} inline />
+                        </div>
                       </td>
                     </tr>
-                    {isOpen && (
-                      <tr className="table-edit-row">
-                        <td colSpan={6}>
-                          <div className="row-inline-editor">
-                            <div className="row-inline-editor-head">
-                              <span className="row-inline-title">
-                                <span className="doc-id">{displayIdOf(e)}</span>
-                                <strong>{e.title}</strong>
-                              </span>
-                              <div className="row-inline-head-actions">
-                                {(learning.editBlocked || learning.syncing || learning.pendingCount > 0) && (
-                                  <span className="learning-saving-pill" role="status">
-                                    {learning.editBlocked ? '暂不可编辑' : learning.syncing ? '后台同步中 · 可继续编辑' : '已保存本地 · ' + learning.syncLabel}
-                                  </span>
-                                )}
-                                <Link className="quiet compact-btn link-button" to={docRoute(e.path)}>
-                                  打开教程
-                                </Link>
-                                <button type="button" className="quiet compact-btn" onClick={() => setSelected('')}>
-                                  收起
-                                </button>
-                              </div>
-                            </div>
-                            {learning.error && (
-                              <p className="notice error" role="alert">
-                                {learning.error}
-                              </p>
-                            )}
-                            {!learning.connection && learning.localError && (
-                              <p className="notice error" role="alert">
-                                {learning.localError}
-                              </p>
-                            )}
-                            <LearningProgressControls entryId={e.id} progress={e.progress} learning={learning} inline />
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
+                  )}
+                </Fragment>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!filtered.length && (
+        <div className="empty-filter">
+          <p className="muted">没有符合当前筛选条件的教程。</p>
+          <button type="button" className="quiet" onClick={clearFilters}>
+            查看全部教程
+          </button>
         </div>
-        {!filtered.length && (
-          <div className="empty-filter">
-            <p className="muted">没有符合当前筛选条件的教程。</p>
-            <button type="button" className="quiet" onClick={clearFilters}>
-              查看全部教程
-            </button>
-          </div>
-        )}
-      </section>
+      )}
+    </section>
   )
 }
 
@@ -738,11 +1046,12 @@ function HighlightText({ text, terms }: { text: string; terms: string[] }) {
   )
 }
 
-const SUGGESTED_QUERIES = ['RAG', 'FastAPI', 'Transformer', 'Agent', 'pgvector', 'PostgreSQL', 'Docker']
+const SUGGESTED_QUERIES = ['RAG', 'Skill', 'LangGraph', 'MCP', 'Transformer', 'pgvector', 'KV Cache']
 
 function SearchPage({ entries }: { entries: Entry[] }) {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
+  const channelParam = (params.get('channel') ?? '') as '' | Channel
   const [input, setInput] = useState(q)
   const [index, setIndex] = useState<Record<string, string> | null>(null)
   const [error, setError] = useState('')
@@ -766,30 +1075,56 @@ function SearchPage({ entries }: { entries: Entry[] }) {
   }, [])
 
   const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const results = terms.length
-    ? entries.filter((e) =>
-        terms.every((t) =>
-          (displayIdOf(e) + ' ' + e.title + ' ' + e.summary + ' ' + e.module + ' ' + (index?.[e.path] ?? ''))
-            .toLowerCase()
-            .includes(t),
-        ),
-      )
-    : []
+  const allMatches = useMemo(
+    () =>
+      terms.length
+        ? entries.filter((e) =>
+            terms.every((t) =>
+              [
+                displayIdOf(e),
+                e.title,
+                e.summary,
+                e.module,
+                e.category ?? '',
+                e.date ?? '',
+                ...(e.tags ?? []),
+                index?.[e.path] ?? '',
+              ]
+                .join(' ')
+                .toLowerCase()
+                .includes(t),
+            ),
+          )
+        : [],
+    [entries, index, terms],
+  )
+
+  const results = useMemo(
+    () => (channelParam ? allMatches.filter((e) => channelOf(e) === channelParam) : allMatches),
+    [allMatches, channelParam],
+  )
+
+  function setSearchParam(nextQ: string, nextChannel: '' | Channel = channelParam) {
+    const next: Record<string, string> = {}
+    if (nextQ) next.q = nextQ
+    if (nextChannel) next.channel = nextChannel
+    setParams(next)
+  }
 
   return (
     <div className="page-container fade-in">
       <section className="search-page">
         <div className="page-title">
           <div className="eyebrow">FULL-TEXT SEARCH</div>
-          <h1>全文搜索</h1>
-          <p>支持按编号、标题、摘要或正文关键词跨全部教程联合检索（多个词空格分隔）。</p>
+          <h1>全站全文搜索</h1>
+          <p>跨知识库教程、日常分享与每日 AI 早报联合检索（多个关键词用空格分隔）。</p>
         </div>
 
         <form
           className="search-page-form"
           onSubmit={(e) => {
             e.preventDefault()
-            setParams({ q: input.trim() })
+            setSearchParam(input.trim())
           }}
         >
           <div className="search-input-wrap">
@@ -797,7 +1132,7 @@ function SearchPage({ entries }: { entries: Entry[] }) {
             <input
               type="search"
               aria-label="全文搜索关键词"
-              placeholder="例如：RAG、FastAPI、向量索引、KV Cache…"
+              placeholder="例如：RAG、LangGraph、Skill、MCP、KV Cache…"
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />
@@ -807,12 +1142,35 @@ function SearchPage({ entries }: { entries: Entry[] }) {
           </button>
         </form>
 
-        {error && <p className="notice error">{error}；仍可搜索标题和编号。</p>}
+        {terms.length > 0 && (
+          <div className="search-channel-bar">
+            <div className="segmented-control" role="group" aria-label="按频道筛选结果">
+              <button type="button" aria-pressed={!channelParam} onClick={() => setSearchParam(q, '')}>
+                全部 <span className="tab-count tabular">{allMatches.length}</span>
+              </button>
+              {(['handbook', 'share', 'daily'] as const).map((ch) => {
+                const count = allMatches.filter((e) => channelOf(e) === ch).length
+                return (
+                  <button
+                    key={ch}
+                    type="button"
+                    aria-pressed={channelParam === ch}
+                    onClick={() => setSearchParam(q, channelParam === ch ? '' : ch)}
+                  >
+                    {CHANNEL_LABELS[ch]} <span className="tab-count tabular">{count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {error && <p className="notice error">{error}；仍可搜索标题、分类和编号。</p>}
         {!index && !error && <p className="muted">正在加载正文索引……</p>}
 
         {!terms.length ? (
           <div className="panel search-empty">
-            <p className="muted">试试点击常用技术关键词快速检索：</p>
+            <p className="muted">试试点击常用关键词快速检索：</p>
             <div className="keyword-chips">
               {SUGGESTED_QUERIES.map((kw) => (
                 <button
@@ -821,7 +1179,7 @@ function SearchPage({ entries }: { entries: Entry[] }) {
                   className="chip-btn"
                   onClick={() => {
                     setInput(kw)
-                    setParams({ q: kw })
+                    setSearchParam(kw)
                   }}
                 >
                   {kw}
@@ -832,29 +1190,48 @@ function SearchPage({ entries }: { entries: Entry[] }) {
         ) : (
           <>
             <p className="muted search-count">
-              共找到 <strong>{results.length}</strong> 篇匹配教程
+              共找到 <strong>{results.length}</strong> 篇匹配内容
             </p>
             <div className="search-results-list">
-              {results.map((e) => (
-                <Link className="panel search-result" key={e.path} to={docRoute(e.path)}>
-                  <div className="search-result-meta">
-                    <span className="doc-id">{displayIdOf(e)}</span>
-                    <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
-                    <span className="muted">{e.module}</span>
-                    {e.progress.is_read && <span className="status-pill done">已读</span>}
-                  </div>
-                  <h2>
-                    <HighlightText text={e.title} terms={terms} />
-                  </h2>
-                  <p>
-                    <HighlightText text={e.summary} terms={terms} />
-                  </p>
-                </Link>
-              ))}
+              {results.map((e) => {
+                const ch = channelOf(e)
+                return (
+                  <Link className="panel search-result" key={e.path} to={docRoute(e.path)}>
+                    <div className="search-result-meta tabular">
+                      <span className="doc-id">{ch === 'handbook' ? displayIdOf(e) : CHANNEL_LABELS[ch]}</span>
+                      {ch === 'handbook' && (
+                        <>
+                          <span className={PRIORITY_CLASS[e.priority] ?? 'badge badge-neutral'}>{e.priority}</span>
+                          <span className="muted">{e.module}</span>
+                          {e.progress.is_read && <span className="status-pill done">已读</span>}
+                        </>
+                      )}
+                      {ch === 'share' && (
+                        <span className="muted">
+                          {e.category}
+                          {e.date ? ` · ${e.date}` : ''}
+                        </span>
+                      )}
+                      {ch === 'daily' && (
+                        <span className="muted">
+                          {e.date}
+                          {e.issue ? ` · ${e.issue}` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <h2>
+                      <HighlightText text={e.title} terms={terms} />
+                    </h2>
+                    <p>
+                      <HighlightText text={e.summary} terms={terms} />
+                    </p>
+                  </Link>
+                )
+              })}
             </div>
             {!results.length && (
               <div className="panel empty-filter">
-                <p className="muted">没有找到包含「{q}」的教程，请尝试更换或减少关键词。</p>
+                <p className="muted">没有找到包含「{q}」的匹配内容，请尝试更换关键词或切换频道筛选。</p>
               </div>
             )}
           </>
@@ -863,4 +1240,3 @@ function SearchPage({ entries }: { entries: Entry[] }) {
     </div>
   )
 }
-

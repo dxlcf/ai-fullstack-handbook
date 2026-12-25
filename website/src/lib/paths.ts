@@ -2,6 +2,8 @@ export const REPO = 'dxlcf/ai-fullstack-handbook'
 export const BRANCH = 'main'
 export const GITHUB = 'https://github.com/' + REPO
 export const DOC_PATH = /^docs\/\d{2}-[a-z0-9-]+\/\d{2}-[a-z0-9-]+\.md$/
+export const SHARE_PATH = /^shares\/[a-z0-9][a-z0-9-]*\.md$/
+export const DAILY_PATH = /^daily\/(?:\d{4}\/)?\d{4}-\d{2}-\d{2}\.md$/
 // Historic online routes remain valid without keeping duplicate Markdown files.
 export const DOC_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   "docs/02-python/01-python-fundamentals.md": "docs/03-backend/01-programming-fundamentals.md",
@@ -102,7 +104,15 @@ export const DOC_ALIASES: Readonly<Record<string, string>> = Object.freeze({
 })
 export const canonicalDocPath = (path: string) => Object.prototype.hasOwnProperty.call(DOC_ALIASES, path) ? DOC_ALIASES[path] : path
 export const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
-export const docRoute = (path: string) => '/doc/' + encodePath(canonicalDocPath(path).replace(/^docs\//, ''))
+export function docRoute(path: string) {
+  if (path.startsWith('shares/')) {
+    return '/shares/' + encodeURIComponent(path.replace(/^shares\//, '').replace(/\.md$/, ''))
+  }
+  if (path.startsWith('daily/')) {
+    return '/daily/' + encodePath(path.replace(/^daily\//, '').replace(/\.md$/, ''))
+  }
+  return '/doc/' + encodePath(canonicalDocPath(path).replace(/^docs\//, ''))
+}
 export function assertDocPath(path: string) {
   if (!DOC_PATH.test(path)) throw new Error('不允许修改该文档路径')
 }
@@ -118,12 +128,13 @@ export function resolveDocLink(href: string, source: string, known: ReadonlySet<
     return { kind: 'external' as const, url: GITHUB + '/blob/' + BRANCH + '/' + encodePath(path) + target.hash }
   } catch { return null }
 }
+const ALLOWED_IMAGE_PATH = /^(?:docs\/\d{2}-[a-z0-9-]+\/assets\/|shares\/assets\/|daily\/(?:\d{4}\/)?assets\/)/
 export function resolveImage(src: string, source: string, base: string) {
   try {
     const target = new URL(src, 'https://handbook.invalid/' + source)
     if (target.origin !== 'https://handbook.invalid') return undefined
     const path = decodeURIComponent(target.pathname.slice(1))
-    if (!/^docs\/\d{2}-[a-z0-9-]+\/assets\//.test(path) || !/\.(svg|png|jpe?g|gif|webp|avif)$/i.test(path) || path.split('/').some(s => s === '..' || s === '.')) return undefined
+    if (!ALLOWED_IMAGE_PATH.test(path) || !/\.(svg|png|jpe?g|gif|webp|avif)$/i.test(path) || path.split('/').some(s => s === '..' || s === '.')) return undefined
     return base + encodePath(path)
   } catch { return undefined }
 }

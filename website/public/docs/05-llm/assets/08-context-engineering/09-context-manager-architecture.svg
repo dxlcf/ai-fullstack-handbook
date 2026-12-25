@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="630" viewBox="0 0 800 630" role="img" aria-labelledby="title"><title id="title">上下文管理在 AI 全栈系统中的逻辑架构</title><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#64748B"/></marker><marker id="arrow-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 0 L0 4 L8 8 Z" fill="#64748B"/></marker></defs><rect width="800" height="630" fill="#FFFFFF"/><g font-family="Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><rect x="240" y="18" width="320" height="51" rx="9" fill="#E8F1FF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="400" y="49.5" font-size="19" font-weight="600" text-anchor="middle" fill="#1E293B">React 前端</text>
+<path d="M400 69 L400 91" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="240" y="93" width="320" height="51" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="400" y="124.5" font-size="19" font-weight="600" text-anchor="middle" fill="#1E293B">FastAPI 后端</text>
+<path d="M400 144 L400 173" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="90" y="175" width="620" height="200" rx="9" fill="#E6F5F1" stroke="#0D9488" stroke-width="1.5"/>
+<text x="400" y="206" font-size="22" font-weight="600" text-anchor="middle" fill="#1E293B">Context Manager</text>
+<rect x="108" y="223" width="284" height="40" rx="9" fill="#F1FCF9" stroke="#A5D6CD" stroke-width="1.5"/>
+<text x="250" y="249" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">信息获取</text>
+<rect x="401" y="223" width="284" height="40" rx="9" fill="#F1FCF9" stroke="#A5D6CD" stroke-width="1.5"/>
+<text x="543" y="249" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">上下文选择</text>
+<rect x="108" y="270" width="284" height="40" rx="9" fill="#F1FCF9" stroke="#A5D6CD" stroke-width="1.5"/>
+<text x="250" y="296" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">Token 预算</text>
+<rect x="401" y="270" width="284" height="40" rx="9" fill="#F1FCF9" stroke="#A5D6CD" stroke-width="1.5"/>
+<text x="543" y="296" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">压缩与截断</text>
+<rect x="108" y="317" width="284" height="40" rx="9" fill="#F1FCF9" stroke="#A5D6CD" stroke-width="1.5"/>
+<text x="250" y="343" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">消息组装</text>
+<rect x="401" y="317" width="284" height="40" rx="9" fill="#F1FCF9" stroke="#A5D6CD" stroke-width="1.5"/>
+<text x="543" y="343" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">权限与来源检查</text>
+<path d="M140 420 V397 H400 V377" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="20" y="420" width="240" height="67" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="140" y="450.5" font-size="18" font-weight="600" text-anchor="middle" fill="#1E293B">PostgreSQL</text>
+<text x="140" y="474.5" font-size="15" font-weight="400" text-anchor="middle" fill="#475569">历史与业务数据</text>
+<path d="M395 420 V397 H400 V377" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="275" y="420" width="240" height="67" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="395" y="450.5" font-size="18" font-weight="600" text-anchor="middle" fill="#1E293B">Redis</text>
+<text x="395" y="474.5" font-size="15" font-weight="400" text-anchor="middle" fill="#475569">会话与临时状态</text>
+<path d="M650 420 V397 H400 V377" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="530" y="420" width="240" height="67" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="650" y="450.5" font-size="18" font-weight="600" text-anchor="middle" fill="#1E293B">知识库 / Tools</text>
+<text x="650" y="474.5" font-size="15" font-weight="400" text-anchor="middle" fill="#475569">文档与外部数据</text>
+<path d="M710 273 H780 V540 H400 V564" stroke="#0D9488" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="400" y="533" font-size="17" font-weight="400" text-anchor="middle" fill="#475569">构建完整模型请求</text>
+<rect x="240" y="566" width="320" height="47" rx="9" fill="#F0EBFC" stroke="#8B5CF6" stroke-width="1.5"/>
+<text x="400" y="595.5" font-size="19" font-weight="600" text-anchor="middle" fill="#1E293B">LLM API / SDK</text></g></svg>

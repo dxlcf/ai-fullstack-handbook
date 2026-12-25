@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="220" viewBox="0 0 580 220" role="img" aria-label="Backend 与 Worker 容器的职责分离">
+  <title>Backend 与 Worker 容器的职责分离</title>
+  <desc>Backend 将任务投递至 Redis 队列，在可靠受理后响应用户；Worker 从队列获取任务并将业务任务状态和结果保存到 PostgreSQL。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#64748b" stroke-width="1"/></marker>
+  </defs>
+  <rect width="580" height="220" rx="8" fill="#ffffff"/>
+  <g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif" text-anchor="middle" fill="#172334">
+    <text x="290" y="26" font-size="12" font-weight="600">后台任务执行链路</text>
+    <rect x="24" y="48" width="148" height="56" rx="7" fill="#ecfdf5" stroke="#0d9488"/>
+    <text x="98" y="70" font-size="14" font-weight="600">Backend 容器</text>
+    <text x="98" y="89" font-size="11">受理请求 / 提交任务</text>
+    <rect x="216" y="48" width="148" height="56" rx="7" fill="#fffbeb" stroke="#d97706"/>
+    <text x="290" y="70" font-size="14" font-weight="600">Redis</text>
+    <text x="290" y="89" font-size="11">任务队列</text>
+    <rect x="408" y="48" width="148" height="56" rx="7" fill="#faf5ff" stroke="#9333ea"/>
+    <text x="482" y="70" font-size="14" font-weight="600">Worker 容器</text>
+    <text x="482" y="89" font-size="11">文档处理 / Agent 任务</text>
+    <path d="M172 77 H214" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M364 77 H406" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <text x="194" y="69" font-size="10" fill="#475569">投递</text>
+    <text x="386" y="69" font-size="10" fill="#475569">消费</text>
+    <path d="M98 104 V155" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M482 104 V155" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <text x="120" y="143" font-size="11" fill="#475569">响应</text>
+    <text x="504" y="143" font-size="11" fill="#475569">保存</text>
+    <rect x="24" y="157" width="148" height="48" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="98" y="177" font-size="12" font-weight="600">HTTP 响应</text>
+    <text x="98" y="193" font-size="11">返回任务 ID</text>
+    <rect x="392" y="157" width="180" height="48" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="482" y="177" font-size="12" font-weight="600">PostgreSQL</text>
+    <text x="482" y="193" font-size="11">业务任务状态与执行结果</text>
+  </g>
+</svg>

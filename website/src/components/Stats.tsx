@@ -65,7 +65,7 @@ export default function Stats({ entries }: { entries: Entry[] }) {
         <div className="stat stat-total">
           <span>全部教程</span>
           <strong>{total}</strong>
-          <small>覆盖 11 个核心领域</small>
+          <small>覆盖 {groups(entries).length} 个核心领域</small>
         </div>
         <div className="stat stat-read">
           <span>已读教程</span>

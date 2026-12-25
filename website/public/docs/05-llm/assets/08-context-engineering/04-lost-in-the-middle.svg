@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="355" viewBox="0 0 800 355" role="img" aria-labelledby="title"><title id="title">Lost in the Middle 现象概念示意（非实验数据）</title><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#64748B"/></marker><marker id="arrow-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 0 L0 4 L8 8 Z" fill="#64748B"/></marker></defs><rect width="800" height="355" fill="#FFFFFF"/><g font-family="Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><path d="M102 20 L102 280" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M102 280 L758 280" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M102 80 L758 80" stroke="#CBD5E1" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M102 145 L758 145" stroke="#CBD5E1" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M102 210 L758 210" stroke="#CBD5E1" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M108 53 C195 55 248 187 340 214 S501 223 562 158 S680 52 751 45 L751 280 H108 Z" stroke="none" stroke-width="1.8" fill="#E6F5F1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M108 53 C195 55 248 187 340 214 S501 223 562 158 S680 52 751 45" stroke="#0D9488" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="48" y="155" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B" transform="rotate(-90 48 155)">信息利用表现</text>
+<text x="109" y="310" font-size="17" font-weight="400" text-anchor="start" fill="#1E293B">开头</text>
+<text x="430" y="310" font-size="17" font-weight="400" text-anchor="middle" fill="#1E293B">中间</text>
+<text x="751" y="310" font-size="17" font-weight="400" text-anchor="end" fill="#1E293B">末尾</text>
+<text x="430" y="342" font-size="19" font-weight="400" text-anchor="middle" fill="#1E293B">相关信息在上下文中的位置</text>
+<text x="430" y="189" font-size="19" font-weight="400" text-anchor="middle" fill="#0D9488">利用效果可能下降</text></g></svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" role="img" aria-labelledby="title desc">
+<title id="title">TypeScript 结构化类型兼容机制</title><desc id="desc">User 所需的 id 和 name 与 admin 对象结构中的相应成员匹配；admin 额外具有 permission 字段。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8292A6"/></marker></defs>
+<rect width="760" height="360" rx="12" fill="#FFFFFF"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<rect x="26" y="24" width="310" height="250" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/>
+<rect x="424" y="24" width="310" height="250" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/>
+<text x="181" y="58" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">User 类型要求</text>
+<text x="579" y="58" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">admin 对象结构</text>
+<rect x="46" y="81" width="270" height="48" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="181" y="112" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">id: string</text>
+<rect x="444" y="81" width="270" height="48" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="579" y="112" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">id: string</text>
+<rect x="46" y="145" width="270" height="48" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="181" y="176" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">name: string</text>
+<rect x="444" y="145" width="270" height="48" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="579" y="176" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">name: string</text>
+<rect x="444" y="209" width="270" height="48" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/><text x="579" y="240" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">permission: string</text>
+<path d="M444 105 H316" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M444 169 H316" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="195" y="300" width="370" height="42" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="380" y="328" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">必要成员匹配，类型兼容</text>
+</g>
+</svg>

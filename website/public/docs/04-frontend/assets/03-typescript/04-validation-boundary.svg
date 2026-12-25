@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="510" viewBox="0 0 760 510" role="img" aria-labelledby="title desc">
+<title id="title">外部数据进入 TypeScript 应用的验证边界</title><desc id="desc">外部数据先作为 unknown，经运行时验证后进入业务逻辑或异常处理。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8292A6"/></marker></defs>
+<rect width="760" height="510" rx="12" fill="#FFFFFF"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<rect x="130" y="18" width="500" height="82" rx="12" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.6"/><text x="380" y="51.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">外部数据</text><text x="380" y="80.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">FastAPI · LLM · Agent · 第三方 API</text>
+<path d="M380 100 V126" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="130" y="126" width="500" height="82" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/><text x="380" y="159.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">unknown</text><text x="380" y="188.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">尚未确认数据结构</text>
+<path d="M380 208 V234" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="130" y="234" width="500" height="110" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="380" y="267" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">运行时数据验证</text><text x="380" y="296" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">字段、数据类型、取值范围</text><text x="380" y="325" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">类型守卫 / Zod / JSON Schema 验证器</text>
+<path d="M380 344 V366 H198 V410" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M380 366 H562 V410" fill="none" stroke="#8292A6" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="198" y="395" font-size="19" font-weight="600" fill="#047857" text-anchor="middle">验证通过</text>
+<text x="562" y="395" font-size="19" font-weight="600" fill="#B91C1C" text-anchor="middle">验证失败</text>
+<rect x="20" y="410" width="356" height="82" rx="12" fill="#ECFDF5" stroke="#34A48F" stroke-width="1.6"/><text x="198" y="443.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">已验证的类型化数据</text><text x="198" y="472.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">进入业务逻辑</text>
+<rect x="384" y="410" width="356" height="82" rx="12" fill="#FFF1F2" stroke="#F18A93" stroke-width="1.6"/><text x="562" y="443.5" font-size="23" font-weight="600" fill="#172B4D" text-anchor="middle">异常处理</text><text x="562" y="472.5" font-size="19" font-weight="400" fill="#465B75" text-anchor="middle">拒绝、记录或提示错误</text>
+</g>
+</svg>

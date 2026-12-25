@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="430" viewBox="0 0 340 215" role="img" aria-labelledby="title">
+<title id="title">普通 LLM 应用与 Agent 应用的执行机制</title>
+<rect width="340" height="215" fill="#ffffff"/>
+<g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<text x="78" y="13" font-size="12" text-anchor="middle" fill="#172334" font-weight="600">普通 LLM 应用</text>
+<text x="246" y="13" font-size="12" text-anchor="middle" fill="#172334" font-weight="600">Agent 应用</text>
+<rect x="14" y="27" width="128" height="35" rx="5" fill="#94a3b8" fill-opacity="0.12" stroke="#94a3b8"/>
+<text x="78" y="49" font-size="11" text-anchor="middle" fill="#172334">用户请求</text>
+<rect x="14" y="85" width="128" height="35" rx="5" fill="#8b5cf6" fill-opacity="0.12" stroke="#8b5cf6"/>
+<text x="78" y="107" font-size="11" text-anchor="middle" fill="#172334">LLM</text>
+<rect x="14" y="143" width="128" height="35" rx="5" fill="#94a3b8" fill-opacity="0.12" stroke="#94a3b8"/>
+<text x="78" y="165" font-size="11" text-anchor="middle" fill="#172334">生成回答</text>
+<rect x="182" y="27" width="128" height="35" rx="5" fill="#94a3b8" fill-opacity="0.12" stroke="#94a3b8"/>
+<text x="246" y="49" font-size="11" text-anchor="middle" fill="#172334">任务目标</text>
+<rect x="182" y="85" width="128" height="35" rx="5" fill="#8b5cf6" fill-opacity="0.12" stroke="#8b5cf6"/>
+<text x="246" y="107" font-size="11" text-anchor="middle" fill="#172334">LLM 决策</text>
+<rect x="182" y="143" width="128" height="35" rx="5" fill="#94a3b8" fill-opacity="0.12" stroke="#94a3b8"/>
+<text x="246" y="165" font-size="11" text-anchor="middle" fill="#172334">工具执行</text>
+<path d="M78 62 V85 M74 80 L78 85 L82 80 M78 120 V143 M74 138 L78 143 L82 138" stroke="#94a3b8" fill="none" stroke-width="1.5"/>
+<path d="M246 62 V85 M242 80 L246 85 L250 80 M246 120 V143 M242 138 L246 143 L250 138" stroke="#94a3b8" fill="none" stroke-width="1.5"/>
+<path d="M310 160 H329 V102 H310 M315 98 L310 102 L315 106" stroke="#0d9488" fill="none" stroke-width="1.5"/>
+<text x="334" y="132" font-size="9" text-anchor="middle" fill="#0d9488" transform="rotate(-90 334 132)">结果反馈</text>
+<path d="M182 102 H161 V195 H182 M177 191 L182 195 L177 199" stroke="#16a34a" fill="none" stroke-dasharray="3 2"/>
+<rect x="182" y="182" width="128" height="29" rx="5" fill="#16a34a" fill-opacity="0.1" stroke="#16a34a"/>
+<text x="246" y="200" font-size="11" text-anchor="middle" fill="#172334">完成任务</text>
+</g>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="492" viewBox="0 0 720 492" role="img" aria-label="代码生成、独立审查与验证的职责分离" font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+<title>代码生成、独立审查与验证的职责分离</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#64748B"/></marker></defs>
+<rect width="720" height="492" fill="#FFFFFF"/>
+<rect x="135" y="20" width="450" height="60" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.6"/><text x="360" y="57" font-size="21" font-weight="600" text-anchor="middle" fill="#1E293B">开发者：需求与验收标准</text>
+<path d="M360 80 V110" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="135" y="110" width="450" height="60" rx="9" fill="#EAF2FF" stroke="#6998DB" stroke-width="1.6"/><text x="360" y="147" font-size="21" font-weight="600" text-anchor="middle" fill="#1E293B">Coding Agent：代码实现</text>
+<path d="M360 170 V195 H180 V220" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M360 195 H540 V220" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="220" width="300" height="85" rx="9" fill="#F1EBFF" stroke="#9677D5" stroke-width="1.6"/><text x="180" y="256.5" font-size="21" font-weight="600" text-anchor="middle" fill="#1E293B">Review Agent</text><text x="180" y="282.5" font-size="17" font-weight="400" text-anchor="middle" fill="#475569">独立分析变更</text>
+<rect x="390" y="220" width="300" height="85" rx="9" fill="#E7F6F3" stroke="#63A99C" stroke-width="1.6"/><text x="540" y="256.5" font-size="21" font-weight="600" text-anchor="middle" fill="#1E293B">自动化工具</text><text x="540" y="282.5" font-size="17" font-weight="400" text-anchor="middle" fill="#475569">测试、扫描、构建</text>
+<path d="M180 305 V332 H360" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M540 305 V332 H360" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M360 332 V370" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="110" y="370" width="500" height="93" rx="9" fill="#FFF4DF" stroke="#D4A24B" stroke-width="1.6"/><text x="360" y="410.5" font-size="21" font-weight="600" text-anchor="middle" fill="#1E293B">人工审查与最终决策</text><text x="360" y="436.5" font-size="17" font-weight="400" text-anchor="middle" fill="#475569">接受、拒绝或要求修改</text>
+</svg>

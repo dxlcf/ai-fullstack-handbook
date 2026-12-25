@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 510" width="760" height="1020" role="img" aria-labelledby="title"><title id="title">工业 AI 应用的 OT/IT 安全隔离概念架构</title><defs><marker id="gray" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker><marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#278569"/></marker><marker id="red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#b85345"/></marker></defs><rect width="380" height="510" rx="8" fill="#ffffff"/><g font-family="system-ui, 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"><rect x="8" y="8" width="364" height="151" rx="9" fill="#64748b" fill-opacity="0.04" stroke="#64748b" stroke-width="1" />
+<text x="21" y="28" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">IT 网络 / AI 应用区域</text>
+<rect x="87" y="39" width="206" height="28" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="190" y="56.74" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">React 工业 Copilot</text>
+<path d="M190 67V79" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<rect x="87" y="80" width="206" height="29" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="190" y="98.24" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">FastAPI / Agent / RAG</text>
+<path d="M190 109V121" stroke="#64748b" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#gray)"/>
+<rect x="87" y="122" width="206" height="27" rx="6" fill="#278569" fill-opacity="0.08" stroke="#278569" stroke-width="1" />
+<text x="190" y="139.24" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">授权策略 / 只读数据服务</text>
+<rect x="8" y="200" width="364" height="85" rx="9" fill="#ad751f" fill-opacity="0.045" stroke="#ad751f" stroke-width="1" />
+<text x="21" y="220" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">工业 DMZ</text>
+<rect x="60" y="232" width="260" height="39" rx="6" fill="#ad751f" fill-opacity="0.08" stroke="#ad751f" stroke-width="1" />
+<text x="190" y="247.74" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">数据交换服务 / 历史数据副本</text>
+<text x="190" y="262.74" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">受控接口、过滤与审计</text>
+<rect x="8" y="326" width="364" height="142" rx="9" fill="#278569" fill-opacity="0.04" stroke="#278569" stroke-width="1" />
+<text x="21" y="346" text-anchor="start" font-size="12" font-weight="600" fill="#1e293b">OT 工业生产网络</text>
+<rect x="26" y="358" width="155" height="31" rx="6" fill="#278569" fill-opacity="0.08" stroke="#278569" stroke-width="1" />
+<text x="103.5" y="377.24" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">历史数据库 / 采集</text>
+<rect x="199" y="358" width="155" height="31" rx="6" fill="#278569" fill-opacity="0.08" stroke="#278569" stroke-width="1" />
+<text x="276.5" y="377.24" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">SCADA / HMI</text>
+<path d="M199 374H181" stroke="#278569" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<rect x="26" y="416" width="155" height="35" rx="6" fill="#64748b" fill-opacity="0.08" stroke="#64748b" stroke-width="1" />
+<text x="103.5" y="437.24" text-anchor="middle" font-size="11" font-weight="400" fill="#1e293b">独立安全保护系统</text>
+<rect x="199" y="416" width="155" height="35" rx="6" fill="#278569" fill-opacity="0.08" stroke="#278569" stroke-width="1" />
+<text x="276.5" y="429.74" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">PLC / DCS</text>
+<text x="276.5" y="444.74" text-anchor="middle" font-size="10" font-weight="400" fill="#53657b">传感器与执行机构</text>
+<path d="M276 416V389" stroke="#278569" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M103 358V304H190V271" stroke="#278569" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<path d="M190 232V149" stroke="#278569" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<rect x="24" y="173" width="332" height="18" rx="3" fill="#ad751f" fill-opacity="0.12" stroke="#ad751f" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="190" y="185.5" text-anchor="middle" font-size="10" font-weight="600" fill="#ad751f">防火墙 / 访问控制</text>
+<rect x="24" y="299" width="332" height="18" rx="3" fill="#ad751f" fill-opacity="0.12" stroke="#ad751f" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="190" y="311.5" text-anchor="middle" font-size="10" font-weight="600" fill="#ad751f">防火墙 / 访问控制</text>
+<path d="M20 489H47" stroke="#278569" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="53" y="493" text-anchor="start" font-size="10" font-weight="400" fill="#1e293b">数据流方向</text>
+<text x="184" y="493" text-anchor="start" font-size="10" font-weight="600" fill="#b85345">AI 无直接设备控制通道</text></g></svg>
