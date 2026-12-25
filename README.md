@@ -6,6 +6,8 @@
 
 **[访问在线知识库](https://dxlcf.github.io/ai-fullstack-handbook/)** · [用户使用指南](website/user-guide.md)
 
+**[每日 AI 早报](https://dxlcf.github.io/ai-fullstack-handbook/#/daily)** · **[日常分享](https://dxlcf.github.io/ai-fullstack-handbook/#/shares)** · [筛选规范](daily/README.md)
+
 ## 1. 知识体系
 
 | 知识模块 | 主要内容 |

@@ -1,3 +1,14 @@
+---
+doc_id: SHARE-2026-12-25-code2object
+title: Code2Object：让三维建模 Agent 从“看起来像”走向可编辑与可验证
+date: 2026-12-25
+category: 学术论文 · 3D/CAD
+tags: [三维生成, Agent Harness, CAD, 数字孪生, 论文精读]
+summary: 解读程序化三维资产生成及可编辑性评测，比较 Harness 的质量、token、费用与证据边界。
+repo: https://github.com/larryshaw0079/code2object
+featured: false
+---
+
 # Code2Object：让三维建模 Agent 从“看起来像”走向可编辑与可验证
 
 - **论文：** Code2Object: Benchmarking and Harnessing Agentic 3D Code Generation
@@ -5,7 +16,7 @@
 - **版本：** [arXiv:2612.39734v1](https://arxiv.org/abs/2612.39734v1)，技术报告/预印本
 - **项目：** [Code2Object 项目页](https://larryshaw0079.github.io/code2object/) · [作者仓库](https://github.com/larryshaw0079/code2object)
 - **主题：** 3D/CAD、Agent Harness、几何验证、可编辑模型
-- **关联教程：** [AG-07 Agent Harness](../../docs/07-agent/07-agent-harness.md) · [IND-07 AI 驱动的工业设计](../../docs/10-industrial-ai/07-ai-driven-industrial-design.md)
+- **关联教程：** [AG-07 Agent Harness](../docs/07-agent/07-agent-harness.md) · [IND-07 AI 驱动的工业设计](../docs/10-industrial-ai/07-ai-driven-industrial-design.md)
 
 ## 1. 问题：能渲染的三维资产不一定可修改
 
@@ -62,4 +73,4 @@ Harness 的关键不是单纯重复模型调用，而是以下分工：
 
 **结论：** 值得借鉴的是“模型做结构决策，工具做可测量的约束优化，独立过程做验收”的职责边界。对于工程领域，最终目标应是可以编辑且具有预期行为的模型，而不是一张更好看的渲染图。
 
-[返回当期简报](../../briefs/2026/12/2026-12-25.md)
+[返回当期简报](../daily/2026/2026-12-25.md)

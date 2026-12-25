@@ -60,19 +60,18 @@
 ## 6. 目录与更新
 
 ```text
-briefs/
-├── README.md                           # 本规范、日报索引
-└── YYYY/MM/
-    ├── YYYY-MM-DD.md                  # 每日 AI 与论文简报
-    └── assets/YYYY-MM-DD/              # 日报图像
-papers/
-└── <topic>/
-    ├── YYYY-MM-DD-paper-slug.md         # 论文精读
-    └── assets/<paper-slug>/             # 论文图像
+daily/
+├── README.md                         # 筛选规范、日报索引
+└── YYYY/
+    ├── YYYY-MM-DD.md                 # 每日 AI 早报
+    └── assets/YYYY-MM-DD/            # 日报原图
+shares/
+├── YYYY-MM-DD-paper-slug.md           # 论文精读（category 与 tags 分类）
+└── assets/<paper-slug>/                # 论文原图
 ```
 
-论文主类别：`agent-and-harness`、`3d-and-cad`、`drawing-retrieval`、`assembly-generation`、`simulation-ready-assets`、`digital-twin-and-simulation`；通用 AI 若需精读可按主贡献使用 `general-ai`。交叉主题使用标签，不重复写同一 DOI/arXiv ID。日报和论文均用 UTF-8 Markdown，按日期路径、canonical ID 查重；已有内容不盲目覆盖，新增时校验相对链接及图片，提交后读回核验。该目录不作为正式课程或个人进度数据。
+日报 YAML 使用 `doc_id: DAILY-YYYY-MM-DD`、`title`、`date`、`summary`、`tags`、`highlights`；论文精读 YAML 使用稳定 `SHARE-` ID、`title`、`date`、`category`、`tags`、`summary`、项目链接等。论文按主要贡献设 category（学术论文 · Agent/Harness、3D/CAD、工程图纸检索、装配体生成、仿真就绪模型、数字孪生与仿真、通用 AI），跨主题使用 tags；同一 DOI/arXiv ID 只保留一篇。目录遵循现有网站自动索引契约，`daily/` 和 `shares/` 为唯一内容源，`website/public/` 由索引脚本生成，不手动编辑生成副本。新增时校验相对链接及图片，提交后读回核验，不改变正式教程 ID 或个人学习记录。
 
 ## 7. 日报索引
 
-- [2026-12-25：混元 Hy4.1 flash、Agent Runtime 与程序化三维生成](2026/12/2026-12-25.md) · [Code2Object 精读](../papers/3d-and-cad/2026-12-25-code2object.md)
+- [2026-12-25：混元 Hy4.1 flash、Agent Runtime 与程序化三维生成](2026/2026-12-25.md) · [Code2Object 精读](../shares/2026-12-25-code2object.md)
