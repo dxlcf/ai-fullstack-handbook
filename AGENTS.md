@@ -51,8 +51,9 @@
 
 ### 每日 AI 早报与日常分享
 
-- 按 [筛选规范](daily/README.md) 独立检索国内外 AI、开源工程及论文，核验统计窗口、原始来源、技术证据和原图许可。
-- 早报存入 `daily/YYYY/YYYY-MM-DD.md`，论文精读存入 `shares/YYYY-MM-DD-paper-slug.md`，使用对应 YAML 元数据、稳定 ID、分类和标签。网站索引脚本自动发现内容，不纳入正式课程编号或覆盖个人学习数据。
+- 严格按 [每日 AI 早报生成规范与标准模板](daily/README.md) 独立检索、筛选并生成早报：开源项目仅收录大版本或架构级更新，过滤常规小版本与补丁；正文固定为“导读 → 一、今日动态 → 二、论文前沿（本期速览 + 重点拆解 + 论文速递）”两大板块，不附末尾检索日志章节，正文不写过程性审计话术。
+- 早报存入 `daily/YYYY/YYYY-MM-DD.md`，YAML 仅保留 1 处 `date: YYYY-MM-DD`（省略 `doc_id`，由索引脚本自动生成 `DAILY-YYYY-MM-DD`），`title` 与 `#` 标题使用不含日期的主题式标题；重点拆解论文配原论文总体框架图并标注许可，速递论文不配图。论文精读存入 `shares/YYYY-MM-DD-paper-slug.md`。
+- 新增或修订早报后，同步更新 `daily/README.md` 索引并在 `website/` 运行 `npm run index`、`npm test` 和 `npm run build` 校验，不手动编辑 `website/public/` 副本，不纳入正式课程编号或覆盖个人学习数据。
 
 ## 4. 仓库维护
 

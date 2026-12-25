@@ -3,10 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev": "AI_STUDIO_PREVIEW=1 npm --prefix website run dev",
-    "build": "AI_STUDIO_PREVIEW=1 npm --prefix website run build",
-    "start": "AI_STUDIO_PREVIEW=1 npm --prefix website run preview",
-    "lint": "./website/node_modules/.bin/tsc -p website/tsconfig.json --noEmit",
-    "test": "npm --prefix website test"
+    "postinstall": "npm --prefix website ci --include=optional",
+    "dev": "([ -x website/node_modules/.bin/vite ] || npm --prefix website ci --include=optional) && AI_STUDIO_PREVIEW=1 npm --prefix website run dev",
+    "build": "([ -x website/node_modules/.bin/vite ] || npm --prefix website ci --include=optional) && AI_STUDIO_PREVIEW=1 npm --prefix website run build",
+    "start": "([ -x website/node_modules/.bin/vite ] || npm --prefix website ci --include=optional) && AI_STUDIO_PREVIEW=1 npm --prefix website run preview",
+    "lint": "([ -x website/node_modules/.bin/tsc ] || npm --prefix website ci --include=optional) && ./website/node_modules/.bin/tsc -p website/tsconfig.json --noEmit",
+    "test": "([ -x website/node_modules/.bin/vite ] || npm --prefix website ci --include=optional) && npm --prefix website test"
   }
 }
