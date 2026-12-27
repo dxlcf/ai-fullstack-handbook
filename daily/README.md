@@ -158,5 +158,7 @@ shares/
 
 ## 7. 日报索引
 
+- [2026-12-27：Qwen Code 重构 Skills 执行，全景图像生成构件级 BIM](2026/2026-12-27.md) · [全景图像到 BIM 精读](../shares/2026-12-27-panorama-to-bim.md)
+
 - [2026-12-26：Dify 开放 Agent 工作流构建，CADFlow 推进专业工程验收](2026/2026-12-26.md) · [CADFlow 精读](../shares/2026-12-26-cadflow.md)
 - [2026-12-25：混元 Hy4.1 flash 开放权重，Agent 聚焦运行态控制与独立验收](2026/2026-12-25.md) · [Code2Object 精读](../shares/2026-12-25-code2object.md)
