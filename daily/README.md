@@ -158,6 +158,8 @@ shares/
 
 ## 7. 日报索引
 
+- [2026-12-29：DT-OCR 开放文档识别模型，制造过程验证关注证据与参考值](2026/2026-12-29.md) · [铸造记录可信性分析精读](../shares/2026-12-29-investment-casting-record-plausibility.md)
+
 - [2026-12-28：Langfuse 推进会话级评估，LLM 辅助产品族工程设计](2026/2026-12-28.md) · [情景驱动产品族工程精读](../shares/2026-12-28-scenario-driven-product-line-engineering.md)
 
 - [2026-12-27：Qwen Code 重构 Skills 执行，全景图像生成构件级 BIM](2026/2026-12-27.md) · [全景图像到 BIM 精读](../shares/2026-12-27-panorama-to-bim.md)
