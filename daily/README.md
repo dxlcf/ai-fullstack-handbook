@@ -158,6 +158,8 @@ shares/
 
 ## 7. 日报索引
 
+- [2027-01-01：Grok 5 进入内测，仿真 Agent 走向可执行工作流与独立验收](2027/2027-01-01.md) · [材料仿真 Agent 精读](../shares/2027-01-01-materials-simulation-agents.md)
+
 - [2026-12-31：千问升级音频与图像模型，Agent 运行治理与空间反馈成为重点](2026/2026-12-31.md) · [SceneRecode 精读](../shares/2026-12-31-scenerecode.md)
 
 - [2026-12-30：全双工智能体开放权重，仿真资产与 CAD 走向闭环验证](2026/2026-12-30.md) · [ABot-Sim 0 精读](../shares/2026-12-30-abot-sim-0.md)
